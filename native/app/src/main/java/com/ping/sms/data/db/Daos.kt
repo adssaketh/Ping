@@ -172,6 +172,7 @@ interface ContactDao {
     @Query("SELECT COUNT(*) FROM contact") suspend fun count(): Int
     @Query("SELECT * FROM contact WHERE phoneKey = :key LIMIT 1") suspend fun byPhoneKey(key: String): ContactEntity?
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsert(items: List<ContactEntity>)
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun upsertIgnore(items: List<ContactEntity>)
     @Query("DELETE FROM contact WHERE id IN (:ids)") suspend fun deleteByIds(ids: List<String>)
     @Query("DELETE FROM contact WHERE isManual = 0") suspend fun deleteDeviceContacts()
 
@@ -194,6 +195,7 @@ interface PictureDao {
     @Query("SELECT COUNT(*) FROM picture WHERE kind = :kind") suspend fun count(kind: String): Int
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun put(item: PictureEntity)
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putAll(items: List<PictureEntity>)
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun putAllIgnore(items: List<PictureEntity>)
     @Query("DELETE FROM picture WHERE kind = :kind AND `key` = :key") suspend fun delete(kind: String, key: String)
     @Query("DELETE FROM picture WHERE kind = 'CONTACT' AND `key` IN (:keys)") suspend fun deleteContactPhotos(keys: List<String>)
 }
@@ -205,7 +207,7 @@ interface SpamDao {
     @Query("SELECT * FROM spam_sender") suspend fun senders(): List<SpamSenderEntity>
     @Query("SELECT * FROM spam_sender") fun observeSenders(): Flow<List<SpamSenderEntity>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putSender(item: SpamSenderEntity)
-    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putSenders(items: List<SpamSenderEntity>)
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun putSenders(items: List<SpamSenderEntity>)
     @Query("DELETE FROM spam_sender WHERE senderKey = :key") suspend fun deleteSender(key: String)
 
     @Query("SELECT * FROM spam_learned") suspend fun learned(): List<SpamLearnedEntity>

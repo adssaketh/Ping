@@ -73,6 +73,12 @@ android {
         unitTests {
             isReturnDefaultValues = true
             isIncludeAndroidResources = true // Robolectric (Room and provider tests on the JVM)
+            all { t ->
+                // Robolectric reaches into JDK internals
+                listOf("java.io", "java.lang", "java.util", "java.net", "java.nio", "sun.nio.ch", "java.text", "java.lang.reflect")
+                    .forEach { t.jvmArgs("--add-opens=java.base/$it=ALL-UNNAMED") }
+                t.jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED")
+            }
         }
     }
 

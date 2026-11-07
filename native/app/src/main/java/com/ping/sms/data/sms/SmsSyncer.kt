@@ -60,8 +60,8 @@ class SmsSyncer(private val db: PingDatabase) {
         val groups = raw.groupBy { conversationId(it) }
         val touched = LinkedHashSet<String>()
         for ((convId, msgs) in groups) {
-            touched.add(convId)
             if (byId.containsKey(convId)) continue
+            touched.add(convId)
             val first = msgs.minByOrNull { it.date }!!
             val isPhone = Phone.isPhoneNumber(first.address)
             val key = if (isPhone) Phone.key(first.address) else ""
@@ -99,10 +99,10 @@ class SmsSyncer(private val db: PingDatabase) {
             )
             val old = known[id]
             when {
-                old == null -> inserts.add(entity)
+                old == null -> { inserts.add(entity); touched.add(convId) }
                 old.conversationId != convId || old.address != m.address || old.text != m.body || old.timestamp != m.date ||
                     old.isMine != m.isSent || old.isRead != entity.isRead || old.subscriptionId != m.subscriptionId -> {
-                    if (old.conversationId != convId) touched.add(old.conversationId)
+                    touched.add(old.conversationId); touched.add(convId)
                     updates.add(entity)
                 }
             }
