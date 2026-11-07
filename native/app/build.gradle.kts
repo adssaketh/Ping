@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
 }
 
 // Same numbers as today's Ping: `package.json` says 2.2.0, the build file says versionName "2.2", and Settings in the
@@ -69,8 +70,32 @@ android {
     }
 
     testOptions {
-        unitTests.isReturnDefaultValues = true
+        unitTests {
+            isReturnDefaultValues = true
+            isIncludeAndroidResources = true // Robolectric (Room and provider tests on the JVM)
+        }
     }
+
+    // Tests that must give the same answer on the JVM and on a real Android regex/ICU engine live in `src/sharedTest`
+    // and are compiled into both the JVM tests and the instrumented tests (run on an emulator in CI).
+    sourceSets {
+        getByName("test") {
+            kotlin.directories.add("src/sharedTest/java")
+            resources.directories.add("src/sharedTest/resources")
+        }
+        getByName("androidTest") {
+            kotlin.directories.add("src/sharedTest/java")
+            resources.directories.add("src/test/resources")
+            resources.directories.add("src/sharedTest/resources")
+            assets.directories.add("schemas")
+        }
+    }
+    defaultConfig.testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+}
+
+ksp {
+    // Room writes its schema JSON here (committed): migrations are tested against it.
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
@@ -87,5 +112,23 @@ dependencies {
     implementation(libs.haze.blur)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+    implementation(libs.androidx.datastore.preferences)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)
+
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.room.testing)
+    testImplementation(libs.icu4j)
+
+    androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.room.testing)
+    androidTestImplementation(libs.kotlinx.coroutines.test)
 }
