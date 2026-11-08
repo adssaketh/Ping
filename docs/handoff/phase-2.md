@@ -75,3 +75,12 @@ git push -u origin native-rewrite
 ## Emulator migration test: GREEN (8 Nov 2026, run #7 on 17903da)
 Old Ping (debug build) seeded with synthetic data through DevTools -> new `prod` APK installed over it with the same key -> `MigrationEmulatorTest` imported via the hidden WebView + SharedPreferences and compared every item: green. Proven on an emulator (API 34); still to do on the real phone in Phase 7.
 Added afterwards (not yet run): the same emulator job now also runs the golden tests on Android's regex engine and `android.icu` (`-e package com.ping.sms.domain`). A failure there would show a real Android-vs-JVM difference (e.g. CLDR date strings).
+
+## Phone check after the sync fix (8 Nov 2026, user's phone, Ping Dev "Phase 2 data check")
+- Step 5 "Same again": SyncStats(inserted=0, updated=0, deleted=0, conversationsRecomputed=0), "OK, nothing written". The sync bug is fixed on the phone.
+- Dev guarantees: flavor dev, package com.ping.sms.dev, read-only true, only READ_SMS and READ_CONTACTS granted; the delete of a missing message returned Failed(message not found).
+- Timings: contacts 294 ms, first inbox read 162 ms, second 106 ms, years 48 ms, settings 7 ms. 74 conversations, 201 messages mirrored, 532 contacts, 148 photos.
+- Date samples (en_IN, Asia/Kolkata, reference 8 Nov 2026): today "7:52 am", yesterday "Yesterday", 3 days ago "Thu", 40 days ago "29 Sept", 400 days ago "4/10/25", full "Sun, 8 Nov, 12:10 pm".
+  Checked against `formatConversationTime` in smsUtils.ts: every branch matches the rule. "7:52 am", "Thu" and the d/m/yy shape also match the old-app screenshots.
+  NOT verified against the old app: "29 Sept" (no old screenshot of a 7-to-365-day-old date; Chromium en-IN might print "Sep" or "Sept"). Phase 3 must compare with the old Ping once.
+- Fresh dev install shows defaults only (settings and flags are defaults; dev cannot migrate). autoDeleteOtps24h=false matches DEFAULT_SETTINGS (the old phone has it switched on by the user).
