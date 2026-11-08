@@ -20,7 +20,7 @@ Nothing is "verified" in Phase 1: no screen of the native app has been run on th
 | Edge fade / blur strip | `InboxColumn.tsx` | | not started | Phase 3 |
 | Onboarding | `OnboardingFlow.tsx` | | not started | Phase 3 |
 | Inbox: latest card, list, FAB, history | | | not started | Phase 3 |
-| Chat view | `ChatView.tsx` | | not started | Phase 3 |
+| Chat view, its overflow menu, the conversation-details dialog | `ChatView.tsx` | | REDESIGNED (master prompt Appendix E, needs user approval of renders first); behaviours kept | Phase 3a |
 | Search, new chat, all action sheets | | | not started | Phase 3 |
 | Settings (all sections) | `SettingsModal.tsx` | | not started | Phase 3, screenshots settings-01..08 |
 | Profile menu | `TopSearchBar.tsx:182` | | not started | Phase 3 |

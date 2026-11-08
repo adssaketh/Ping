@@ -27,3 +27,18 @@ notification banner, tablet panes, removal of the Phase 1/2 throw-away screens.
 ## Not done yet in 3a
 App shell and back stack, the real InboxScreen (LazyColumn with bars, FAB hide on scroll, history card, skeletons, pager), chat view.
 Nothing of Phase 3 has run on a device yet; the preview screen is the first thing to install.
+
+## Decisions of 8 Nov 2026 (user)
+- **Chat view, its overflow menu and the conversation-details dialog are redesigned** (master prompt revision 2, Appendix E). First step of the next chat:
+  build them on invented data, render PNGs (light and dark), show the user, ask the five questions of E8, wait for approval, only then wire data.
+  Old screenshots of the chat (header with mono subtitle, big bubbles with time inside, quick replies for every sender, plain menu,
+  "Active Cellular" dialog) are the "before"; they are NOT to be rebuilt.
+- **Ping is private** (repo private, family use only, no store release). Dropped: Indus Appstore text and listing work. GPL `LICENSE` and the dataset
+  credit stay. `KnownAccountsData.kt` (real account names) is allowed because the repo is private; never make the repo public without removing it.
+- Phase 3 is split: 3a shell + inbox + chat, 3b search / new chat / sheets / profile menu, 3c settings and the rest.
+- The call button in the old chat only showed a toast. The redesign makes it a real dialer intent for phone-number threads (hidden for business senders).
+
+## Next chat must verify (3a)
+1. The step-3 bundle was pushed and "Build native Ping (Kotlin)" is green on the newest commit (the CI also regenerates the Phase 3 golden vectors).
+2. The user installed the dev APK and looked at Home > "Inbox rows preview (3a)" (rows, chips, pin badge, Latest card, Copy OTP) in light and dark.
+3. Phase 2 leftovers: the emulator job running the golden tests on Android's regex and ICU; "29 Sept" vs "29 Sep" for a date 7 to 365 days old in the old Ping.
