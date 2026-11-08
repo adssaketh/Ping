@@ -106,6 +106,7 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
     var toast by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(toast) { if (toast != null) { delay(2500); toast = null } }
     var quickSettings by remember { mutableStateOf(false) }
+    var longPressId by remember { mutableStateOf<String?>(null) }
 
     // ---- the chat pane: slide 0 (hidden) .. 1 (shown) ----
     val active = nav.activeConversationId
@@ -156,7 +157,7 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
                     nav, snapshot, settings, syncing, history, graph.photos, dates, profilePhoto,
                     InboxCallbacks(
                         onOpenChat = { nav.openConversation(it) },
-                        onLongPress = { toast = "Conversation menu arrives in 3b" },
+                        onLongPress = { longPressId = it },
                         onNewChat = { toast = "New chat arrives in 3b" },
                         onSearch = { toast = "Search arrives in 3b" },
                         onProfile = { quickSettings = true },
@@ -175,6 +176,8 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
                     ChatScreen(graph, controller, settings, nav.jumpToMessageId, onJumpDone = { nav.jumpToMessageId = null }, onBack = { nav.leaveChat() })
                 }
             }
+
+            com.ping.sms.ui.sheets.ConversationSheetHost(graph, longPressId, onClose = { longPressId = null }, toast = { toast = it })
 
             // INTERIM (removed in 3b/3c): the profile menu and Settings do not exist yet, so the picture opens the few settings that shape the bars
             PingBottomSheet(visible = quickSettings, onDismiss = { quickSettings = false }) {

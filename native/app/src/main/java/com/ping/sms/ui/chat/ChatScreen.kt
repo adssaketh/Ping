@@ -257,9 +257,27 @@ fun ChatScreen(
             }
         }
 
-        // stand-in for MessageActionSheet (3b restyles and completes it)
+        // message actions (MessageActionSheet.tsx, restyled per Appendix E7)
         PingBottomSheet(visible = actionMsg != null, onDismiss = { actionMsg = null }) {
-            actionMsg?.let { m -> InterimMessageActions(m, onCopy = { v, msg -> copy(v, msg); actionMsg = null }, onStar = { controller.toggleStar(m.id); actionMsg = null }, onDelete = { controller.deleteMessage(m.id); actionMsg = null }) }
+            actionMsg?.let { m ->
+                val otp = remember(m.id) { if (m.isMine) null else com.ping.sms.domain.OtpExtractor.extract(m.text) }
+                val sms = remember(m.text) { com.ping.sms.domain.SmsCount.calculate(m.text) }
+                val liveStar by produceState(m.isStarred, m.id) { graph.db.messages().observeIsStarred(m.id).collect { value = it ?: false } }
+                com.ping.sms.ui.sheets.MessageSheetContent(
+                    text = m.text,
+                    state = com.ping.sms.ui.sheets.MessageSheetState(mine = m.isMine, starred = liveStar, otp = otp),
+                    details = com.ping.sms.ui.sheets.MessageSheetRules.detailLines(m.isMine, controller.dates.formatFullDateTime(m.timestamp), sms.charCount, sms.segmentCount, sms.isGsm, m.status),
+                    onAction = { key ->
+                        when (key) {
+                            "otp" -> { otp?.let { copy(it, "Verification code $it copied!") }; actionMsg = null }
+                            "copy" -> { copy(m.text, "Copied to clipboard"); actionMsg = null }
+                            "paddhu" -> { controller.showToast(com.ping.sms.ui.sheets.PaddhuHandOver.toastFor()); actionMsg = null }
+                            "star" -> { controller.toggleStar(m.id); actionMsg = null }
+                            "delete" -> { controller.deleteMessage(m.id); actionMsg = null }
+                        }
+                    },
+                )
+            }
         }
     }
 }
@@ -313,35 +331,6 @@ private fun ChatSkeleton(topBar: androidx.compose.ui.unit.Dp) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = if (sent) Arrangement.End else Arrangement.Start) {
                 Box(Modifier.fillMaxWidth(w).height(44.dp).clip(RoundedCornerShape(22.dp)).skeleton(sweep))
             }
-        }
-    }
-}
-
-@Composable
-private fun InterimMessageActions(m: MessageEntity, onCopy: (String, String) -> Unit, onStar: () -> Unit, onDelete: () -> Unit) {
-    val c = PingTheme.colors
-    var confirm by remember(m.id) { mutableStateOf(false) }
-    val otp = remember(m.text) { if (m.isMine) null else OtpExtractor.extract(m.text) }
-    @Composable fun Row(label: String, icon: com.ping.sms.ui.icons.LucideIcon, danger: Boolean = false, onClick: () -> Unit) =
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).clip(RoundedCornerShape(20.dp)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            com.ping.sms.ui.icons.PingIcon(icon, if (danger) Tone.errorFg(c.isDark) else c.variant, 20.dp)
-            PingText(label, 14f, if (danger) Tone.errorFg(c.isDark) else c.onSurface, weight = FontWeight.Medium)
-        }
-    Column(Modifier.padding(top = 16.dp)) {
-        PingText(m.text, 12f, c.variant, maxLines = 4, modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 12.dp))
-        if (confirm) {
-            Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                PingText("Delete this message?", 14f, Tone.errorFg(c.isDark), weight = FontWeight.SemiBold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.weight(1f).height(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c.pill).clickable { confirm = false }, contentAlignment = Alignment.Center) { PingText("Cancel", 13f, c.onPill, weight = FontWeight.SemiBold) }
-                    Box(Modifier.weight(1f).height(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Tone.errorFg(c.isDark)).clickable(onClick = onDelete), contentAlignment = Alignment.Center) { PingText("Delete", 13f, if (c.isDark) androidx.compose.ui.graphics.Color(0xFF3B1F1E) else androidx.compose.ui.graphics.Color.White, weight = FontWeight.SemiBold) }
-                }
-            }
-        } else {
-            if (otp != null) Row("Copy OTP $otp", Lucide.KeyRound) { onCopy(otp, "Verification code $otp copied!") }
-            Row("Copy text", Lucide.Copy) { onCopy(m.text, "Copied to clipboard") }
-            Row(if (m.isStarred) "Remove star" else "Star message", Lucide.Star) { onStar() }
-            Row("Delete message", Lucide.Trash2, danger = true) { confirm = true }
         }
     }
 }

@@ -75,8 +75,13 @@ interface MessageDao {
     @Query("SELECT * FROM message WHERE id = :id")
     suspend fun get(id: String): MessageEntity?
 
+    /** The newest real message of a conversation (not a scheduled one): what the long-press sheet quotes and "Copy last message" copies. */
+    @Query("SELECT * FROM message WHERE conversationId = :conversationId AND isScheduled = 0 ORDER BY timestamp DESC, id DESC LIMIT 1")
+    suspend fun latestNonScheduled(conversationId: String): MessageEntity?
+
     @Query("SELECT * FROM message WHERE isStarred = 1 ORDER BY timestamp DESC")
     fun observeStarred(): Flow<List<MessageEntity>>
+    @Query("SELECT isStarred FROM message WHERE id = :id") fun observeIsStarred(id: String): Flow<Boolean?>
 
     @Query("SELECT * FROM message WHERE isScheduled = 1 ORDER BY scheduledFor ASC")
     suspend fun scheduled(): List<MessageEntity>
