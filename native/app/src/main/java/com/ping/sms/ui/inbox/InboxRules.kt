@@ -103,3 +103,15 @@ object InboxRules {
         else -> "Tap the chat button below to send a standard SMS message."
     }
 }
+
+/** The little badges on the bottom tabs (`unreadCounts` in SMSContext.tsx 859-870): unread conversations per tab, in [PagerFilters] order. */
+fun InboxRules.unreadByTab(list: List<InboxConv>, spamIds: Set<String>): List<Int> {
+    val active = list.filter { !it.isArchived && !it.isBlocked && it.id !in spamIds && it.unread > 0 }
+    return listOf(
+        active.size,
+        active.count { it.category == "personal" },
+        active.count { it.category == "transactions" },
+        active.count { it.category == "services" },
+        active.count { it.category == "promotions" },
+    )
+}

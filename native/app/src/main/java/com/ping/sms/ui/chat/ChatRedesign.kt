@@ -8,6 +8,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.text.withLink
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -170,19 +173,33 @@ fun ThreadStartBlock(title: String, address: String, initials: String, seed: Str
     }
 }
 
-internal fun linkified(text: String, linkColor: Color): AnnotatedString = buildAnnotatedString {
-    var last = 0
-    Regex("https?://\\S+").findAll(text).forEach { m ->
-        append(text.substring(last, m.range.first))
-        withStyle(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)) { append(m.value) }
-        last = m.range.last + 1
+internal fun linkified(text: String, linkColor: Color, enabled: Boolean = true, onLink: ((String) -> Unit)? = null): AnnotatedString = buildAnnotatedString {
+    if (!enabled) { append(text); return@buildAnnotatedString }
+    for (part in com.ping.sms.domain.Linkify.split(text)) {
+        val href = part.href
+        if (href == null) append(part.text)
+        else withLink(
+            androidx.compose.ui.text.LinkAnnotation.Clickable(
+                tag = href,
+                styles = androidx.compose.ui.text.TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)),
+            ) { onLink?.invoke(href) },
+        ) { append(part.text) }
     }
-    append(text.substring(last))
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun MessageBubble(m: ChatMsgUi, maxBubbleWidth: Dp = 480.dp, onTap: () -> Unit = {}, onLong: () -> Unit = {}, onCopyOtp: () -> Unit = {}, otpCopied: Boolean = false) {
+fun MessageBubble(
+    m: ChatMsgUi, maxBubbleWidth: Dp = 480.dp, onTap: () -> Unit = {}, onLong: () -> Unit = {}, onCopyOtp: () -> Unit = {}, otpCopied: Boolean = false,
+    linksEnabled: Boolean = true, onLink: ((String) -> Unit)? = null,
+    /** arrived after the chat was drawn: `ping-bubble-in`, 260 ms, rises 12 dp from scale .96 */
+    fresh: Boolean = false,
+) {
+    val enter = remember { androidx.compose.animation.core.Animatable(if (fresh) 0f else 1f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { if (fresh) enter.animateTo(1f, androidx.compose.animation.core.tween(com.ping.sms.theme.PingMotion.BubbleEnterMs, easing = com.ping.sms.theme.PingMotion.EmphasizedDecelerate)) }
+    val press = remember { MutableInteractionSource() }
+    val isPressed by press.collectIsPressedAsState()
+    val ringAlpha by androidx.compose.animation.core.animateFloatAsState(if (isPressed || m.pressed) 1f else 0f, androidx.compose.animation.core.tween(120), label = "ring")
     val c = PingTheme.colors
     val dark = c.isDark
     val big = 22.dp; val small = 6.dp
@@ -193,14 +210,21 @@ fun MessageBubble(m: ChatMsgUi, maxBubbleWidth: Dp = 480.dp, onTap: () -> Unit =
     val fg = if (m.sent) c.onAccent else c.onSurface
     BoxWithConstraints(Modifier.fillMaxWidth()) {
     val cap = minOf(maxBubbleWidth, (maxWidth - 32.dp) * 0.82f)
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = if (m.first) 10.dp else 2.dp), horizontalAlignment = if (m.sent) Alignment.End else Alignment.Start) {
-        Box(Modifier.then(if (m.pressed) Modifier.graphicsLayer { scaleX = 0.98f; scaleY = 0.98f } else Modifier)) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(top = if (m.first) 10.dp else 2.dp)
+            .graphicsLayer { alpha = enter.value; translationY = 12.dp.toPx() * (1f - enter.value); val sc = 0.96f + 0.04f * enter.value; scaleX = sc; scaleY = sc },
+        horizontalAlignment = if (m.sent) Alignment.End else Alignment.Start,
+    ) {
+        // a constant 2 dp frame carries the press ring, so the bubble itself never changes size
+        Box(
+            Modifier.graphicsLayer { val sc = 1f - 0.02f * ringAlpha; scaleX = sc; scaleY = sc }
+                .border(2.dp, c.accent.copy(alpha = 0.55f * ringAlpha), RoundedCornerShape(25.dp)).padding(2.dp),
+        ) {
             Column(
                 Modifier.widthIn(max = cap)
-                    .then(if (m.pressed) Modifier.border(2.dp, c.accent.copy(alpha = 0.55f), RoundedCornerShape(25.dp)).padding(3.dp) else Modifier)
                     .clip(shape).background(bg)
                     .then(if (!m.sent) Modifier.border(BorderStroke(0.5.dp, c.cardLine), shape) else Modifier)
-                    .combinedClickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onTap, onLongClick = onLong)
+                    .combinedClickable(interactionSource = press, indication = null, onClick = onTap, onLongClick = onLong)
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -213,7 +237,7 @@ fun MessageBubble(m: ChatMsgUi, maxBubbleWidth: Dp = 480.dp, onTap: () -> Unit =
                 }
                 if (m.otp != null) OtpPanel(m.otp, m.sent, otpCopied, onCopyOtp)
                 androidx.compose.foundation.text.BasicText(
-                    linkified(m.text, if (m.sent) c.onAccent else c.accent),
+                    linkified(m.text, if (m.sent) c.onAccent else c.accent, linksEnabled, onLink),
                     style = TextStyle(color = fg, fontSize = 15.sp, lineHeight = 22.sp, fontFamily = PingFonts.FullStack),
                 )
             }
@@ -418,17 +442,17 @@ private fun StatTile(label: String, value: String, modifier: Modifier) {
 }
 
 @Composable
-private fun QuickAction(icon: LucideIcon, label: String, modifier: Modifier, tone: MenuTone = MenuTone.Neutral) {
+private fun QuickAction(icon: LucideIcon, label: String, modifier: Modifier, tone: MenuTone = MenuTone.Neutral, onClick: () -> Unit = {}) {
     val c = PingTheme.colors
     val (cb, cf) = when (tone) { MenuTone.Neutral -> c.pill to c.onPill; MenuTone.Danger -> Tone.errorBg(c.isDark) to Tone.errorFg(c.isDark); MenuTone.Amber -> Tone.amberBg(c.isDark) to Tone.amberFg(c.isDark) }
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         TonalCircle(icon, cb, cf, size = 52.dp, iconSize = 22.dp)
         PingText(label, 11f, c.variant, weight = FontWeight.Medium, maxLines = 1)
     }
 }
 
 @Composable
-fun ConversationDetailsContent(d: DetailsUi, onDone: () -> Unit = {}) {
+fun ConversationDetailsContent(d: DetailsUi, onDone: () -> Unit = {}, onCall: () -> Unit = {}, onPin: () -> Unit = {}, onArchive: () -> Unit = {}, onBlock: () -> Unit = {}) {
     val c = PingTheme.colors
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.padding(top = 10.dp, bottom = 14.dp).width(36.dp).height(4.dp).clip(CircleShape).background(c.outline.copy(alpha = 0.4f)))
@@ -463,10 +487,10 @@ fun ConversationDetailsContent(d: DetailsUi, onDone: () -> Unit = {}) {
         }
         Box(Modifier.height(18.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            if (d.showCall) QuickAction(Lucide.Phone, "Call", Modifier)
-            QuickAction(if (d.pinned) Lucide.PinOff else Lucide.Pin, if (d.pinned) "Unpin" else "Pin", Modifier)
-            QuickAction(if (d.archived) Lucide.ArchiveRestore else Lucide.Archive, if (d.archived) "Unarchive" else "Archive", Modifier)
-            QuickAction(Lucide.Ban, if (d.blocked) "Unblock" else "Block", Modifier, MenuTone.Amber)
+            if (d.showCall) QuickAction(Lucide.Phone, "Call", Modifier, onClick = onCall)
+            QuickAction(if (d.pinned) Lucide.PinOff else Lucide.Pin, if (d.pinned) "Unpin" else "Pin", Modifier, onClick = onPin)
+            QuickAction(if (d.archived) Lucide.ArchiveRestore else Lucide.Archive, if (d.archived) "Unarchive" else "Archive", Modifier, onClick = onArchive)
+            QuickAction(Lucide.Ban, if (d.blocked) "Unblock" else "Block", Modifier, MenuTone.Amber, onBlock)
         }
         Box(Modifier.height(20.dp))
         Box(Modifier.fillMaxWidth().height(52.dp).clip(CircleShape).background(c.accent).clickable(onClick = onDone), contentAlignment = Alignment.Center) {

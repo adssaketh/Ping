@@ -11,7 +11,14 @@ import com.ping.sms.data.migration.LegacyImporter
 import com.ping.sms.data.migration.MigrationOutcome
 import com.ping.sms.data.settings.SettingsStore
 import com.ping.sms.data.sms.ContactRepository
+import com.ping.sms.data.sms.ConversationActions
+import com.ping.sms.data.sms.InboxStore
+import com.ping.sms.data.sms.InstrumentStore
+import com.ping.sms.data.sms.MessageSender
+import com.ping.sms.data.sms.NotYetSender
 import com.ping.sms.data.sms.PhoneContactsSource
+import com.ping.sms.data.sms.PhotoRepository
+import com.ping.sms.data.sms.SyncController
 import com.ping.sms.data.sms.ProviderSmsWriter
 import com.ping.sms.data.sms.ReadOnlySmsWriter
 import com.ping.sms.data.sms.SmsRepository
@@ -38,6 +45,13 @@ class AppGraph(private val app: Context) {
     val smsSource by lazy { TelephonySmsSource(app) }
     val contacts: ContactRepository by lazy { ContactRepository(db, PhoneContactsSource(app)) }
     val sms: SmsRepository by lazy { SmsRepository(db, smsSource, writer, contacts) }
+
+    val photos: PhotoRepository by lazy { PhotoRepository(db) }
+    val inbox: InboxStore by lazy { InboxStore(db, scope) }
+    val sync: SyncController by lazy { SyncController(app, this, scope) }
+    val instruments: InstrumentStore by lazy { InstrumentStore(db, scope) }
+    val actions: ConversationActions by lazy { ConversationActions(db, photos) }
+    val sender: MessageSender by lazy { NotYetSender(BuildConfig.READ_ONLY) }
 
     /** The old app's data lives under package com.ping.sms only: the `dev` build (other package) has nothing to import. */
     val oldAppPackage = "com.ping.sms"

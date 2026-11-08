@@ -17,6 +17,10 @@ import androidx.compose.runtime.snapshotFlow
 class BarCollapseTracker {
     var collapsed by mutableStateOf(false)
         private set
+
+    /** The floating button tucks away while you scroll down and returns when you scroll up (`fabHidden`, ConversationList.tsx line 267). */
+    var fabHidden by mutableStateOf(false)
+        private set
     private var last = 0f
 
     /** [top] = scroll offset in dp from the very top of the list. */
@@ -24,11 +28,29 @@ class BarCollapseTracker {
         val delta = top - last
         if (kotlin.math.abs(delta) > 10f) {
             if (top < 24f || delta < -6f) collapsed = false else if (delta > 6f && top > 64f) collapsed = true
+            fabHidden = delta > 0f && top > 80f
             last = top
         }
     }
 
     fun expand() { collapsed = false }
+
+    /** A new tab starts at the top again: bar expanded, button back, position forgotten. */
+    fun reset() { collapsed = false; fabHidden = false; last = 0f }
+}
+
+/**
+ * Follows the REAL scroll distance of a list with a nested-scroll connection (the old code read `scrollTop`). Estimating it from the item
+ * index would jump whenever a tall item (the Latest card) leaves the screen and wrongly expand the bar. [density] converts px to dp.
+ */
+class ScrollDistance(private val tracker: BarCollapseTracker, private val density: Float, private val atTop: () -> Boolean) : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+    private var top = 0f
+    override fun onPostScroll(consumed: androidx.compose.ui.geometry.Offset, available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
+        top = if (atTop()) 0f else maxOf(0f, top - consumed.y / density)
+        tracker.onScroll(top)
+        return androidx.compose.ui.geometry.Offset.Zero
+    }
+    fun reset() { top = 0f }
 }
 
 /** Feeds a LazyColumn's scroll offset into a tracker without recomposing the list. [density] converts px to dp. */

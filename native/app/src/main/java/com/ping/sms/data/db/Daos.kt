@@ -156,6 +156,51 @@ interface MessageDao {
 
     @Query("SELECT timestamp FROM message WHERE smsId IS NOT NULL ORDER BY timestamp DESC LIMIT 1")
     suspend fun newestProviderTimestamp(): Long?
+
+    /**
+     * Per conversation, the newest message that is not mine and not scheduled (`latestIncoming` in ConversationList.tsx). When two
+     * share the newest timestamp both come back; the caller keeps the first, like the old `m.timestamp > prev.timestamp` loop.
+     */
+    @Query(
+        """SELECT m.conversationId AS conversationId, m.timestamp AS timestamp, m.text AS text FROM message m
+           JOIN (SELECT conversationId AS cid, MAX(timestamp) AS ts FROM message WHERE isMine = 0 AND isScheduled = 0 GROUP BY conversationId) x
+             ON x.cid = m.conversationId AND x.ts = m.timestamp
+           WHERE m.isMine = 0 AND m.isScheduled = 0 ORDER BY m.conversationId, m.id"""
+    )
+    fun observeLatestIncoming(): Flow<List<LatestIncomingRow>>
+
+    /** The newest [limit] messages of a chat, oldest first (the chat draws only the newest few and adds older ones on request). */
+    @Query(
+        """SELECT * FROM (SELECT * FROM message WHERE conversationId = :conversationId ORDER BY timestamp DESC, id DESC LIMIT :limit)
+           ORDER BY timestamp ASC, id ASC"""
+    )
+    fun observeNewest(conversationId: String, limit: Int): Flow<List<MessageEntity>>
+
+    /** Every received message of the transaction conversations, for the account chips ("SBI ••6919") in a chat (`instrumentIndex`). */
+    @Query(
+        """SELECT m.id AS id, m.text AS text, c.address AS address FROM message m JOIN conversation c ON c.id = m.conversationId
+           WHERE c.category = 'transactions' AND m.isMine = 0 ORDER BY m.timestamp, m.id"""
+    )
+    fun observeTransactionTexts(): Flow<List<TxnTextRow>>
+
+    @Query("SELECT COUNT(*) FROM message WHERE conversationId = :conversationId")
+    fun observeCount(conversationId: String): Flow<Int>
+
+    /** How many messages of the chat are the target or newer: the "limit" that makes the target visible (jump to message). */
+    @Query(
+        """SELECT COUNT(*) FROM message WHERE conversationId = (SELECT conversationId FROM message WHERE id = :messageId)
+           AND (timestamp > (SELECT timestamp FROM message WHERE id = :messageId)
+                OR (timestamp = (SELECT timestamp FROM message WHERE id = :messageId) AND id >= :messageId))"""
+    )
+    suspend fun countFromMessage(messageId: String): Int
+
+    @Query(
+        """SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN isMine = 0 THEN 1 ELSE 0 END), 0) AS received,
+                  COALESCE(SUM(CASE WHEN isMine = 1 THEN 1 ELSE 0 END), 0) AS sent,
+                  COALESCE(MIN(timestamp), 0) AS firstTs, COALESCE(MAX(timestamp), 0) AS lastTs
+           FROM message WHERE conversationId = :conversationId AND isScheduled = 0"""
+    )
+    fun observeStats(conversationId: String): Flow<ThreadStats>
 }
 
 data class ProviderRow(
@@ -164,6 +209,15 @@ data class ProviderRow(
 )
 
 data class LastMessage(val text: String, val timestamp: Long)
+
+/** The newest message from someone else of one conversation (what the "Latest" card of the inbox shows). */
+data class LatestIncomingRow(val conversationId: String, val timestamp: Long, val text: String)
+
+/** A received message of a bank/transaction conversation with the sender it came from (input of the account-chip index). */
+data class TxnTextRow(val id: String, val text: String, val address: String)
+
+/** Numbers for the conversation details sheet (scheduled messages are not counted: they are not in the thread yet). */
+data class ThreadStats(val total: Int, val received: Int, val sent: Int, val firstTs: Long, val lastTs: Long)
 
 @Dao
 interface ContactDao {

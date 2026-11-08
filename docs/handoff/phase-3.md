@@ -58,3 +58,26 @@ User asked for the same glass transparency and scroll edge effects on the header
 glass header and composer through `pingGlass`. Fix in `Glass.kt`: `clip(shape)` before `hazeBlur` (the blur was drawn as a rectangle; also affects BottomTabs/TopBar).
 Preview uses the user's settings values (glass 67 %, blur Soft, edge on, Fade + blur, Medium/Medium). NOT verified on a phone: the JVM render cannot draw the blur itself
 (RenderEffect), only tint, rim and fade. Frame times with glass over the chat list must be checked on the phone.
+
+## 3a, second part (8 Nov 2026): shell, real inbox, wired chat
+
+Done (compiles for dev and prod, **127 unit tests pass on each flavor**):
+- `ui/nav/BackLayers` = port of `src/backStack.ts` (the file is `src/backStack.ts`, NOT `src/utils/`): newest layer closes first, order by activation. `NavState` (active chat, tab, tab hint, search, jump id).
+- `ui/AppRoot`: theme, inbox + chat pane (SLIDE_MS 320, inbox shifts 32 dp and stops painting 60 ms after the slide), predictive back for the chat (follows the finger, cancels back to shown), other layers via `BackHandler`, first-launch permission request (READ_SMS, READ_CONTACTS; the real flow is OnboardingFlow in 3c), `enableOnBackInvokedCallback` in the manifest.
+- Data: `InboxStore` (Room -> snapshot off the main thread), `SyncController` (migration, contacts, newest 200, live changes, saved years after 3 s, Show more), `PhotoRepository` (decoded cache, no flicker), `InstrumentStore` (account chips, indexed over ALL received bank messages like the old app), `ConversationActions`, `MessageSender` stub, new DAO queries (latest incoming, newest-N window, count, jump count, stats, bank texts).
+- `ui/inbox/InboxScreen`: floating `PingTopBar` + `PingBottomTabs`, shared `EdgeEffect`, 3-pane swipe pager (25 % / 450 velocity thresholds, standard spring on commit, bouncy snap-back, soft slide-in after a tab tap, neighbours only while dragging), FAB (bouncy enter, hides on scroll, 24 -> 36 dp radius on press), history card, skeletons, top progress, empty states. Scroll distance is read through a nested-scroll connection (an index estimate would expand the bar when the tall Latest card leaves).
+- `ui/chat/ChatFeed` (pure), `ChatController`, `ChatScreen`: reversed LazyColumn (opens at the bottom, older messages never move the view), groups within 5 min, day chips, thread start / Show earlier, 16 -> 80 -> +100 window, jump-to-message with flash, drafts, OTP copy, account chips, scheduled cards, overflow menu (E4) and details sheet (E5) with working quick actions, real dialer for phone threads, quick replies only for phone threads with an empty box, toast above the composer, tappable links.
+- Tests added: back layers, nav state, badges, bar settings, scroll tracking, feed grouping / chips / windowing, Room queries, actions, inbox snapshot. Renders: `InboxScreenRenderTest` (7 PNGs).
+
+Stand-ins (to be replaced, listed so nothing looks finished that is not):
+- Long-press, search, new chat -> a short message ("arrives in 3b"). Profile photo -> **temporary test-settings sheet** (bar style, edge effect, theme, tabs) so glass can be tried on the real inbox; removed in 3b/3c.
+- In the chat: link tap, schedule button, business picture editor -> messages; long-press on a bubble -> small stand-in sheet (Copy OTP, Copy text, Star, Delete with confirm); Report / Not spam -> message (Phase 5).
+- Send says "Not available in the test build" in dev and keeps the text; "Send now" likewise. Real sending is Phase 4.
+- "Show more" loads the newest unloaded year directly (HistorySheet is 3b).
+- No spam filter yet: suspected spam shows in the lists until Phase 5. Starred folder view and the profile menu folders: 3b.
+- Details sheet: SIM is a "SIM 1" / "SIM 2" capsule after Pinned (user decision 8 Nov), no row, no new permission (`SimLabels`: modem count + static `SubscriptionManager.getSlotIndex`; shown only on two-slot phones; NOT verified on a dual-SIM phone). Header avatar shows initials, not the photo.
+- The Phase 1/2 throw-away screens are no longer reachable (MainActivity opens AppRoot); the files are still there until 3c.
+
+Behaviour differences on purpose: the counter follows Settings > "Character & SMS Segment Counter" (the old chat ignored it); Mark-as-read clears Ping's badge but in dev the phone is not written, so the next sync brings the badge back.
+
+Unknown / must be checked on the phone: pager feel and tab slide; FAB; glass and edge blur frame times on the real inbox (Phase 1 result was for the synthetic list); the chat opening at the bottom, the keyboard, jump-to-message position (`scrollToItem` offset in a reversed list is my reading of the docs); link taps vs long-press inside a bubble; predictive back feel; day-chip text from the phone's ICU; first-launch permission flow; photo avatars.

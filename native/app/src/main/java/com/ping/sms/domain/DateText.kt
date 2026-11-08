@@ -54,4 +54,27 @@ class DateText(
     fun formatMessageDetailTime(timestamp: Long): String = fmt("jmm", timestamp)
 
     fun formatFullDateTime(timestamp: Long): String = fmt("EEEMMMdjmm", timestamp)
+
+    /**
+     * The small chip between days in a chat (Appendix E3, new in the redesign): "Today", "Yesterday", "Sat, 7 Nov" (this year),
+     * "7 Nov 2025" (older). The ICU skeletons "EEEMMMd" / "yMMMd" give "Sat, 7 Nov" / "7 Nov 2025" in English (India); other locales
+     * print their own order. NOT verified on the phone yet (the handoff asks for it).
+     */
+    fun dayChip(timestamp: Long): String {
+        val nowDate = Instant.ofEpochMilli(now()).atZone(zone).toLocalDate()
+        val date = Instant.ofEpochMilli(timestamp).atZone(zone).toLocalDate()
+        return when {
+            date == nowDate -> "Today"
+            date == nowDate.minusDays(1) -> "Yesterday"
+            date.year == nowDate.year -> fmt("EEEMMMd", timestamp)
+            else -> fmt("yMMMd", timestamp)
+        }
+    }
+
+    /** "7 Nov 2026" (thread start: "since ..."). */
+    fun formatDate(timestamp: Long): String = fmt("yMMMd", timestamp)
+
+    /** True when both timestamps fall on the same calendar day in the phone's time zone. */
+    fun sameDay(a: Long, b: Long): Boolean =
+        Instant.ofEpochMilli(a).atZone(zone).toLocalDate() == Instant.ofEpochMilli(b).atZone(zone).toLocalDate()
 }

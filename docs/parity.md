@@ -17,10 +17,10 @@ Nothing is "verified" in Phase 1: no screen of the native app has been run on th
 | Bar collapse thresholds | `ConversationList.tsx:258` | `BarCollapse.kt` | built | |
 | Sheet scaffold | `ConversationActionSheet.tsx:178` | `Sheet.kt` | built | Predictive back in Phase 3 |
 | Glass bars (blur, tint, saturate, rim) | `index.css:344` | `Glass.kt` | built | **Frame-time check on phone required** |
-| Edge fade / blur strip | `InboxColumn.tsx` | | not started | Phase 3 |
+| Edge fade / blur strip | `InboxColumn.tsx` | `ui/components/EdgeEffect.kt` | built, shared by inbox and chat; fade verified in renders, blur NOT verified (JVM cannot blur) | Phase 3a |
 | Onboarding | `OnboardingFlow.tsx` | | not started | Phase 3 |
-| Inbox: latest card, list, FAB, history | | | not started | Phase 3 |
-| Chat view, its overflow menu, the conversation-details dialog | `ChatView.tsx` | | REDESIGNED (Appendix E): composables + light/dark renders built on invented data (`ui/chat/`), **approved by the user 8 Nov 2026**; nothing wired to data yet | Phase 3a |
+| Inbox: latest card, list, FAB, history, pager, bars | `ConversationList.tsx`, `InboxColumn.tsx` | `ui/inbox/InboxScreen.kt` | built; light/dark/empty/loading/history/glass renders look right; pager swipe, FAB hide, glass frame times NOT yet run on a phone | Phase 3a |
+| Chat view, its overflow menu, the conversation-details dialog | `ChatView.tsx` | | REDESIGNED (Appendix E): approved 8 Nov 2026; now WIRED to Room (`ChatScreen`, `ChatController`, `ChatFeed`); the wired screen has no render yet and has not run on a phone; link, schedule and full message sheets are stand-ins until 3b | Phase 3a |
 | Search, new chat, all action sheets | | | not started | Phase 3 |
 | Settings (all sections) | `SettingsModal.tsx` | | not started | Phase 3, screenshots settings-01..08 |
 | Profile menu | `TopSearchBar.tsx:182` | | not started | Phase 3 |

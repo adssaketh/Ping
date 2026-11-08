@@ -1,0 +1,347 @@
+package com.ping.sms.ui.chat
+
+import android.content.ClipData
+import android.content.Intent
+import android.net.Uri
+import android.provider.ContactsContract
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.keyframes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.ping.sms.AppGraph
+import com.ping.sms.data.db.MessageEntity
+import com.ping.sms.data.settings.PingSettings
+import com.ping.sms.data.sms.PhotoRepository
+import com.ping.sms.domain.OtpExtractor
+import com.ping.sms.domain.Phone
+import com.ping.sms.domain.SmsCount
+import com.ping.sms.theme.PingMotion
+import com.ping.sms.theme.PingTheme
+import com.ping.sms.ui.components.EdgeBlurStrip
+import com.ping.sms.ui.components.PingBottomSheet
+import com.ping.sms.ui.components.PingText
+import com.ping.sms.ui.components.edgeMask
+import com.ping.sms.ui.components.rememberSkeletonSweep
+import com.ping.sms.ui.components.skeleton
+import com.ping.sms.ui.edgeConfig
+import com.ping.sms.ui.glassConfig
+import com.ping.sms.ui.icons.Lucide
+import com.ping.sms.ui.inbox.rememberPhoto
+import com.ping.sms.ui.nav.BackLayer
+import com.ping.sms.util.AvatarColors
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * The chat (ChatView.tsx) in the approved Appendix E design, wired to [ChatController]. The list is a reversed LazyColumn: the newest
+ * message sits at the bottom, a chat opens already at the bottom, and older messages added above never move what you are reading.
+ * Sheets that arrive in 3b (link, schedule, full message actions) are small stand-ins here and say so.
+ */
+@Composable
+fun ChatScreen(
+    graph: AppGraph,
+    controller: ChatController,
+    settings: PingSettings,
+    jumpTo: String?,
+    onJumpDone: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = PingTheme.colors
+    val density = LocalDensity.current
+    val context = LocalContext.current
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    val haze = rememberHazeState()
+    val glass = settings.glassConfig()
+    val edge = settings.edgeConfig()
+    val photos = graph.photos
+    val sims = remember { com.ping.sms.platform.SimLabels(context) }
+
+    val conv by controller.conversation.collectAsState()
+    val feed by controller.feed.collectAsState()
+    val stats by controller.stats.collectAsState()
+    val toast by controller.toast.collectAsState()
+
+    var topBar by remember { mutableStateOf(88.dp) }
+    var bottomBar by remember { mutableStateOf(80.dp) }
+    var text by remember(controller) { mutableStateOf("") }
+    var menuOpen by remember { mutableStateOf(false) }
+    var detailsOpen by remember { mutableStateOf(false) }
+    var actionMsg by remember { mutableStateOf<MessageEntity?>(null) }
+    var copiedOtp by remember { mutableStateOf<String?>(null) }
+    val metaOpen = remember(controller) { mutableStateListOf<String>() }
+    var flashId by remember { mutableStateOf<String?>(null) }
+    var viewportPx by remember { mutableStateOf(0) }
+
+    LaunchedEffect(controller) { text = controller.loadDraft() }
+    BackLayer(menuOpen, "menu") { menuOpen = false }
+
+    val items = remember(feed) { feed.orEmpty().asReversed() }
+    val list = rememberLazyListState()
+
+    // messages that arrived after the chat was drawn get the little entrance animation (not older ones added above)
+    val fresh = remember(controller) { FreshTracker() }
+    val freshIds = remember(feed) { fresh.update(feed) }
+
+    // a new message scrolls into view when you are at the bottom
+    val newestKey = items.firstOrNull { it is BubbleItem }?.key
+    LaunchedEffect(newestKey) { if (list.firstVisibleItemIndex <= 1) list.animateScrollToItem(0) }
+
+    // opened from a search result or Paddhu: show that message in the middle and flash it
+    LaunchedEffect(jumpTo, items) {
+        val target = jumpTo ?: return@LaunchedEffect
+        if (feed == null) return@LaunchedEffect
+        val index = items.indexOfFirst { it.key == "m-$target" }
+        if (index < 0) { controller.prepareJump(target); return@LaunchedEffect }
+        delay(450)
+        list.scrollToItem(index, -(viewportPx / 2))
+        flashId = target
+        onJumpDone()
+        delay(PingMotion.FlashMs + 100L)
+        flashId = null
+    }
+
+    val phoneThread = conv?.let { Phone.isPhoneNumber(it.address) } == true
+    val hasPhoto = conv?.let { rememberPhoto(photos, it.address) } != null
+    val isContact by produceState(false, conv?.address) { value = conv?.address?.let { a -> Phone.isPhoneNumber(a) && graph.db.contacts().byPhoneKey(Phone.key(a)) != null } == true }
+
+    fun dial() { conv?.let { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + it.address)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+    fun copy(value: String, message: String) = scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Ping", value))); controller.showToast(message) }
+
+    Box(modifier.fillMaxSize().background(c.screen)) {
+        Box(Modifier.fillMaxSize().hazeSource(haze).onSizeChanged { viewportPx = it.height }) {
+            if (feed == null) ChatSkeleton(topBar)
+            else LazyColumn(
+                state = list, reverseLayout = true,
+                modifier = Modifier.fillMaxSize().edgeMask(edge, topBar, bottomBar),
+                contentPadding = PaddingValues(top = topBar + 12.dp, bottom = bottomBar + 12.dp),
+            ) {
+                items(items, key = { it.key }, contentType = { it.type }) { item ->
+                    when (item) {
+                        SpamItem -> SpamBanner(onNotSpam = { controller.showToast("Spam learning arrives in Phase 5") }, onBlock = controller::toggleBlock)
+                        is ShowEarlierItem -> ShowEarlierPill(item.count, controller::showEarlier)
+                        is ThreadStartItem -> conv?.let { cv ->
+                            val label = com.ping.sms.ui.inbox.categoryLabel(cv.category)
+                            ThreadStartBlock(
+                                cv.displayName, if (phoneThread) cv.address else (Phone.businessKey(cv.address) ?: cv.address),
+                                AvatarColors.initials(cv.displayName, cv.address), cv.displayName.ifEmpty { cv.address }, label, cv.category, item.summary,
+                            )
+                        }
+                        is DayItem -> DayChip(item.text)
+                        is ScheduledItem -> ScheduledCard(item.whenText, item.text, onDelete = { controller.cancelScheduled(item.id) }, onSendNow = { controller.sendScheduledNow(item.id) })
+                        is BubbleItem -> FlashRow(flashId == item.ui.id) {
+                            val ui = item.ui
+                            val open = ui.id in metaOpen
+                            MessageBubble(
+                                ui.copy(metaOpen = open), onTap = { if (open) metaOpen.remove(ui.id) else metaOpen.add(ui.id) },
+                                onLong = { scope.launch { actionMsg = graph.db.messages().get(ui.id) } },
+                                onCopyOtp = { ui.otp?.let { code -> copiedOtp = code; copy(code, "Verification code $code copied!"); scope.launch { delay(2000); copiedOtp = null } } },
+                                otpCopied = ui.otp != null && copiedOtp == ui.otp,
+                                linksEnabled = settings.tappableLinks, onLink = { controller.showToast("Link sheet arrives in 3b") },
+                                fresh = ui.id in freshIds,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        EdgeBlurStrip(haze, edge, topBar, fromTop = true, modifier = Modifier.align(Alignment.TopCenter))
+        EdgeBlurStrip(haze, edge, bottomBar, fromTop = false, modifier = Modifier.align(Alignment.BottomCenter))
+
+        // header pill
+        Box(Modifier.align(Alignment.TopCenter).onSizeChanged { topBar = with(density) { it.height.toDp() } }.statusBarsPadding()) {
+            conv?.let { cv ->
+                ChatHeaderPill(
+                    cv.displayName, ChatController.subtitle(cv), AvatarColors.initials(cv.displayName, cv.address), cv.displayName.ifEmpty { cv.address },
+                    showCall = phoneThread, onBack = onBack, onDetails = { detailsOpen = true }, onCall = ::dial, onMore = { menuOpen = !menuOpen },
+                    scrolled = list.canScrollForward, glass = glass, hazeState = haze,
+                )
+            }
+        }
+
+        // quick replies + composer
+        Column(Modifier.align(Alignment.BottomCenter).onSizeChanged { bottomBar = with(density) { it.height.toDp() } }.imePadding().navigationBarsPadding()) {
+            if (phoneThread && text.isEmpty()) QuickReplies(ChatController.QuickReplyTexts) { text = it }
+            val count = remember(text) { SmsCount.calculate(text) }
+            val counter = if (settings.characterCounterEnabled) "${count.charCount}/${count.limitPerSegment}" + if (count.segmentCount > 1) " · ${count.segmentCount} SMS" else "" else null
+            ComposerPill(
+                text, if (phoneThread || conv == null) "Text message (SMS)" else "Reply (may not reach this sender)", counter,
+                onTextChange = { text = it; controller.saveDraft(it) },
+                onSchedule = { controller.showToast("Schedule sheet arrives in 3b") },
+                onSend = { scope.launch { if (controller.send(text)) { text = ""; controller.saveDraft("") } } },
+                glass = glass, hazeState = haze,
+            )
+        }
+
+        // toast: a pill above the composer (the top is taken by the header)
+        toast?.let { Box(Modifier.align(Alignment.BottomCenter).padding(bottom = bottomBar + 8.dp)) { ToastPill(it) } }
+
+        // overflow menu (E4): bouncy scale from the top-right corner
+        if (menuOpen && conv != null) {
+            val cv = conv!!
+            Box(Modifier.fillMaxSize().clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { menuOpen = false })
+            val pop = remember { Animatable(0f) }
+            LaunchedEffect(Unit) { pop.animateTo(1f, PingMotion.bouncy()) }
+            Box(
+                Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 84.dp, end = 12.dp)
+                    .graphicsLayer { transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 0f); val s = 0.92f + 0.08f * pop.value; scaleX = s; scaleY = s; alpha = pop.value.coerceIn(0f, 1f) },
+            ) {
+                val business = Phone.businessKey(cv.address)
+                OverflowMenu(menuSections(cv.isPinned, cv.isArchived, cv.isBlocked, business != null, hasPhoto, phoneThread && !isContact, spam = false)) { label ->
+                    menuOpen = false
+                    when (label) {
+                        "Conversation details" -> detailsOpen = true
+                        "Pin to top", "Unpin" -> controller.togglePin()
+                        "Archive", "Unarchive" -> controller.toggleArchive()
+                        "Add business picture", "Change business picture" -> controller.showToast("Picture editor arrives in 3c")
+                        "Remove business picture" -> controller.removeBusinessPicture()
+                        "Add to contacts" -> context.startActivity(Intent(Intent.ACTION_INSERT, ContactsContract.Contacts.CONTENT_URI).putExtra(ContactsContract.Intents.Insert.PHONE, cv.address).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        "Report spam", "Not spam" -> controller.showToast("Spam learning arrives in Phase 5")
+                        "Block number", "Unblock number" -> controller.toggleBlock()
+                        "Delete conversation" -> controller.deleteConversation(onBack)
+                    }
+                }
+            }
+        }
+
+        // conversation details (E5): a bottom sheet
+        PingBottomSheet(visible = detailsOpen && conv != null, onDismiss = { detailsOpen = false }) {
+            conv?.let { cv ->
+                ConversationDetailsContent(
+                    ChatController.details(cv, stats, controller.dates, spam = false, simLabel = sims.label(cv.subscriptionId)), onDone = { detailsOpen = false },
+                    onCall = { detailsOpen = false; dial() }, onPin = controller::togglePin, onArchive = controller::toggleArchive, onBlock = controller::toggleBlock,
+                )
+            }
+        }
+
+        // stand-in for MessageActionSheet (3b restyles and completes it)
+        PingBottomSheet(visible = actionMsg != null, onDismiss = { actionMsg = null }) {
+            actionMsg?.let { m -> InterimMessageActions(m, onCopy = { v, msg -> copy(v, msg); actionMsg = null }, onStar = { controller.toggleStar(m.id); actionMsg = null }, onDelete = { controller.deleteMessage(m.id); actionMsg = null }) }
+        }
+    }
+}
+
+/** Remembers which bubbles were already on screen, so only messages that arrive later animate in. */
+class FreshTracker {
+    private var lastNewest: String? = null
+    private var started = false
+
+    fun update(feed: List<FeedItem>?): Set<String> {
+        if (feed == null) return emptySet()
+        val ids = feed.filterIsInstance<BubbleItem>().map { it.ui.id }
+        val out = if (!started) emptySet() else {
+            val at = ids.indexOf(lastNewest)
+            if (lastNewest != null && at >= 0) ids.drop(at + 1).toSet() else emptySet()
+        }
+        started = true
+        lastNewest = ids.lastOrNull() ?: lastNewest
+        return out
+    }
+}
+
+/** The menu rows of Appendix E4, in order, with the old labels and conditions. */
+fun menuSections(pinned: Boolean, archived: Boolean, blocked: Boolean, business: Boolean, hasPicture: Boolean, canAddContact: Boolean, spam: Boolean): List<List<MenuRow>> = buildList {
+    add(listOf(MenuRow("Conversation details", Lucide.Info), MenuRow(if (pinned) "Unpin" else "Pin to top", if (pinned) Lucide.PinOff else Lucide.Pin), MenuRow(if (archived) "Unarchive" else "Archive", if (archived) Lucide.ArchiveRestore else Lucide.Archive)))
+    val mid = buildList {
+        if (business) { add(MenuRow(if (hasPicture) "Change business picture" else "Add business picture", Lucide.Camera)); if (hasPicture) add(MenuRow("Remove business picture", Lucide.X)) }
+        if (canAddContact) add(MenuRow("Add to contacts", Lucide.UserPlus))
+    }
+    if (mid.isNotEmpty()) add(mid)
+    add(listOf(MenuRow(if (spam) "Not spam" else "Report spam", Lucide.ShieldAlert, MenuTone.Danger), MenuRow(if (blocked) "Unblock number" else "Block number", Lucide.Ban, MenuTone.Amber)))
+    add(listOf(MenuRow("Delete conversation", Lucide.Trash2, MenuTone.Danger)))
+}
+
+/** `ping-flash`: the row behind a message glows for 1.6 s (transparent, 85 % primary container from 20 % to 70 % of the time, transparent). */
+@Composable
+private fun FlashRow(flash: Boolean, content: @Composable () -> Unit) {
+    val c = PingTheme.colors
+    val a = remember { Animatable(0f) }
+    LaunchedEffect(flash) {
+        if (flash) a.animateTo(0f, keyframes { durationMillis = PingMotion.FlashMs; 0f at 0; 1f at 320; 1f at 1120; 0f at PingMotion.FlashMs })
+    }
+    Box(Modifier.fillMaxWidth().then(if (a.value > 0f) Modifier.background((if (c.isDark) c.slots.primaryDeep else c.slots.primaryContainer).copy(alpha = 0.85f * a.value), RoundedCornerShape(20.dp)) else Modifier)) { content() }
+}
+
+@Composable
+private fun ChatSkeleton(topBar: androidx.compose.ui.unit.Dp) {
+    val sweep = rememberSkeletonSweep()
+    Column(Modifier.fillMaxSize().padding(top = topBar + 16.dp, start = 16.dp, end = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        listOf(0.55f to false, 0.4f to true, 0.7f to false, 0.35f to true, 0.5f to false).forEach { (w, sent) ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = if (sent) Arrangement.End else Arrangement.Start) {
+                Box(Modifier.fillMaxWidth(w).height(44.dp).clip(RoundedCornerShape(22.dp)).skeleton(sweep))
+            }
+        }
+    }
+}
+
+@Composable
+private fun InterimMessageActions(m: MessageEntity, onCopy: (String, String) -> Unit, onStar: () -> Unit, onDelete: () -> Unit) {
+    val c = PingTheme.colors
+    var confirm by remember(m.id) { mutableStateOf(false) }
+    val otp = remember(m.text) { if (m.isMine) null else OtpExtractor.extract(m.text) }
+    @Composable fun Row(label: String, icon: com.ping.sms.ui.icons.LucideIcon, danger: Boolean = false, onClick: () -> Unit) =
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).clip(RoundedCornerShape(20.dp)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            com.ping.sms.ui.icons.PingIcon(icon, if (danger) Tone.errorFg(c.isDark) else c.variant, 20.dp)
+            PingText(label, 14f, if (danger) Tone.errorFg(c.isDark) else c.onSurface, weight = FontWeight.Medium)
+        }
+    Column(Modifier.padding(top = 16.dp)) {
+        PingText(m.text, 12f, c.variant, maxLines = 4, modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 12.dp))
+        if (confirm) {
+            Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                PingText("Delete this message?", 14f, Tone.errorFg(c.isDark), weight = FontWeight.SemiBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.weight(1f).height(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c.pill).clickable { confirm = false }, contentAlignment = Alignment.Center) { PingText("Cancel", 13f, c.onPill, weight = FontWeight.SemiBold) }
+                    Box(Modifier.weight(1f).height(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Tone.errorFg(c.isDark)).clickable(onClick = onDelete), contentAlignment = Alignment.Center) { PingText("Delete", 13f, if (c.isDark) androidx.compose.ui.graphics.Color(0xFF3B1F1E) else androidx.compose.ui.graphics.Color.White, weight = FontWeight.SemiBold) }
+                }
+            }
+        } else {
+            if (otp != null) Row("Copy OTP $otp", Lucide.KeyRound) { onCopy(otp, "Verification code $otp copied!") }
+            Row("Copy text", Lucide.Copy) { onCopy(m.text, "Copied to clipboard") }
+            Row(if (m.isStarred) "Remove star" else "Star message", Lucide.Star) { onStar() }
+            Row("Delete message", Lucide.Trash2, danger = true) { confirm = true }
+        }
+    }
+}

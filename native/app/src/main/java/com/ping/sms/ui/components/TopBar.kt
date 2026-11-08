@@ -87,6 +87,8 @@ fun PingTopBar(
     glass: GlassConfig? = null,
     hazeState: HazeState? = null,
     avatarInitial: String = "S",
+    profilePhoto: ImageBitmap? = null,
+    onProfileClick: () -> Unit = {},
 ) {
     val colors = PingTheme.colors
     val row = remember { Animatable(0f) }
@@ -144,10 +146,12 @@ fun PingTopBar(
 
             // profile picture, stays put at the right (right-2, button p-0.5 -mr-1 => image 6 dp from the row edge)
             Box(
-                Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).size(40.dp).clip(CircleShape).background(colors.slots.let { if (colors.isDark) it.primaryDeep else it.primaryContainer }),
+                Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).size(40.dp).clip(CircleShape).background(colors.slots.let { if (colors.isDark) it.primaryDeep else it.primaryContainer })
+                    .clickable(onClick = onProfileClick),
                 contentAlignment = Alignment.Center,
             ) {
-                BasicText(avatarInitial, style = TextStyle(color = colors.accent, fontSize = (40 * 0.42f).sp, fontFamily = PingFonts.FullStack, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
+                if (profilePhoto != null) androidx.compose.foundation.Image(profilePhoto, null, Modifier.size(40.dp), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                else BasicText(avatarInitial, style = TextStyle(color = colors.accent, fontSize = (40 * 0.42f).sp, fontFamily = PingFonts.FullStack, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
             }
         }
     }
