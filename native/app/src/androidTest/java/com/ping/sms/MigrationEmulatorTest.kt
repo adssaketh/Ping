@@ -28,8 +28,16 @@ class MigrationEmulatorTest {
         val expect = fx["expect"]!!.jsonObject
         val g = ctx.graph
 
+        // First look at what the hidden WebView can see, so a failure says WHICH part is wrong.
+        val seen = com.ping.sms.data.migration.AndroidLegacyStorage(ctx).read()
+        val sizes = seen.local.mapValues { it.value?.length }
+        assertTrue("web storage read: $sizes; prefs: ${seen.prefs.copy(paddhuOutbox = emptySet())}",
+            seen.local[com.ping.sms.data.migration.LegacyKeys.CONVERSATIONS] != null)
+
         val out = g.migrateOldAppData()
         assertTrue("import outcome: $out", out is MigrationOutcome.Migrated)
+        out as MigrationOutcome.Migrated
+        assertEquals("report: ${out.report.toText()}", expect["conversations"]!!.jsonPrimitive.int, out.report.conversations)
         val db = g.db
         assertEquals(expect["conversations"]!!.jsonPrimitive.int, db.conversations().getAll().size)
         assertEquals(expect["messages"]!!.jsonPrimitive.int, db.messages().count())

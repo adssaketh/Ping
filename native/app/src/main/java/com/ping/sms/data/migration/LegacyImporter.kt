@@ -84,7 +84,12 @@ class LegacyImporter(
     suspend fun runIfNeeded(): MigrationOutcome {
         if (settings.migrationDone()) return MigrationOutcome.AlreadyDone
         val snap = try { storage.read() } catch (e: Exception) { return MigrationOutcome.Failed("could not read the old data: ${e.message}") }
-        if (LegacyKeys.migrated.all { snap.local[it] == null } && snap.prefs == LegacyPrefs()) return MigrationOutcome.NothingToMigrate
+        val noWebData = LegacyKeys.all.all { snap.local[it] == null }
+        if (noWebData && snap.prefs == LegacyPrefs()) return MigrationOutcome.NothingToMigrate
+        // The old app writes its conversations to localStorage at every start. Old preferences WITHOUT any web data therefore mean
+        // "the read failed or the storage is not visible", not "nothing to import": never mark that as done (it would skip the
+        // user's data for good). Nothing is written; the next launch tries again.
+        if (noWebData) return MigrationOutcome.Failed("old app preferences exist but its web storage read empty: not marking done, will retry")
         return import(snap)
     }
 

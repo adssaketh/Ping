@@ -31,9 +31,16 @@ for (const [k, v] of Object.entries(fx.local)) {
   if (r.result?.value !== v.length) throw new Error(`seeding ${k} failed: ${JSON.stringify(r)}`);
 }
 ws.close();
-// Make sure the WebView has written localStorage to disk before the app is replaced.
+// Chromium commits localStorage to disk a few seconds AFTER setItem, so a quick force-stop loses it. Wait, send the app to the
+// background (a flush point), wait again, stop it, and then prove the data is really in the WebView's files.
+await new Promise((r) => setTimeout(r, 8000));
+adb('shell', 'input', 'keyevent', 'KEYCODE_HOME');
+await new Promise((r) => setTimeout(r, 4000));
 adb('shell', 'am', 'force-stop', pkg);
-await new Promise((r) => setTimeout(r, 2000));
+await new Promise((r) => setTimeout(r, 1000));
+const onDisk = adb('shell', `run-as ${pkg} sh -c 'grep -rl gm_sms_conversations_v2 app_webview 2>/dev/null | head -3'`);
+if (!onDisk) throw new Error('seeded localStorage is NOT on disk (never flushed): the migration test would be meaningless');
+console.log('localStorage found on disk in:', onDisk.replace(/\s+/g, ' '));
 // SharedPreferences (written while the app is stopped)
 const xml = (name, entries) => {
   const body = Object.entries(entries).map(([k, v]) =>

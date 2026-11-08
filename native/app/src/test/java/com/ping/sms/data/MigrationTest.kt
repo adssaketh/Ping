@@ -138,10 +138,13 @@ class MigrationTest {
         assertFalse(settings.migrationDone())
     }
 
-    @Test fun onlyPrefsStillMigrates() = runBlocking {
+    @Test fun preferencesWithoutAnyWebDataAreNotTrusted() = runBlocking {
         val out = importer(LegacySnapshot(emptyMap(), LegacyPrefs(paddhuAutoSend = true, paddhuOutbox = setOf(outboxJson)))).runIfNeeded()
-        assertTrue(out is MigrationOutcome.Migrated)
-        assertTrue(settings.current().paddhuAutoSend); assertEquals(1, db.outbox().count())
+        assertTrue(out.toString(), out is MigrationOutcome.Failed)
+        assertFalse(settings.migrationDone()); assertEquals(0, db.outbox().count())
+        // a later launch that can read the web storage then succeeds
+        val ok = importer(snapshot()).runIfNeeded()
+        assertTrue(ok is MigrationOutcome.Migrated); assertTrue(settings.migrationDone())
     }
 
     /** The first sync after the migration must keep pins/archives/stars, also for a business sender (a bug of the old sync). */

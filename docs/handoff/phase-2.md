@@ -59,3 +59,9 @@ git push -u origin native-rewrite
 - Found: "Same again" wrote 1 update + 1 recompute at every sync. Cause: the oldest message of a full 200-window was outside the compared window, so it counted as new each time. Fixed (`SyncWindow.limited`; regression test `aFullWindowSettlesToZeroWrites`, which fails on the old code).
 - Still to check after the fix: step 5 all zeros; date samples (not in the screenshot).
 - The write test only hit the "message not found" branch; the read-only guarantee is proven by `theTestBuildChangesNothingOnThePhoneNorInTheMirror` (JVM) and by the dev manifest.
+
+## Emulator migration run on 1ca656d (8 Nov 2026)
+- Reached the real test: old app installed, seeded through DevTools (7 localStorage keys, 2 preference files), new `prod` APK installed over it (same key), `MigrationEmulatorTest` ran.
+- It failed: outcome "Migrated" but 0 of 3 conversations. Reading: the SharedPreferences were found, the web storage read empty. Likely cause: the seed script force-stopped the old app 2 s after `setItem`; Chromium commits localStorage later. Not yet proven (the hidden-WebView read itself is still unverified).
+- Fixes: the seed script waits, backgrounds the app, force-stops and then checks the data is on disk (fails loudly otherwise); the test prints what the WebView sees before importing and checks the report counts.
+- Importer flaw found and fixed: old preferences with NO web data used to be "Migrated" (marked done, nothing imported). Now `Failed`, nothing written, retried at the next launch (test `preferencesWithoutAnyWebDataAreNotTrusted`).
