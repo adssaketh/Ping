@@ -18,15 +18,15 @@ import androidx.compose.ui.unit.dp
 
 /** A lucide icon: 24x24 viewport, stroked paths (stroke width 2 like lucide-react's default), round caps and joins. */
 class LucideIcon(val name: String, private val paths: List<String>) {
-    private val cache = HashMap<Float, ImageVector>()
+    private val cache = HashMap<Pair<Float, Boolean>, ImageVector>()
 
     @Synchronized
-    fun vector(strokeWidth: Float = 2f): ImageVector = cache.getOrPut(strokeWidth) {
+    fun vector(strokeWidth: Float = 2f, filled: Boolean = false): ImageVector = cache.getOrPut(strokeWidth to filled) {
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
             paths.forEach { d ->
                 addPath(
                     pathData = addPathNodes(d),
-                    fill = null,
+                    fill = if (filled) SolidColor(Color.Black) else null, // lucide's `fill-current`
                     stroke = SolidColor(Color.Black),
                     strokeLineWidth = strokeWidth,
                     strokeLineCap = StrokeCap.Round,
@@ -39,7 +39,7 @@ class LucideIcon(val name: String, private val paths: List<String>) {
 
 /** Draws a lucide icon in [tint]; [size] is the CSS size of the old `w-N h-N` class (24 dp viewport scaled to it). */
 @Composable
-fun PingIcon(icon: LucideIcon, tint: Color, size: Dp = 24.dp, modifier: Modifier = Modifier, strokeWidth: Float = 2f) {
-    val painter = rememberVectorPainter(remember(icon, strokeWidth) { icon.vector(strokeWidth) })
+fun PingIcon(icon: LucideIcon, tint: Color, size: Dp = 24.dp, modifier: Modifier = Modifier, strokeWidth: Float = 2f, filled: Boolean = false) {
+    val painter = rememberVectorPainter(remember(icon, strokeWidth, filled) { icon.vector(strokeWidth, filled) })
     Image(painter, contentDescription = null, modifier = modifier.size(size), colorFilter = ColorFilter.tint(tint))
 }

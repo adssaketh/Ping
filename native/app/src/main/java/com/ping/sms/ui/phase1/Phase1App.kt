@@ -21,7 +21,7 @@ import com.ping.sms.BuildConfig
 import com.ping.sms.theme.PingTheme
 import com.ping.sms.theme.ThemeMode
 
-private enum class Screen { Home, Gallery, Glass, Data }
+private enum class Screen { Home, Gallery, Glass, Data, Inbox }
 
 /** Phase 1 shell: not the real app. Phase 3 replaces it with the inbox. */
 @Composable
@@ -39,12 +39,14 @@ fun Phase1App() {
                     ToolChip("Component gallery", false) { screen = Screen.Gallery }
                     ToolChip("Glass bar prototype", false) { screen = Screen.Glass }
                     ToolChip("Phase 2 data check", false) { screen = Screen.Data }
+                    ToolChip("Inbox rows preview (3a)", false) { screen = Screen.Inbox }
                 }
                 ToolRow("Theme") { ThemeMode.entries.forEach { ToolChip(it.name, mode == it) { mode = it } } }
             }
             Screen.Gallery -> GalleryScreen(mode, { mode = it }, wallpaper, { wallpaper = it }, { screen = Screen.Home })
             Screen.Glass -> GlassPrototypeScreen { screen = Screen.Home }
             Screen.Data -> DataCheckScreen { screen = Screen.Home }
+            Screen.Inbox -> InboxPreviewScreen { screen = Screen.Home }
         }
     }
 }
