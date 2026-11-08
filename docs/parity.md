@@ -25,3 +25,19 @@ Nothing is "verified" in Phase 1: no screen of the native app has been run on th
 | Settings (all sections) | `SettingsModal.tsx` | | not started | Phase 3, screenshots settings-01..08 |
 | Profile menu | `TopSearchBar.tsx:182` | | not started | Phase 3 |
 | Tablet two/three-pane | `App.tsx` | | not started | Phase 3 |
+
+## Phase 2 (data layer: logic, no screens)
+
+| Logic | Old source | Native | Status | Notes |
+|---|---|---|---|---|
+| Categorise message / thread | `smsUtils.ts` | `domain/Categorizer` | verified (JVM) | 5,733 + 142 golden cases; **emulator run pending** (Android regex engine) |
+| Transaction / fixed-deposit rule (one copy) | `smsUtils.ts`, `PaddhuShare.java` | `domain/TransactionDetector` | verified (JVM) | TS and Java differ on no-break spaces; follows JS |
+| Paddhu SMS id | `PaddhuInbox.smsId` | `domain/PaddhuIds` | verified (JVM) | 960 golden ids from the Java |
+| Date formats | `smsUtils.ts` | `domain/DateText` | verified (JVM, icu4j) | reproduces the screenshot strings; **phone ICU unverified** (Data check screen) |
+| Contact search / date search | `contactSearch.ts`, `dateSearch.ts` | `domain/ContactSearch`, `DateSearch` | verified (JVM) | 73 contact + 80 date queries |
+| Room schema, DAOs, outbox | `SMSContext.tsx`, `PaddhuInbox.java` | `data/db` | built + Robolectric-tested | schema v1 exported |
+| Provider / contacts access, SIM ids, years | `PingSmsPlugin.java` | `data/sms` | built | **device only**: not testable on JVM |
+| Sync (incremental) | `syncDeviceSmsAndContacts` | `SmsSyncer` | tested with a fake phone | real provider unverified |
+| One-time migration | n/a | `data/migration` | tested with synthetic data | WebView read **unverified**; emulator job written, never run |
+| Read-only `dev` writer | master prompt A1b | `ReadOnlySmsWriter` | tested | |
+

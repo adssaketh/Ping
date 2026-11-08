@@ -1,0 +1,53 @@
+package com.ping.sms
+
+import android.app.Application
+import android.content.Context
+import android.provider.Telephony
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.preferencesDataStoreFile
+import com.ping.sms.data.db.PingDatabase
+import com.ping.sms.data.migration.AndroidLegacyStorage
+import com.ping.sms.data.migration.LegacyImporter
+import com.ping.sms.data.migration.MigrationOutcome
+import com.ping.sms.data.settings.SettingsStore
+import com.ping.sms.data.sms.ContactRepository
+import com.ping.sms.data.sms.PhoneContactsSource
+import com.ping.sms.data.sms.ProviderSmsWriter
+import com.ping.sms.data.sms.ReadOnlySmsWriter
+import com.ping.sms.data.sms.SmsRepository
+import com.ping.sms.data.sms.SmsWriter
+import com.ping.sms.data.sms.TelephonySmsSource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+
+/** Hand-wired dependencies (no framework: fewer moving parts, fastest cold start). Everything is created lazily. */
+class AppGraph(private val app: Context) {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    val db: PingDatabase by lazy { PingDatabase.open(app) }
+    val settings: SettingsStore by lazy {
+        SettingsStore(PreferenceDataStoreFactory.create(scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)) { app.preferencesDataStoreFile("ping_settings") })
+    }
+
+    fun isDefaultSmsApp(): Boolean = Telephony.Sms.getDefaultSmsPackage(app) == app.packageName
+
+    /** `dev` is read-only (master prompt A1b): its writer changes nothing on the phone. */
+    val writer: SmsWriter by lazy { if (BuildConfig.READ_ONLY) ReadOnlySmsWriter() else ProviderSmsWriter(app, ::isDefaultSmsApp) }
+
+    val smsSource by lazy { TelephonySmsSource(app) }
+    val contacts: ContactRepository by lazy { ContactRepository(db, PhoneContactsSource(app)) }
+    val sms: SmsRepository by lazy { SmsRepository(db, smsSource, writer, contacts) }
+
+    /** The old app's data lives under package com.ping.sms only: the `dev` build (other package) has nothing to import. */
+    val oldAppPackage = "com.ping.sms"
+    suspend fun migrateOldAppData(): MigrationOutcome =
+        if (app.packageName != oldAppPackage) MigrationOutcome.NothingToMigrate
+        else LegacyImporter(db, settings, AndroidLegacyStorage(app)).runIfNeeded()
+}
+
+class PingApplication : Application() {
+    val graph: AppGraph by lazy { AppGraph(this) }
+}
+
+val Context.graph: AppGraph get() = (applicationContext as PingApplication).graph
