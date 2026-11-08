@@ -53,3 +53,9 @@ git push -u origin native-rewrite
 ## Confirmed by the user (7 Nov 2026)
 - Old Ping: a pin on a business sender does NOT survive a reopen. The bug is real. The new sync keeps pins, archives, blocks and drafts by conversation id, a deliberate fix. Parity checks must not "restore" the old behaviour.
 - TS vs Java transaction rule: Kotlin follows the TypeScript (JS whitespace semantics). Java-only paths (notification button, auto-send) will now accept messages with no-break spaces. Accepted.
+
+## Phone check of Ping Dev (8 Nov 2026, user's phone, dev build from CI run #9)
+- Contacts: 781 read -> 532 stored (same person+number twice merged), 148 photos, 1.7 s. Inbox: 200 read in 0.39 s; 74 conversations (transactions 14, services 57, personal 3). Phone holds about 11,300 messages over 2018-2026.
+- Found: "Same again" wrote 1 update + 1 recompute at every sync. Cause: the oldest message of a full 200-window was outside the compared window, so it counted as new each time. Fixed (`SyncWindow.limited`; regression test `aFullWindowSettlesToZeroWrites`, which fails on the old code).
+- Still to check after the fix: step 5 all zeros; date samples (not in the screenshot).
+- The write test only hit the "message not found" branch; the read-only guarantee is proven by `theTestBuildChangesNothingOnThePhoneNorInTheMirror` (JVM) and by the dev manifest.

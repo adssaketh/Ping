@@ -12,18 +12,19 @@ const val PROVIDER_MESSAGE_PREFIX = "m-dev-"
 const val PROVIDER_CONVERSATION_PREFIX = "conv-dev-"
 
 /** Time window `from <= date < to` that a read of the phone's store covered. */
-data class SyncWindow(val from: Long, val to: Long) {
+data class SyncWindow(val from: Long, val to: Long, val limited: Boolean = false) {
     companion object {
         /**
-         * Which part of the store a read covered: a year (after/before), or "the newest [limit]" (everything newer than the oldest
-         * message read, or everything when fewer than [limit] came back). Strictly newer than the oldest read, because messages
-         * with the same millisecond beyond the limit were not read and must not be taken for deleted.
+         * Which part of the store a read covered: a year (after/before), or "the newest [limit]" (everything from the oldest message
+         * read on, or everything when fewer than [limit] came back). When limited, messages stamped exactly `from` may have more
+         * siblings beyond the limit that were not read: they are compared (so the oldest read message is not "new" every time)
+         * but never taken for deleted.
          */
         fun of(raw: List<RawSms>, limit: Int, after: Long, before: Long): SyncWindow {
             val to = if (before > 0) before else Long.MAX_VALUE
             if (raw.size < limit) return SyncWindow(if (after > 0) after else 0L, to)
             val oldest = raw.minOf { it.date }
-            return SyncWindow(maxOf(after, oldest + 1), to)
+            return SyncWindow(maxOf(after, oldest), to, limited = true)
         }
     }
 }
@@ -119,7 +120,7 @@ class SmsSyncer(private val db: PingDatabase) {
             msgDao.updateFromProvider(e.id, e.conversationId, e.address, e.text, e.timestamp, e.isMine, e.isRead, e.subscriptionId)
             updated++
         }
-        val gone = known.values.filter { it.id !in seen }
+        val gone = known.values.filter { it.id !in seen && !(window.limited && it.timestamp == window.from) }
         if (gone.isNotEmpty()) {
             gone.forEach { touched.add(it.conversationId) }
             gone.map { it.id }.chunked(500).forEach { msgDao.deleteByIds(it) }

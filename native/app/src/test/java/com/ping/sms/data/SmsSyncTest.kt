@@ -63,6 +63,23 @@ class SmsSyncTest {
         assertEquals(0, again.stats.inserted); assertEquals(0, again.stats.updated); assertEquals(0, again.stats.deleted); assertEquals(0, again.stats.conversationsRecomputed)
     }
 
+    /** Found on the phone: with a full 200-message window the oldest read message looked "new" at every sync. */
+    @Test fun aFullWindowSettlesToZeroWrites() = runBlocking {
+        source.all = (1..260).map { sms(it, 10 + it % 7, "AX-AXISBK-S", "INR $it.00 debited A/c XX0000", T0 + it, read = it % 3 == 0) }
+        val first = repo.syncLatest(limit = 200)
+        assertTrue(first.olderAvailable)
+        repeat(3) {
+            val again = repo.syncLatest(limit = 200)
+            assertEquals("pass $it", com.ping.sms.data.sms.SyncStats(0, 0, 0, 0), again.stats)
+        }
+        // messages with the same time as the oldest read one, beyond the limit, are not deleted by a later window
+        source.all = source.all + (1..3).map { sms(900 + it, 10, "AX-AXISBK-S", "tie $it", T0 + 61) }
+        repo.syncLatest(limit = 400)
+        val withTies = db.messages().countProvider()
+        repo.syncLatest(limit = 200)
+        assertEquals(withTies, db.messages().countProvider())
+    }
+
     @Test fun userStateSurvivesSyncsAlsoForBusinessSenders() = runBlocking {
         source.all = listOf(sms(1, 10, "AX-AXISBK-S", bank, T0), sms(2, 11, "+919876500006", "hi", T0 - 10))
         repo.syncLatest()
@@ -188,7 +205,7 @@ class SmsSyncTest {
     @Test fun windowRules() {
         val raw = (1..5).map { sms(it, 1, "A", "x", 100L + it) }
         assertEquals(SyncWindow(0, Long.MAX_VALUE), SyncWindow.of(raw, 10, 0, 0))
-        assertEquals(SyncWindow(102, Long.MAX_VALUE), SyncWindow.of(raw, 5, 0, 0)) // oldest read is 101: strictly newer
+        assertEquals(SyncWindow(101, Long.MAX_VALUE, limited = true), SyncWindow.of(raw, 5, 0, 0)) // oldest read is 101: compared, never deleted
         assertEquals(SyncWindow(50, 200), SyncWindow.of(raw, 10, 50, 200))
     }
 }
