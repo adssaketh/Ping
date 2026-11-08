@@ -97,6 +97,20 @@ const probe = ['alpha:account:1111', 'alpha:account:111', 'alpha:account:11', 'a
   'cpbetabk:account:3333', 'zbetabk:account:99', 'gamma:wallet:', 'gamma:wallet:1', 'alpha:account:', 'alpha:unknown:', 'alpha:account', 'alpha:account:1111:x', '', 'delta:account:1111', 'alpha:card:2222'];
 write('known-accounts.json', { table: Object.entries(synthetic).map(([k, v]) => [k, v.name, v.closed]), cases: probe.map((k) => ({ k, r: patched.knownAccount(k) })) });
 
+
+// ---------- extractOtpCode ----------
+const otpTexts = [
+  '', 'hello', '123456 is your OTP', 'Your OTP is 482913. Do not share.', 'OTP 1234', 'OTP: 12345678 valid 10 min', 'OTP 123 too short', 'OTP 123456789 too long', 'One time password 556677 for login',
+  'Your verification code is 889900', 'Use code 4455 to verify', 'OTP ID 123456 and OTP 654321', 'OTP-ID: 111111 OTP: 222222', 'Ref no 123456 OTP 654321', 'A/c XX1234 OTP 998877', 'a/c 123456 otp 111222',
+  'Rs.1500.00 spent, OTP 445566', 'INR 5000 OTP 112233', 'Amount 5000 OTP 112233', 'balance 123456 otp 654321', 'OTP is 351.69 or 112233', 'OTP 12.3456', 'OTP 1234.56 then 654321', 'OTP 1234.5 maybe',
+  'x'.repeat(30) + ' OTP 123456', 'XXXX1234 OTP 987654', '**** 1234 OTP 987654', 'card ending 1234 OTP 987654', 'UAN 123456789012 OTP 4455', 'txn 123456 verification 777888', 'Transaction 123456 password 777888',
+  'login 1234 pin 5678', 'your PIN 1234', 'G-123456 is your Google verification code', 'g-123456', 'Your code: 12345', 'code 1234 code 123456 code 12345678', '1234 5678 OTP', 'OTP 111111 222222 333333',
+  'Dear customer, 123456 is the OTP for txn of Rs 500. OTP valid 5 mins', 'ऑटीपी OTP 135790', 'OTP\n135790', 'OTP:\t135790', 'passcode 2468', 'pass code 2468', 'onetime 2468', 'one-time 2468', 'AUTHORISE 2468', 'authentication 2468',
+  'otp ' + '9'.repeat(8), 'otp ' + '9'.repeat(9), 'otp 00000000', 'otp 0123', '₹ 1234 otp 654321', '$1234 otp 654321', 'usd 1234 otp 654321', 'bal: 1234 otp 654321', 'amt.1234 otp 654321',
+  ...bodies,
+];
+write('otp.json', otpTexts.map((t) => ({ t, r: smsUtils.extractOtpCode(t) })));
+
 // ---------- the real table as Kotlin source (generated; the user's own data, copied on request 8 Nov 2026) ----------
 const q = (s) => JSON.stringify(s).replace(/\$/g, '\\$');
 const rows = Object.entries(real).map(([k, v]) => `        ${q(k)} to KnownAccount(${q(v.name)}, ${v.closed}),`).join('\n');
@@ -112,4 +126,5 @@ ${rows}
     )
 }
 `);
+console.log('otp cases:', otpTexts.length);
 console.log('phase 3 golden written:', parseCases.length, 'parse cases,', linkTexts.length, 'link texts,', countTexts.length, 'count texts,', Object.keys(real).length, 'known accounts');
