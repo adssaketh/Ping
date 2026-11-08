@@ -49,3 +49,7 @@ git pull --ff-only origin native-rewrite 2>/dev/null || true
 git fetch /sdcard/Download/ping-native-rewrite-phase2.bundle native-rewrite && git merge --ff-only FETCH_HEAD
 git push -u origin native-rewrite
 ```
+
+## Confirmed by the user (7 Nov 2026)
+- Old Ping: a pin on a business sender does NOT survive a reopen. The bug is real. The new sync keeps pins, archives, blocks and drafts by conversation id, a deliberate fix. Parity checks must not "restore" the old behaviour.
+- TS vs Java transaction rule: Kotlin follows the TypeScript (JS whitespace semantics). Java-only paths (notification button, auto-send) will now accept messages with no-break spaces. Accepted.
