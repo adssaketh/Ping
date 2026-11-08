@@ -42,3 +42,12 @@ Nothing of Phase 3 has run on a device yet; the preview screen is the first thin
 1. The step-3 bundle was pushed and "Build native Ping (Kotlin)" is green on the newest commit (the CI also regenerates the Phase 3 golden vectors).
 2. The user installed the dev APK and looked at Home > "Inbox rows preview (3a)" (rows, chips, pin badge, Latest card, Copy OTP) in light and dark.
 3. Phase 2 leftovers: the emulator job running the golden tests on Android's regex and ICU; "29 Sept" vs "29 Sep" for a date 7 to 365 days old in the old Ping.
+
+## Chat redesign checkpoint (8 Nov 2026): APPROVED by the user
+Built on invented data in `ui/chat/ChatRedesign.kt` + `ChatPreview.kt`, rendered by `ChatRenderTest` (light and dark, `native/app/build/renders/`).
+Decisions (E8): (a) sent bubbles filled accent; (b) times outside the bubbles, tap to reveal; (c) call button opens the real dialer (`ACTION_DIAL`, phone-number threads only);
+(d) KEEP all day chips: Today, Yesterday, "Sat, 7 Nov" (this year), "7 Nov 2025" (older); (e) restyle message action, link, schedule and inbox long-press sheets to match (3b).
+Look approved: chat (person + business thread), overflow menu, details sheet.
+Known small items: pressed-bubble ring shrinks the bubble (tidy when wired); header/composer are solid in the renders, glass + edge fade/blur strips come with the wiring.
+Still to do in 3a, in order: app shell + back stack (MainActivity hosts the real app, SLIDE_MS 320), real InboxScreen, chat wired to Room (grouping within 5 min, day chips, jump-to-message flash, schedule, drafts, spam banner, delivery status, OTP copy).
+No `docs/` back-stack source was found at `src/utils/backStack.ts`: locate the old back-stack rules (`App.tsx`) before building the shell.

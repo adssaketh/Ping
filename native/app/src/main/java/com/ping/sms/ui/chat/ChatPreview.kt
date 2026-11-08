@@ -38,17 +38,17 @@ object ChatSamples {
 }
 
 @Composable
-private fun Feed(items: List<Any>, thread: Boolean) {
+private fun Feed(items: List<Any>, thread: Boolean, days: Boolean = true) {
     Column {
         if (thread) ThreadStartBlock("AX-DEMOBK-S", "AX-DEMOBK-S", "AX", "AX-DEMOBK-S", "Bank / Alert", "transactions", "2 messages · since 7 Nov 2026")
         else ShowEarlierPill(12)
-        items.forEach { if (it is String) DayChip(it) else MessageBubble(it as ChatMsgUi, otpCopied = (it as ChatMsgUi).otp != null && false) }
+        items.forEach { if (it is String) { if (days) DayChip(it) } else MessageBubble(it as ChatMsgUi, otpCopied = (it as ChatMsgUi).otp != null && false) }
     }
 }
 
 /** The whole redesigned chat screen. [business] switches between a person thread and a bank/service thread. */
 @Composable
-fun ChatRedesignPreview(business: Boolean, modifier: Modifier = Modifier) {
+fun ChatRedesignPreview(business: Boolean, modifier: Modifier = Modifier, days: Boolean = true) {
     val c = PingTheme.colors
     Box(modifier.fillMaxSize().background(c.screen)) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 88.dp, bottom = if (business) 96.dp else 150.dp)) {
@@ -56,7 +56,7 @@ fun ChatRedesignPreview(business: Boolean, modifier: Modifier = Modifier) {
                 SpamBanner()
                 Feed(ChatSamples.business, thread = true)
                 ScheduledCard("Sat, 8 Nov, 6:00 pm", "Reminder: send the demo form", )
-            } else Feed(ChatSamples.personal, thread = false)
+            } else Feed(ChatSamples.personal, thread = false, days = days)
         }
         Box(Modifier.align(Alignment.TopCenter)) {
             if (business) ChatHeaderPill("AX-DEMOBK-S", "Bank / Alert · DEMOBK", "AX", "AX-DEMOBK-S", showCall = false)
