@@ -1,0 +1,51 @@
+# Phase 2 handoff: data layer, SMS access, migration
+
+Branch `native-rewrite`. Logic and data only; no screen changed except a throw-away "Phase 2 data check" (Phase1App > Home), removed in Phase 3.
+
+## What exists
+- `domain/`: `JsRegex` (JS regex semantics on any engine), `Phone`, `Categorizer`, `TransactionDetector` (ONE copy of the TS + Java rules), `PaddhuIds`, `DateText`, `DateSearch`, `ContactSearch`.
+- `data/db/`: Room v1 (`schemas/.../1.json` committed): conversation, message, contact, picture, spam_sender, spam_learned, loaded_year, paddhu_outbox + DAOs. Ids keep the old formats.
+- `data/sms/`: `TelephonySmsSource` (read, years, ContentObserver, `sub_id`), `PhoneContactsSource` (+ photos), `SmsWriter` (`ProviderSmsWriter` prod / `ReadOnlySmsWriter` dev), `SmsSyncer` (incremental), `SmsRepository`, `ContactRepository`.
+- `data/settings/SettingsStore` (DataStore; defaults = DEFAULT_SETTINGS).
+- `data/migration/`: `LegacyImporter`, `AndroidLegacyStorage` (hidden WebView on `https://localhost` + SharedPreferences). See `docs/data-sources.md`.
+- `AppGraph`/`PingApplication`: hand-wired; writer chosen by `BuildConfig.READ_ONLY`.
+- Tests: **102 pass on dev+prod unit runs** (51 distinct): golden vectors generated from the original TS and Java (`tools/golden/gen-golden-phase2.mjs`, corpus is synthetic), Robolectric tests for Room, sync, repositories, outbox, settings, migration. androidTest: the same golden tests with `android.icu`, plus `MigrationEmulatorTest`.
+- CI: `native-build.yml` regenerates the Phase 2 goldens and fails on any diff; `native-migration.yml` = emulator proof of old->new (**never run**).
+
+## Done / Not done / Unknown / Next chat must verify
+**Done:** everything above compiles for dev and prod; unit tests green; permissions checked with aapt2 (dev read-only, prod full).
+
+**Not done:**
+- Nothing run on a device or emulator (none in my sandbox). Delivery logic of the outbox (Phase 6). OTP, send/receive, notifications (Phase 4). Spam scoring (Phase 5).
+- `instrument.ts` (account/card labels on transaction chips) is not ported: not in the Phase 2 list; Phase 3 needs it.
+- `calculateSmsCount`, `linkify`, `extractOtpCode` not ported (Phases 3/4).
+- Room migrations: none yet (v1); the schema is exported so tests can start at v2.
+- No Baseline Profile / benchmarks (Phase 7). The sync recomputes categories per changed thread; its cost on a big inbox is unmeasured.
+- Not pushed (see below).
+
+**Unknown:**
+1. Reading the old localStorage from a hidden WebView on Android 17 (origin and persistence assumed from capacitor.config.json).
+2. Whether the old debug build exposes DevTools for the seeding script.
+3. Android's regex engine gives the same answers as JS on the corpus (JsRegex is meant to guarantee it; the emulator run proves it).
+4. Phone ICU date output (AM/PM case, narrow no-break space). `DateText` pins Chromium's look: plain space, lower-case am/pm for en-IN (evidence: golden + screenshots; other locales unverified).
+5. Whether the old sync really reset pins/archives/blocks of business senders (see finding 3).
+
+**Next chat must verify:** (a) both CI workflows green on GitHub, in particular the emulator migration job; (b) on the phone, Ping Dev > Phase 2 data check: steps 3-5, "Same again" must write 0, date samples; (c) pin a bank sender in the OLD Ping, reopen it, report whether the pin survives.
+
+## Findings that change the master prompt / earlier assumptions
+1. All Ping-owned data is in six WebView localStorage keys + three SharedPreferences files; no IndexedDB.
+2. The TS and Java `isTransactionSms` disagree (no-break space: JS `\s` yes, JVM `\s` no; Android ICU yes). Kotlin follows JS. Java-only paths (notification button, auto-send) will now accept such messages: tell me if you want the opposite.
+3. Reading the code: the old sync carried pins/archives/blocks/drafts over only for phone-number conversations (`previousByDigits`), so for business senders they probably reset at every sync. The new sync keeps them by conversation id. **A behaviour change; unverified bug.**
+4. Old behaviours kept on purpose: "Mark as unread" is overwritten at the next sync; message types other than 2 (e.g. drafts) count as received.
+5. Room mirrors the phone's messages (rebuildable cache, never the source of truth). Years loaded with "Show more" now stay in the mirror.
+6. `dev` cannot migrate (different package): its migration is a no-op by design.
+
+## Termux (when you have the files)
+```bash
+cd ~/Ping || { git clone https://github.com/adssaketh/Ping.git ~/Ping && cd ~/Ping; }
+git fetch origin && git checkout native-rewrite 2>/dev/null || git checkout -b native-rewrite
+git pull --ff-only origin native-rewrite 2>/dev/null || true
+# from the bundle I gave you:
+git fetch /sdcard/Download/ping-native-rewrite-phase2.bundle native-rewrite && git merge --ff-only FETCH_HEAD
+git push -u origin native-rewrite
+```
