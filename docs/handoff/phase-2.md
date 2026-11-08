@@ -65,3 +65,9 @@ git push -u origin native-rewrite
 - It failed: outcome "Migrated" but 0 of 3 conversations. Reading: the SharedPreferences were found, the web storage read empty. Likely cause: the seed script force-stopped the old app 2 s after `setItem`; Chromium commits localStorage later. Not yet proven (the hidden-WebView read itself is still unverified).
 - Fixes: the seed script waits, backgrounds the app, force-stops and then checks the data is on disk (fails loudly otherwise); the test prints what the WebView sees before importing and checks the report counts.
 - Importer flaw found and fixed: old preferences with NO web data used to be "Migrated" (marked done, nothing imported). Now `Failed`, nothing written, retried at the next launch (test `preferencesWithoutAnyWebDataAreNotTrusted`).
+
+## Emulator migration run on ec0d9e9: the WebView read WORKS
+- Hidden-WebView read of the old localStorage proven on an emulator: settings, profile photo, spam lists, loaded years, Paddhu outbox (from SharedPreferences) all arrived.
+- conversations / messages / contacts / contact photos / business photos came back empty. Cause (test fixture, not the importer): the old app flushes its in-memory (empty) state to those keys when hidden (`useDebouncedPersist`, `visibilitychange` + `pagehide`), overwriting the seeded data. Settings is not written that way, so it survived.
+- Fix: the seed script write-protects the seeded keys inside the old page (`Storage.prototype.setItem` guard) and checks for a seeded-only id on disk.
+- Side finding: this old-app behaviour also means the real migration must read BEFORE the old app could run again; it does (the first launch of the new app after the update).

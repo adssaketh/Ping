@@ -26,8 +26,14 @@ const call = (method, params) => new Promise((res, rej) => {
   ws.addEventListener('message', onMsg);
   ws.send(JSON.stringify({ id: mine, method, params }));
 });
+// The old app writes its in-memory state back to localStorage whenever it is hidden (visibilitychange / pagehide, see
+// useDebouncedPersist in SMSContext.tsx). Its state is empty, so that would overwrite what we seed. Write-protect the seeded keys
+// inside the page: from now on only this script (flag __seeding) may change them.
+const keys = Object.keys(fx.local);
+await call('Runtime.evaluate', { expression: `(function(){ var orig = Storage.prototype.setItem; var locked = ${JSON.stringify(keys)}; window.__seeding = false;
+  Storage.prototype.setItem = function(k, v){ if (!window.__seeding && locked.indexOf(k) >= 0) return; return orig.call(this, k, v); }; window.__origSetItem = orig; })()` });
 for (const [k, v] of Object.entries(fx.local)) {
-  const r = await call('Runtime.evaluate', { expression: `localStorage.setItem(${JSON.stringify(k)}, ${JSON.stringify(v)}); localStorage.getItem(${JSON.stringify(k)}).length`, returnByValue: true });
+  const r = await call('Runtime.evaluate', { expression: `window.__seeding = true; localStorage.setItem(${JSON.stringify(k)}, ${JSON.stringify(v)}); window.__seeding = false; localStorage.getItem(${JSON.stringify(k)}).length`, returnByValue: true });
   if (r.result?.value !== v.length) throw new Error(`seeding ${k} failed: ${JSON.stringify(r)}`);
 }
 ws.close();
@@ -38,8 +44,9 @@ adb('shell', 'input', 'keyevent', 'KEYCODE_HOME');
 await new Promise((r) => setTimeout(r, 4000));
 adb('shell', 'am', 'force-stop', pkg);
 await new Promise((r) => setTimeout(r, 1000));
-const onDisk = adb('shell', `run-as ${pkg} sh -c 'grep -rl gm_sms_conversations_v2 app_webview 2>/dev/null | head -3'`);
-if (!onDisk) throw new Error('seeded localStorage is NOT on disk (never flushed): the migration test would be meaningless');
+// look for a value only the SEEDED data contains (the old app's own empty state has the key name but not this id)
+const onDisk = adb('shell', `run-as ${pkg} sh -c 'grep -rl conv-dev-7 app_webview 2>/dev/null | head -3'`);
+if (!onDisk) throw new Error('the seeded conversations are NOT on disk (never flushed, or overwritten by the old app): the migration test would be meaningless');
 console.log('localStorage found on disk in:', onDisk.replace(/\s+/g, ' '));
 // SharedPreferences (written while the app is stopped)
 const xml = (name, entries) => {
