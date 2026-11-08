@@ -90,3 +90,7 @@ jobs:
             adb install -r "$RUNNER_TEMP/new-test.apk"
             adb shell am instrument -w -e legacyFixture 1 -e class com.ping.sms.MigrationEmulatorTest com.ping.sms.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/instrument.txt"
             grep -q "OK (1 test)" "$RUNNER_TEMP/instrument.txt"
+            # The golden tests (categoriser, detector, dates, searches) on Android's own regex engine and android.icu.
+            # MigrationEmulatorTest skips itself here (no legacyFixture argument).
+            adb shell am instrument -w -e package com.ping.sms.domain com.ping.sms.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/golden.txt"
+            grep -qE "^OK \([0-9]+ tests?\)" "$RUNNER_TEMP/golden.txt"

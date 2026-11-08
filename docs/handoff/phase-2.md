@@ -71,3 +71,7 @@ git push -u origin native-rewrite
 - conversations / messages / contacts / contact photos / business photos came back empty. Cause (test fixture, not the importer): the old app flushes its in-memory (empty) state to those keys when hidden (`useDebouncedPersist`, `visibilitychange` + `pagehide`), overwriting the seeded data. Settings is not written that way, so it survived.
 - Fix: the seed script write-protects the seeded keys inside the old page (`Storage.prototype.setItem` guard) and checks for a seeded-only id on disk.
 - Side finding: this old-app behaviour also means the real migration must read BEFORE the old app could run again; it does (the first launch of the new app after the update).
+
+## Emulator migration test: GREEN (8 Nov 2026, run #7 on 17903da)
+Old Ping (debug build) seeded with synthetic data through DevTools -> new `prod` APK installed over it with the same key -> `MigrationEmulatorTest` imported via the hidden WebView + SharedPreferences and compared every item: green. Proven on an emulator (API 34); still to do on the real phone in Phase 7.
+Added afterwards (not yet run): the same emulator job now also runs the golden tests on Android's regex engine and `android.icu` (`-e package com.ping.sms.domain`). A failure there would show a real Android-vs-JVM difference (e.g. CLDR date strings).
