@@ -69,7 +69,11 @@ jobs:
 
       - name: Same debug key for old and new
         run: |
-          for f in old new; do "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs "$RUNNER_TEMP/$f.apk" | grep "SHA-256"; done
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          old=$("$APKSIGNER" verify --print-certs "$RUNNER_TEMP/old.apk" | grep "SHA-256 digest" | head -1)
+          new=$("$APKSIGNER" verify --print-certs "$RUNNER_TEMP/new.apk" | grep "SHA-256 digest" | head -1)
+          echo "old: $old"; echo "new: $new"
+          [ -n "$old" ] && [ "$old" = "$new" ] || { echo "::error::old and new APK are signed with different keys: adb install -r would be refused"; exit 1; }
 
       - name: Emulator run
         uses: reactivecircus/android-emulator-runner@v2
