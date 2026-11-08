@@ -44,6 +44,7 @@ const xml = (name, entries) => {
   return `<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map>${body}</map>`;
 };
 for (const [name, entries] of Object.entries(fx.prefs)) {
-  execFileSync('adb', ['shell', 'run-as', pkg, 'sh', '-c', `mkdir -p shared_prefs && cat > shared_prefs/${name}.xml`], { input: xml(name, entries) });
+  // ONE string for the device shell: `adb shell a b c` is re-split there, which broke `sh -c 'mkdir -p ... && cat > ...'`
+  execFileSync('adb', ['shell', `run-as ${pkg} sh -c 'mkdir -p shared_prefs && cat > shared_prefs/${name}.xml'`], { input: xml(name, entries) });
 }
 console.log('old app seeded:', Object.keys(fx.local).length, 'localStorage keys,', Object.keys(fx.prefs).length, 'preference files');
