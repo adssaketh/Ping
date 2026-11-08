@@ -30,13 +30,24 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
 
-      - name: Build the OLD app (debug)
+      - name: Build the OLD app (debug), exactly as build-android.yml builds it
         working-directory: old
         run: |
           npm ci || npm install --legacy-peer-deps
           npm run build
+          # android/ is committed without its Gradle scaffold: regenerate it and keep our own sources (same as build-android.yml)
+          if [ ! -d "android" ]; then
+            npx cap add android
+          elif [ ! -f "android/gradlew" ] || [ ! -f "android/settings.gradle" ] || [ ! -f "android/variables.gradle" ]; then
+            mv android android_custom
+            npx cap add android
+            rsync -a --ignore-existing android/ android_custom/
+            rm -rf android
+            mv android_custom android
+          fi
           npx cap sync android
-          cd android && gradle assembleDebug --no-daemon
+          rm -f android/app/src/main/res/mipmap-anydpi-v26/*.png
+          cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/old.apk"
 
       - name: Build the NEW app (prod debug) and its test APK
