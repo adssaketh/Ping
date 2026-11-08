@@ -95,6 +95,8 @@ class InboxCallbacks(
     val onSearch: () -> Unit,
     val onProfile: () -> Unit,
     val onShowMore: () -> Unit,
+    /** the profile menu is open: the bar stays expanded */
+    val menuOpen: Boolean = false,
 )
 
 /** What the "Show more" card needs (`olderAvailable && (hasUnloadedYears || loadingYear !== null)`). */
@@ -111,6 +113,8 @@ fun InboxScreen(
     dates: DateText,
     profilePhoto: ImageBitmap?,
     callbacks: InboxCallbacks,
+    search: com.ping.sms.ui.search.SearchUi? = null,
+    onOpenMessage: (conversationId: String, messageId: String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     val c = PingTheme.colors
@@ -128,6 +132,12 @@ fun InboxScreen(
     val filter = nav.filter
     val pagerIndex = PagerFilters.indexOf(filter)
     val searching = nav.searchQuery.isNotBlank()
+    var searchFocused by remember { mutableStateOf(false) }
+    val searchField = remember { androidx.compose.ui.focus.FocusRequester() }
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    // Searching, typing or an open menu keep the bar expanded (TopSearchBar.tsx `holdOpen`)
+    val holdOpen = searchFocused || searching || callbacks.menuOpen
     val pagerEnabled = tabsOn && pagerIndex >= 0 && !searching
 
     val curState = rememberLazyListState()
@@ -207,6 +217,20 @@ fun InboxScreen(
                         )
                     }
                 }
+            } else if (searching && search != null) {
+                val outcome = search.outcome
+                if (outcome == null) {
+                    androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize().edgeMask(edge, topBar, bottomBar), state = curState, contentPadding = PaddingValues(top = topBar + 2.dp, bottom = bottomBar + 14.dp)) {
+                        item(key = "searching", contentType = "skeleton") { SkeletonList(count = 6) }
+                    }
+                } else {
+                    com.ping.sms.ui.search.SearchResultsPane(
+                        outcome, nav.searchQuery, search.conversations, search.moreToLoad, photos, dates, curState, topBar, bottomBar, edge,
+                        nested = Modifier.nestedScroll(scrollDistance), onShowOlder = callbacks.onShowMore,
+                        onOpenChat = { focusManager.clearFocus(); callbacks.onOpenChat(it) },
+                        onOpenMessage = { conv, msg -> focusManager.clearFocus(); onOpenMessage(conv, msg) },
+                    )
+                }
             } else {
                 InboxPane(
                     filter, query, current = true, state = curState, snapshot, settings, syncing, history, photos, dates, nav.activeConversationId, callbacks,
@@ -219,8 +243,13 @@ fun InboxScreen(
         EdgeBlurStrip(haze, edge, topBar, fromTop = true, modifier = Modifier.align(Alignment.TopCenter))
         Box(Modifier.align(Alignment.TopCenter).onSizeChanged { topBar = with(density) { it.height.toDp() } }) {
             PingTopBar(
-                collapsed = tracker.collapsed && !searching,
-                onSearchClick = callbacks.onSearch,
+                collapsed = tracker.collapsed && !holdOpen,
+                onSearchClick = {
+                    // collapsed: open the bar first, then focus the field and show the keyboard (`expandAndFocus`, 170 ms)
+                    tracker.expand()
+                    scope.launch { delay(170); searchField.requestFocus(); keyboard?.show() }
+                },
+                query = nav.searchQuery, onQueryChange = { nav.searchQuery = it }, onFocusChange = { searchFocused = it }, focusRequester = searchField,
                 glass = glass, hazeState = haze,
                 avatarInitial = settings.profileName.trim().take(1).uppercase().ifEmpty { "S" },
                 profilePhoto = profilePhoto, onProfileClick = callbacks.onProfile,

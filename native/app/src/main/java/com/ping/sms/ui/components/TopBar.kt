@@ -6,7 +6,23 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -89,8 +105,14 @@ fun PingTopBar(
     avatarInitial: String = "S",
     profilePhoto: ImageBitmap? = null,
     onProfileClick: () -> Unit = {},
+    /** The real search field (TopSearchBar.tsx input). When [onQueryChange] is null the pill is the old static prototype. */
+    query: String = "",
+    onQueryChange: ((String) -> Unit)? = null,
+    onFocusChange: (Boolean) -> Unit = {},
+    focusRequester: FocusRequester? = null,
 ) {
     val colors = PingTheme.colors
+    var focused by remember { mutableStateOf(false) }
     val row = remember { Animatable(0f) }
     val input = remember { Animatable(1f) }
     val logoFade = remember { Animatable(0f) }
@@ -111,6 +133,11 @@ fun PingTopBar(
             Modifier.fillMaxWidth().height(56.dp).graphicsLayer { translationY = -6.dp.toPx() * row.value },
         ) {
             val source = remember { MutableInteractionSource() }
+            val editable = onQueryChange != null
+            val keyboard = LocalSoftwareKeyboardController.current
+            val fieldFocus = focusRequester ?: remember { FocusRequester() }
+            // focus-within:bg-white / d3 (solid bars only) and the 2 dp ring in primary at 30 %
+            val fill = if (editable && focused && glass == null) (if (colors.isDark) colors.slots.d3 else Color.White) else colors.bar
             Box(
                 Modifier
                     .fillMaxSize()
@@ -120,17 +147,42 @@ fun PingTopBar(
                         else m.cssShadow(pill, Shadows.Sm)
                     }
                     .graphicsLayer { shape = pill; clip = true }
-                    .let { if (glass == null) it.background(colors.bar) else it }
-                    .clickable(interactionSource = source, indication = null) { onSearchClick() },
+                    .let { if (glass == null) it.background(fill) else it }
+                    .let { if (editable && focused) it.border(BorderStroke(2.dp, colors.accent.copy(alpha = 0.3f)), pill) else it }
+                    .clickable(interactionSource = source, indication = null) { if (editable && !collapsed) fieldFocus.requestFocus() else onSearchClick() },
             ) {
                 Box(Modifier.align(Alignment.CenterStart).padding(start = 14.dp)) {
                     PingIcon(Lucide.Search, colors.outline, 20.dp)
                 }
-                BasicText(
-                    "Search in Ping",
-                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 14.dp + 20.dp + 8.dp).graphicsLayer { alpha = input.value },
-                    style = TextStyle(color = colors.outline, fontSize = 14.sp, fontFamily = PingFonts.FullStack),
-                )
+                if (editable) {
+                    // icon (14 + 20) + gap 8 on the left, the 48 dp picture slot on the right
+                    Row(
+                        Modifier.fillMaxSize().padding(start = 14.dp + 20.dp + 8.dp, end = 48.dp).graphicsLayer { alpha = input.value },
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        BasicTextField(
+                            value = query, onValueChange = onQueryChange!!, enabled = !collapsed, singleLine = true,
+                            textStyle = TextStyle(color = colors.onSurface, fontSize = 14.sp, fontFamily = PingFonts.FullStack),
+                            cursorBrush = SolidColor(colors.accent),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+                            modifier = Modifier.weight(1f).focusRequester(fieldFocus).onFocusChanged { focused = it.isFocused; onFocusChange(it.isFocused) },
+                            decorationBox = { inner ->
+                                Box(contentAlignment = Alignment.CenterStart) {
+                                    if (query.isEmpty()) BasicText("Search in Ping", style = TextStyle(color = colors.outline, fontSize = 14.sp, fontFamily = PingFonts.FullStack), maxLines = 1)
+                                    inner()
+                                }
+                            },
+                        )
+                        ClearButton(visible = query.isNotEmpty(), onClick = { onQueryChange("") })
+                    }
+                } else {
+                    BasicText(
+                        "Search in Ping",
+                        modifier = Modifier.align(Alignment.CenterStart).padding(start = 14.dp + 20.dp + 8.dp).graphicsLayer { alpha = input.value },
+                        style = TextStyle(color = colors.outline, fontSize = 14.sp, fontFamily = PingFonts.FullStack),
+                    )
+                }
             }
 
             // the logo glides in to the middle
@@ -191,4 +243,18 @@ fun PingLogo(modifier: Modifier = Modifier) {
             canvas.restore()
         }
     }
+}
+
+/** The clear (X) button: scales in and out with the bouncy spring (`springBouncy`, from 0.4), 16 dp icon in a 24 dp circle. */
+@Composable
+private fun ClearButton(visible: Boolean, onClick: () -> Unit) {
+    val colors = PingTheme.colors
+    val a = remember { Animatable(if (visible) 1f else 0f) }
+    LaunchedEffect(visible) { a.animateTo(if (visible) 1f else 0f, PingMotion.bouncy()) }
+    if (a.value <= 0.01f && !visible) return
+    Box(
+        Modifier.size(24.dp).graphicsLayer { val t = 0.4f + 0.6f * a.value; scaleX = t; scaleY = t; alpha = a.value.coerceIn(0f, 1f) }
+            .clip(CircleShape).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { PingIcon(Lucide.X, colors.outline, 16.dp) }
 }

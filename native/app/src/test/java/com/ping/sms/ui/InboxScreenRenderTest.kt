@@ -65,17 +65,27 @@ class InboxScreenRenderTest {
     ).sortedByDescending { it.lastTimestamp }
     private val incoming = mapOf("c1" to Incoming("c1", now - 20 * min, convs.first { it.id == "c1" }.lastText!!), "c6" to Incoming("c6", now - 5 * min, "Reaching in ten minutes"), "c2" to Incoming("c2", now - 90 * min, convs.first { it.id == "c2" }.lastText!!))
 
-    private fun render(name: String, dark: Boolean, tab: InboxFilter = InboxFilter.All, settings: PingSettings = PingSettings(), ready: Boolean = true, history: Boolean = false, list: List<InboxConv> = convs) {
+    private val searchMsgs = listOf(
+        com.ping.sms.ui.search.SearchMsg("s1", "c5", now - 40 * day, false, "Hi, your cart is on DISCOUNT for the FIRST sale of the season, hurry up!"),
+        com.ping.sms.ui.search.SearchMsg("s2", "c7", now - 400 * day, false, "Dear customer, your order is Out for delivery. Use the discount code SAMPLE10 at checkout on your next order, valid for three days only, with free delivery above the minimum value."),
+        com.ping.sms.ui.search.SearchMsg("s3", "c6", now - 5 * min, true, "Reaching in ten minutes, save me a discount seat"),
+        com.ping.sms.ui.search.SearchMsg("s4", "c1", now - 20 * min, false, "INR 50.00 debited A/c no. XX0000 on 08-11-26."),
+    )
+
+    private fun render(name: String, dark: Boolean, tab: InboxFilter = InboxFilter.All, settings: PingSettings = PingSettings(), ready: Boolean = true, history: Boolean = false, list: List<InboxConv> = convs, query: String = "", moreToLoad: Boolean = false) {
         val db = newDb()
         rule.setContent {
             val colors = PingColors(PingSlots.Baseline, dark)
-            val nav = remember { NavState().also { it.selectTab(tab) } }
+            val nav = remember { NavState().also { it.selectTab(tab); it.searchQuery = query } }
             val dates = remember { DateText(JvmIcuProvider.dates(Locale("en", "IN"), zone), zone, Locale("en", "IN")) { now } }
             val snap = InboxSnapshot(ready, list, incoming, emptySet(), InboxRules.unreadByTab(list, emptySet()))
             CompositionLocalProvider(LocalPingColors provides colors) {
                 Box(Modifier.size(412.dp, 900.dp).background(colors.screen)) {
                     InboxScreen(nav, snap, settings, syncing = !ready, history = HistoryState(history, null), photos = PhotoRepository(db), dates = dates, profilePhoto = null,
-                        callbacks = InboxCallbacks({}, {}, {}, {}, {}, {}))
+                        callbacks = InboxCallbacks({}, {}, {}, {}, {}, {}),
+                        search = if (query.isBlank()) null else com.ping.sms.ui.search.SearchUi(
+                            com.ping.sms.ui.search.SearchRules.search(list, searchMsgs, query, zone), list.associateBy { it.id }, moreToLoad,
+                        ))
                 }
             }
         }
@@ -93,4 +103,10 @@ class InboxScreenRenderTest {
     @Test fun historyLight() = render("inbox-history-light", false, InboxFilter.Promotions, history = true)
     @Test fun loadingLight() = render("inbox-loading-light", false, ready = false)
     @Test fun emptyLight() = render("inbox-empty-light", false, InboxFilter.Personal, list = convs.filter { it.category != "personal" })
+
+    @Test fun searchWordsLight() = render("search-words-light", false, query = "discount", moreToLoad = true)
+    @Test fun searchWordsDark() = render("search-words-dark", true, query = "discount")
+    @Test fun searchChatLight() = render("search-chat-light", false, query = "asha")
+    @Test fun searchDateLight() = render("search-date-light", false, query = "nov 2026")
+    @Test fun searchNoneLight() = render("search-none-light", false, query = "zzzz", moreToLoad = true)
 }

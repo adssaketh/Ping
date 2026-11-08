@@ -103,6 +103,9 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
     val hasUnloaded = yearCounts?.let { yc -> yc.any { it.year !in loadedYears } } ?: true
     val history = HistoryState(olderAvailable && (hasUnloaded || loadingYear != null), loadingYear)
 
+    // search: runs off the main thread; covers the messages Ping has loaded (the hint offers older years)
+    val searchUi = com.ping.sms.ui.search.rememberSearchUi(graph, nav.searchQuery, snapshot.conversations, olderAvailable && hasUnloaded, ZoneId.systemDefault())
+
     var toast by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(toast) { if (toast != null) { delay(2500); toast = null } }
     var quickSettings by remember { mutableStateOf(false) }
@@ -159,10 +162,12 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
                         onOpenChat = { nav.openConversation(it) },
                         onLongPress = { longPressId = it },
                         onNewChat = { toast = "New chat arrives in 3b" },
-                        onSearch = { toast = "Search arrives in 3b" },
+                        onSearch = { },
                         onProfile = { quickSettings = true },
                         onShowMore = { yearCounts?.filter { it.year !in loadedYears }?.maxByOrNull { it.year }?.let { graph.sync.loadYear(it.year) } },
                     ),
+                    search = searchUi,
+                    onOpenMessage = { conv, msg -> nav.openConversation(conv, jumpTo = msg) },
                 )
                 toast?.let { Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp)) { ToastPill(it) } }
             }

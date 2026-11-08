@@ -75,6 +75,10 @@ interface MessageDao {
     @Query("SELECT * FROM message WHERE id = :id")
     suspend fun get(id: String): MessageEntity?
 
+    /** Everything the search looks through: real (not scheduled) messages, with only the columns it needs. The words are matched in Kotlin so the case rules equal JavaScript's. */
+    @Query("SELECT id, conversationId, timestamp, isMine, text FROM message WHERE isScheduled = 0")
+    suspend fun searchRows(): List<SearchRow>
+
     /** The newest real message of a conversation (not a scheduled one): what the long-press sheet quotes and "Copy last message" copies. */
     @Query("SELECT * FROM message WHERE conversationId = :conversationId AND isScheduled = 0 ORDER BY timestamp DESC, id DESC LIMIT 1")
     suspend fun latestNonScheduled(conversationId: String): MessageEntity?
@@ -309,3 +313,6 @@ interface OutboxDao {
     @Query("DELETE FROM paddhu_outbox WHERE state = 'DELIVERED' AND deliveredAt < :before")
     suspend fun purgeDeliveredBefore(before: Long): Int
 }
+
+/** One message as the search reads it. */
+data class SearchRow(val id: String, val conversationId: String, val timestamp: Long, val isMine: Boolean, val text: String)
