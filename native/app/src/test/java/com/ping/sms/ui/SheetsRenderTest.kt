@@ -23,7 +23,9 @@ import com.ping.sms.theme.PingSlots
 import com.ping.sms.ui.sheets.ConversationSheetContent
 import com.ping.sms.ui.sheets.ConversationSheetState
 import com.ping.sms.ui.sheets.ConversationSheetUi
+import com.ping.sms.ui.sheets.LinkSheetContent
 import com.ping.sms.ui.sheets.MessageSheetContent
+import com.ping.sms.ui.sheets.ScheduleSheetContent
 import com.ping.sms.ui.sheets.MessageSheetState
 import org.junit.Rule
 import org.junit.Test
@@ -68,4 +70,12 @@ class SheetsRenderTest {
     @Test fun messageDark() = render("sheet-message-dark", true) {
         MessageSheetContent("Your OTP is 482913. Do not share it with anyone.", MessageSheetState(false, true, "482913"), emptyList(), {})
     }
+
+    private val now = java.time.LocalDateTime.of(2026, 11, 8, 14, 35).atZone(java.time.ZoneId.of("Asia/Kolkata")).toInstant().toEpochMilli()
+    @Test fun linkLight() = render("sheet-link-light", false) { LinkSheetContent("https://1.hdfc.bank.in/HDFCBK/s/abc123", false, {}, {}, {}) }
+    @Test fun linkDark() = render("sheet-link-dark", true) { LinkSheetContent("https://1.hdfc.bank.in/HDFCBK/s/abc123", false, {}, {}, {}) }
+    @Test fun linkRiskyLight() = render("sheet-link-risky-light", false) { LinkSheetContent("http://192.168.10.5/login", false, {}, {}, {}) }
+    @Test fun linkRiskyDark() = render("sheet-link-risky-dark", true) { LinkSheetContent("http://192.168.10.5/login", true, {}, {}, {}) }
+    @Test fun scheduleLight() = render("sheet-schedule-light", false) { ScheduleSheetContent(now, java.time.ZoneId.of("Asia/Kolkata"), {}, {}) }
+    @Test fun scheduleDark() = render("sheet-schedule-dark", true) { ScheduleSheetContent(now, java.time.ZoneId.of("Asia/Kolkata"), {}, {}) }
 }

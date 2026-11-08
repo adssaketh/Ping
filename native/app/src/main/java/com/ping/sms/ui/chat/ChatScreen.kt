@@ -109,6 +109,8 @@ fun ChatScreen(
     var text by remember(controller) { mutableStateOf("") }
     var menuOpen by remember { mutableStateOf(false) }
     var detailsOpen by remember { mutableStateOf(false) }
+    var linkUrl by remember { mutableStateOf<String?>(null) }
+    var scheduleOpen by remember { mutableStateOf(false) }
     var actionMsg by remember { mutableStateOf<MessageEntity?>(null) }
     var copiedOtp by remember { mutableStateOf<String?>(null) }
     val metaOpen = remember(controller) { mutableStateListOf<String>() }
@@ -179,7 +181,7 @@ fun ChatScreen(
                                 onLong = { scope.launch { actionMsg = graph.db.messages().get(ui.id) } },
                                 onCopyOtp = { ui.otp?.let { code -> copiedOtp = code; copy(code, "Verification code $code copied!"); scope.launch { delay(2000); copiedOtp = null } } },
                                 otpCopied = ui.otp != null && copiedOtp == ui.otp,
-                                linksEnabled = settings.tappableLinks, onLink = { controller.showToast("Link sheet arrives in 3b") },
+                                linksEnabled = settings.tappableLinks, onLink = { linkUrl = it },
                                 fresh = ui.id in freshIds,
                             )
                         }
@@ -210,7 +212,7 @@ fun ChatScreen(
             ComposerPill(
                 text, if (phoneThread || conv == null) "Text message (SMS)" else "Reply (may not reach this sender)", counter,
                 onTextChange = { text = it; controller.saveDraft(it) },
-                onSchedule = { controller.showToast("Schedule sheet arrives in 3b") },
+                onSchedule = { scheduleOpen = true },
                 onSend = { scope.launch { if (controller.send(text)) { text = ""; controller.saveDraft("") } } },
                 glass = glass, hazeState = haze,
             )
@@ -255,6 +257,32 @@ fun ChatScreen(
                     onCall = { detailsOpen = false; dial() }, onPin = controller::togglePin, onArchive = controller::toggleArchive, onBlock = controller::toggleBlock,
                 )
             }
+        }
+
+        // "Open this link?" (LinkSheet.tsx, restyled). `warn` = the chat looks like spam: Phase 5, until then false.
+        var shownLink by remember { mutableStateOf<String?>(null) }
+        if (linkUrl != null) shownLink = linkUrl
+        PingBottomSheet(visible = linkUrl != null, onDismiss = { linkUrl = null }) {
+            shownLink?.let { u ->
+                com.ping.sms.ui.sheets.LinkSheetContent(
+                    u, warn = false, onCancel = { linkUrl = null },
+                    onCopy = { copy(u, "Link copied"); linkUrl = null },
+                    onOpen = {
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                            .onFailure { controller.showToast("No app can open this link") }
+                        linkUrl = null
+                    },
+                )
+            }
+        }
+
+        // "Schedule send" (ScheduleModal.tsx, restyled)
+        PingBottomSheet(visible = scheduleOpen, onDismiss = { scheduleOpen = false }) {
+            com.ping.sms.ui.sheets.ScheduleSheetContent(
+                System.currentTimeMillis(), java.time.ZoneId.systemDefault(),
+                onPick = { at -> scheduleOpen = false; scope.launch { controller.schedule(text, at); if (text.isNotBlank()) text = "" } },
+                onClose = { scheduleOpen = false },
+            )
         }
 
         // message actions (MessageActionSheet.tsx, restyled per Appendix E7)
