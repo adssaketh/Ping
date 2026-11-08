@@ -48,8 +48,10 @@ jobs:
           # Phase 2 vectors come from the old TypeScript AND the old Java (needs javac + android.jar from the SDK installed below)
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" > /dev/null || true
           ANDROID_HOME="$ANDROID_HOME" node --experimental-strip-types --no-warnings native/tools/golden/gen-golden-phase2.mjs
+          # Phase 3 vectors (instrument, linkify, segment counter) + KnownAccountsData.kt, from the old TypeScript; must run after phase 2 (which clears the folder)
+          node --experimental-strip-types --no-warnings native/tools/golden/gen-golden-phase3.mjs
           # the committed vectors must equal what the old code produces today
-          git diff --exit-code -- native/app/src/test/resources/golden || { echo "::error::golden vectors changed: regenerate and commit them"; exit 1; }
+          git diff --exit-code -- native/app/src/test/resources/golden native/app/src/main/java/com/ping/sms/domain/KnownAccountsData.kt || { echo "::error::golden vectors changed: regenerate and commit them"; exit 1; }
 
       - name: Install Android SDK platform 37
         run: |
