@@ -11,6 +11,19 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import com.ping.sms.ui.components.EdgeBlurStrip
+import com.ping.sms.ui.components.EdgeConfig
+import com.ping.sms.ui.components.EdgeEffectMode
+import com.ping.sms.ui.components.GlassConfig
+import com.ping.sms.ui.components.edgeMask
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,26 +59,38 @@ private fun Feed(items: List<Any>, thread: Boolean, days: Boolean = true) {
     }
 }
 
-/** The whole redesigned chat screen. [business] switches between a person thread and a bank/service thread. */
+/** The whole redesigned chat screen. [business] switches between a person thread and a bank/service thread. [glass] = Bar style Glass. */
 @Composable
-fun ChatRedesignPreview(business: Boolean, modifier: Modifier = Modifier, days: Boolean = true) {
+fun ChatRedesignPreview(business: Boolean, modifier: Modifier = Modifier, days: Boolean = true, glass: Boolean = true, scrollPx: Int = 0) {
     val c = PingTheme.colors
+    val haze = rememberHazeState()
+    val density = LocalDensity.current
+    var topBar by remember { mutableStateOf(88.dp) }
+    var bottomBar by remember { mutableStateOf(if (business) 80.dp else 132.dp) }
+    val scroll = androidx.compose.foundation.rememberScrollState(scrollPx)
+    val glassCfg = if (glass) GlassConfig(opacityPercent = 67, blurPx = GlassConfig.Soft, border = true) else null
+    val edge = EdgeConfig(EdgeEffectMode.Blur, fadeExtraDp = 24, blurDp = 10, glass = glass)
     Box(modifier.fillMaxSize().background(c.screen)) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 88.dp, bottom = if (business) 96.dp else 150.dp)) {
+        Column(
+            Modifier.fillMaxSize().hazeSource(haze).edgeMask(edge, topBar, bottomBar)
+                .verticalScroll(scroll).padding(top = topBar, bottom = bottomBar + 12.dp),
+        ) {
             if (business) {
                 SpamBanner()
                 Feed(ChatSamples.business, thread = true)
-                ScheduledCard("Sat, 8 Nov, 6:00 pm", "Reminder: send the demo form", )
+                ScheduledCard("Sat, 8 Nov, 6:00 pm", "Reminder: send the demo form")
             } else Feed(ChatSamples.personal, thread = false, days = days)
         }
-        Box(Modifier.align(Alignment.TopCenter)) {
-            if (business) ChatHeaderPill("AX-DEMOBK-S", "Bank / Alert · DEMOBK", "AX", "AX-DEMOBK-S", showCall = false)
-            else ChatHeaderPill("Asha Demo", "+91 00000 00000", "AD", "Asha Demo", showCall = true, scrolled = true)
+        EdgeBlurStrip(haze, edge, topBar, fromTop = true, modifier = Modifier.align(Alignment.TopCenter))
+        EdgeBlurStrip(haze, edge, bottomBar, fromTop = false, modifier = Modifier.align(Alignment.BottomCenter))
+        Box(Modifier.align(Alignment.TopCenter).onSizeChanged { topBar = with(density) { it.height.toDp() } }) {
+            if (business) ChatHeaderPill("AX-DEMOBK-S", "Bank / Alert · DEMOBK", "AX", "AX-DEMOBK-S", showCall = false, glass = glassCfg, hazeState = haze)
+            else ChatHeaderPill("Asha Demo", "+91 00000 00000", "AD", "Asha Demo", showCall = true, scrolled = true, glass = glassCfg, hazeState = haze)
         }
-        Column(Modifier.align(Alignment.BottomCenter)) {
-            if (!business) { QuickReplies(listOf("On my way!", "Sounds good!", "Thanks")); Box(Modifier.height(0.dp)) }
-            if (business) ComposerPill("", "Reply (may not reach this sender)", null)
-            else ComposerPill("", "Text message (SMS)", null)
+        Column(Modifier.align(Alignment.BottomCenter).onSizeChanged { bottomBar = with(density) { it.height.toDp() } }) {
+            if (!business) QuickReplies(listOf("On my way!", "Sounds good!", "Thanks"))
+            if (business) ComposerPill("", "Reply (may not reach this sender)", null, glass = glassCfg, hazeState = haze)
+            else ComposerPill("", "Text message (SMS)", null, glass = glassCfg, hazeState = haze)
         }
         Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 150.dp)) { if (!business) ToastPill("Copied") }
     }

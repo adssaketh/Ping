@@ -47,6 +47,8 @@ class ChatRenderTest {
     @Test fun chatBusinessDark() = render("chat-business-dark", true, 1100) { ChatRedesignPreview(true) }
     @Test fun noDaysLight() = render("chat-person-nodays-light", false) { ChatRedesignPreview(false, days = false) }
     @Test fun noDaysDark() = render("chat-person-nodays-dark", true) { ChatRedesignPreview(false, days = false) }
+    @Test fun glassScrolledLight() = render("chat-glass-scrolled-light", false, 860) { ChatRedesignPreview(true, scrollPx = 520) }
+    @Test fun glassScrolledDark() = render("chat-glass-scrolled-dark", true, 860) { ChatRedesignPreview(true, scrollPx = 520) }
     @Test fun menuLight() = render("menu-light", false) { MenuPreview() }
     @Test fun menuDark() = render("menu-dark", true) { MenuPreview() }
     @Test fun detailsLight() = render("details-light", false) { DetailsPreview() }

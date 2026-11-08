@@ -45,6 +45,9 @@ import androidx.compose.ui.unit.sp
 import com.ping.sms.theme.PingFonts
 import com.ping.sms.theme.PingTheme
 import com.ping.sms.ui.components.AvatarCircle
+import com.ping.sms.ui.components.GlassConfig
+import com.ping.sms.ui.components.pingGlass
+import dev.chrisbanes.haze.HazeState
 import com.ping.sms.ui.components.PingText
 import com.ping.sms.ui.components.Shadows
 import com.ping.sms.ui.components.cssShadow
@@ -105,14 +108,14 @@ internal fun TonalCircle(icon: LucideIcon, bg: Color, fg: Color, size: Dp = 36.d
 fun ChatHeaderPill(
     title: String, subtitle: String, initials: String, seed: String, showCall: Boolean,
     onBack: () -> Unit = {}, onDetails: () -> Unit = {}, onCall: () -> Unit = {}, onMore: () -> Unit = {},
-    scrolled: Boolean = false, barModifier: Modifier = Modifier,
+    scrolled: Boolean = false, glass: GlassConfig? = null, hazeState: HazeState? = null,
 ) {
     val c = PingTheme.colors
     val shape = CircleShape
+    val bar = if (glass != null && hazeState != null) Modifier.pingGlass(hazeState, shape, glass)
+    else Modifier.cssShadow(shape, if (scrolled) Shadows.Elevation2 else Shadows.Elevation1).clip(shape).background(c.bar)
     Row(
-        Modifier.padding(12.dp).fillMaxWidth().height(64.dp)
-            .cssShadow(shape, if (scrolled) Shadows.Elevation2 else Shadows.Elevation1)
-            .clip(shape).then(barModifier.takeIf { it != Modifier } ?: Modifier.background(c.bar))
+        Modifier.padding(12.dp).fillMaxWidth().height(64.dp).then(bar)
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -330,7 +333,7 @@ fun QuickReplies(replies: List<String>, onPick: (String) -> Unit = {}) {
 @Composable
 fun ComposerPill(
     text: String, placeholder: String, counter: String?, onTextChange: (String) -> Unit = {},
-    onSchedule: () -> Unit = {}, onSend: () -> Unit = {}, barModifier: Modifier = Modifier,
+    onSchedule: () -> Unit = {}, onSend: () -> Unit = {}, glass: GlassConfig? = null, hazeState: HazeState? = null,
 ) {
     val c = PingTheme.colors
     val multi = text.length > 40
@@ -338,7 +341,7 @@ fun ComposerPill(
     val canSend = text.isNotBlank()
     Row(
         Modifier.padding(horizontal = 12.dp, vertical = 12.dp).fillMaxWidth().heightIn(min = 56.dp)
-            .cssShadow(shape, Shadows.Elevation2).clip(shape).then(barModifier.takeIf { it != Modifier } ?: Modifier.background(c.bar))
+            .then(if (glass != null && hazeState != null) Modifier.pingGlass(hazeState, shape, glass) else Modifier.cssShadow(shape, Shadows.Elevation2).clip(shape).background(c.bar))
             .padding(start = 8.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

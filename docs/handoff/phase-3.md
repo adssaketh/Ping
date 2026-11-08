@@ -51,3 +51,10 @@ Look approved: chat (person + business thread), overflow menu, details sheet.
 Known small items: pressed-bubble ring shrinks the bubble (tidy when wired); header/composer are solid in the renders, glass + edge fade/blur strips come with the wiring.
 Still to do in 3a, in order: app shell + back stack (MainActivity hosts the real app, SLIDE_MS 320), real InboxScreen, chat wired to Room (grouping within 5 min, day chips, jump-to-message flash, schedule, drafts, spam banner, delivery status, OTP copy).
 No `docs/` back-stack source was found at `src/utils/backStack.ts`: locate the old back-stack rules (`App.tsx`) before building the shell.
+
+## Chat bars: glass + scroll edge effect (8 Nov 2026, user request)
+User asked for the same glass transparency and scroll edge effects on the header and the reply bar as on the inbox bars. Done in the preview:
+`ui/components/EdgeEffect.kt` (shared with the inbox, literal port of `.edge-mask` + `BlurStrip` + the hide/full formulas of `InboxColumn.tsx`),
+glass header and composer through `pingGlass`. Fix in `Glass.kt`: `clip(shape)` before `hazeBlur` (the blur was drawn as a rectangle; also affects BottomTabs/TopBar).
+Preview uses the user's settings values (glass 67 %, blur Soft, edge on, Fade + blur, Medium/Medium). NOT verified on a phone: the JVM render cannot draw the blur itself
+(RenderEffect), only tint, rim and fade. Frame times with glass over the chat list must be checked on the phone.

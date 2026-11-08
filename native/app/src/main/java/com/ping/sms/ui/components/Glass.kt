@@ -1,6 +1,7 @@
 package com.ping.sms.ui.components
 
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
@@ -50,7 +51,7 @@ fun Modifier.pingGlass(state: HazeState, shape: Shape, config: GlassConfig): Mod
     val shadow = listOf(CssShadow(6.dp, 20.dp, 0.dp, if (colors.isDark) 0.35f else 0.07f))
     var m = this
     if (config.border) m = m.cssShadow(shape, shadow)
-    m = m.hazeBlur(input, style)
+    m = m.clip(shape).hazeBlur(input, style) // clip first: the blur is drawn as a rectangle otherwise
     if (config.border) m = m.border(1.dp, Color.White.copy(alpha = if (colors.isDark) 0.16f else 0.42f), shape)
     return m
 }
