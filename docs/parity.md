@@ -13,7 +13,7 @@ Nothing is "verified" in Phase 1: no screen of the native app has been run on th
 | Press feedback | `index.css:104` | `PressFeedback.kt` | built | |
 | Shadows | Tailwind | `CssShadow.kt` | built | blur->radius mapping unverified |
 | Bottom tabs (sliding pill, badges) | `BottomTabs.tsx` | `BottomTabs.kt` | built | Glow = glass blur (see design-tokens 7) |
-| Collapsing top bar + logo | `TopSearchBar.tsx`, `.topbar-*` | `TopBar.kt` | built | Real search input + profile menu in Phase 3 |
+| Collapsing top bar + logo | `TopSearchBar.tsx`, `.topbar-*` | `TopBar.kt` | built | Real text field (clear X, focus ring, hold-open, expand-and-focus) built in 3b; look not yet checked on the phone |
 | Bar collapse thresholds | `ConversationList.tsx:258` | `BarCollapse.kt` | built | |
 | Sheet scaffold | `ConversationActionSheet.tsx:178` | `Sheet.kt` | built | Predictive back in Phase 3 |
 | Glass bars (blur, tint, saturate, rim) | `index.css:344` | `Glass.kt` | built | **Frame-time check on phone required** |
@@ -21,9 +21,14 @@ Nothing is "verified" in Phase 1: no screen of the native app has been run on th
 | Onboarding | `OnboardingFlow.tsx` | | not started | Phase 3 |
 | Inbox: latest card, list, FAB, history, pager, bars | `ConversationList.tsx`, `InboxColumn.tsx` | `ui/inbox/InboxScreen.kt` | built; light/dark/empty/loading/history/glass renders look right; pager swipe, FAB hide, glass frame times NOT yet run on a phone | Phase 3a |
 | Chat view, its overflow menu, the conversation-details dialog | `ChatView.tsx` | | REDESIGNED (Appendix E): approved 8 Nov 2026; now WIRED to Room (`ChatScreen`, `ChatController`, `ChatFeed`); the wired screen has no render yet and has not run on a phone; link, schedule and full message sheets are stand-ins until 3b | Phase 3a |
-| Search, new chat, all action sheets | | | not started | Phase 3 |
+| Search bar results (chats, messages, date banner, older hint) | `SearchResults.tsx` | `ui/search/` | built | rules tested, JVM renders; not on the phone |
+| New conversation panel | `NewChatModal.tsx` | `ui/newchat/` | built | rules + data action tested, renders; not on the phone |
+| Conversation / message action sheets | `ConversationActionSheet.tsx`, `MessageActionSheet.tsx` | `ui/sheets/ActionSheets.kt` | redesigned (Appendix E7) | rules tested, renders |
+| Link sheet, schedule sheet | `LinkSheet.tsx`, `ScheduleModal.tsx` | `ui/sheets/LinkAndScheduleSheets.kt` | redesigned (Appendix E7) | two schedule-picker bugs fixed on purpose (see handoff) |
+| History sheet ("Show more") | `HistorySheet.tsx` | `ui/sheets/HistorySheet.kt` | built | rules tested, renders |
 | Settings (all sections) | `SettingsModal.tsx` | | not started | Phase 3, screenshots settings-01..08 |
-| Profile menu | `TopSearchBar.tsx:182` | | not started | Phase 3 |
+| Profile menu + folder chip | `TopSearchBar.tsx:182` | `ui/profile/ProfileMenu.kt`, `ui/inbox/FolderViews.kt` | built | counts tested; Settings opens the temporary sheet until 3c |
+| Starred / Archived / Spam / Blocked views | `ConversationList.tsx` | `ui/inbox/FolderViews.kt`, `InboxScreen` | built | Spam stays empty until Phase 5 |
 | Tablet two/three-pane | `App.tsx` | | not started | Phase 3 |
 
 ## Phase 2 (data layer: logic, no screens)

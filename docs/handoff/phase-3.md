@@ -81,3 +81,20 @@ Stand-ins (to be replaced, listed so nothing looks finished that is not):
 Behaviour differences on purpose: the counter follows Settings > "Character & SMS Segment Counter" (the old chat ignored it); Mark-as-read clears Ping's badge but in dev the phone is not written, so the next sync brings the badge back.
 
 Unknown / must be checked on the phone: pager feel and tab slide; FAB; glass and edge blur frame times on the real inbox (Phase 1 result was for the synthetic list); the chat opening at the bottom, the keyboard, jump-to-message position (`scrollToItem` offset in a reversed list is my reading of the docs); link taps vs long-press inside a bubble; predictive back feel; day-chip text from the phone's ICU; first-launch permission flow; photo avatars.
+
+## 3b (9 Nov 2026): sheets, search, new chat, history, profile menu, folders
+
+Done (compiles for dev and prod; all unit tests pass on each flavor, counts in the chat reply):
+- `ui/sheets/ActionSheets.kt`: restyled conversation and message sheets (E7: 52 dp rows, 36 dp tonal circles, red / amber tonal for risky rows, confirm cards). Pure rules `ConversationSheetRules`, `MessageSheetRules`. `ConversationSheetHost` at the root of AppRoot (long-press in the inbox); the chat uses `MessageSheetContent`.
+- `ui/sheets/LinkAndScheduleSheets.kt`: link sheet (`LinkSheetRules`) and schedule sheet (`SchedulePresets`; platform date and time dialogs). Deliberate fixes of two old bugs: the default date came from the UTC date, and after 11 pm the default time was the invalid "24:00".
+- `ui/search/`: real field in `PingTopBar` (clear X, focus ring, `holdOpen`, expand-and-focus after 170 ms); `SearchRules` (chats by name / number / digits, messages by words and dates, snippets), `SearchResultsPane`, `rememberSearchUi` (off the main thread, keeps the previous results while computing). Message hit opens the chat on that message (`jumpTo`).
+- `ui/newchat/`: `NewChatHost` + stateless `NewChatPanel`; `ConversationActions.startNew` (= `startNewConversation`; draft conversation with `threadId = null`, merged by the syncer); `SyncController.syncContacts`.
+- `ui/sheets/HistorySheet.kt`: year list (Loaded / Loading / Load, staggered rise-in); `SyncController.refreshYearCounts`. Both "Show more" buttons (inbox card and search hint) open it, like the old app.
+- `ui/profile/ProfileMenu.kt`: floating menu (w 288 dp, bouncy from the top right), counts (`ProfileMenuRules`), folder chip under the bar, `StarredPane`; folders go through `nav.selectTab`. "Mark all as read" calls `markConversationRead` for every unread conversation (Ping's badge clears; the phone is only written as default app).
+- The render test caught a crash before the phone: negative padding on the camera badge (now an offset).
+
+Findings: the old inbox long-press sheet has NO "Add to Paddhu" row (master prompt D1 says "where it applies"); only the message sheet has it (received messages). Not added to the conversation sheet.
+
+Stand-ins still in place (3c unless noted): profile photo editor and business picture editor (toasts), Privacy Policy and Open source & credits (toasts), Settings from the menu opens the temporary test-settings sheet, "Add to Paddhu Pusthakam" (Phase 6), Report / Not spam (Phase 5), sending and "Send now" (Phase 4).
+
+Unknown / must be checked on the phone: keyboard timing for search and New conversation; the contact picker and the permission request in "Sync Contacts"; the date and time dialogs inside the schedule sheet; sheet slide feel; menu position under the picture on a real phone; "29 Sept" vs "29 Sep" in result dates (same ICU question as Phase 2); that search covers messages of loaded years only (hint offers more).

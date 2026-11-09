@@ -106,11 +106,15 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
     // search: runs off the main thread; covers the messages Ping has loaded (the hint offers older years)
     val searchUi = com.ping.sms.ui.search.rememberSearchUi(graph, nav.searchQuery, snapshot.conversations, olderAvailable && hasUnloaded, ZoneId.systemDefault())
 
+    val starredMessages by graph.db.messages().observeStarred().collectAsState(emptyList())
+    val starredItems = remember(starredMessages) { starredMessages.map { com.ping.sms.ui.inbox.StarredItem(it.id, it.conversationId, it.timestamp, it.text) } }
+
     var toast by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(toast) { if (toast != null) { delay(2500); toast = null } }
     var quickSettings by remember { mutableStateOf(false) }
     var longPressId by remember { mutableStateOf<String?>(null) }
     var newChatOpen by remember { mutableStateOf(false) }
+    var historyOpen by remember { mutableStateOf(false) }
 
     // ---- the chat pane: slide 0 (hidden) .. 1 (shown) ----
     val active = nav.activeConversationId
@@ -165,9 +169,14 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
                         onNewChat = { newChatOpen = true },
                         onSearch = { },
                         onProfile = { quickSettings = true },
-                        onShowMore = { yearCounts?.filter { it.year !in loadedYears }?.maxByOrNull { it.year }?.let { graph.sync.loadYear(it.year) } },
+                        onPrivacy = { toast = "Privacy Policy arrives in 3c" },
+                        onCredits = { toast = "Open source & credits arrives in 3c" },
+                        onProfilePhoto = { toast = "Profile picture editor arrives in 3c" },
+                        onMarkAllRead = { scope.launch { snapshot.conversations.filter { it.unread > 0 }.forEach { graph.sms.markConversationRead(it.id) } } },
+                        onShowMore = { historyOpen = true },
                     ),
                     search = searchUi,
+                    starred = starredItems,
                     onOpenMessage = { conv, msg -> nav.openConversation(conv, jumpTo = msg) },
                 )
                 toast?.let { Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp)) { ToastPill(it) } }
@@ -184,6 +193,7 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
             }
 
             com.ping.sms.ui.newchat.NewChatHost(graph, newChatOpen, onClose = { newChatOpen = false }, onOpenConversation = { nav.openConversation(it) }, toast = { toast = it })
+            com.ping.sms.ui.sheets.HistorySheetHost(graph, historyOpen, onClose = { historyOpen = false })
             com.ping.sms.ui.sheets.ConversationSheetHost(graph, longPressId, onClose = { longPressId = null }, toast = { toast = it })
 
             // INTERIM (removed in 3b/3c): the profile menu and Settings do not exist yet, so the picture opens the few settings that shape the bars

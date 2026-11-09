@@ -37,6 +37,18 @@ class SyncController(private val app: Context, private val graph: AppGraph, priv
     private val _yearCounts = MutableStateFlow<List<YearCount>?>(null)
     val yearCounts: StateFlow<List<YearCount>?> = _yearCounts
 
+    private val _loadingYearCounts = MutableStateFlow(false)
+    val loadingYearCounts: StateFlow<Boolean> = _loadingYearCounts
+
+    /** `fetchYearCounts`: counts the messages per year on the phone (the sheet shows skeleton rows until the first answer). */
+    fun refreshYearCounts() {
+        if (!canReadSms() || _loadingYearCounts.value) return
+        scope.launch {
+            _loadingYearCounts.value = true
+            try { _yearCounts.value = graph.sms.years() } catch (e: Exception) { _lastError.value = "years: ${e.message}" } finally { _loadingYearCounts.value = false }
+        }
+    }
+
     /** Years the user already loaded with "Show more". */
     val loadedYears: Flow<List<Int>> get() = graph.db.loadedYears().observeYears()
 

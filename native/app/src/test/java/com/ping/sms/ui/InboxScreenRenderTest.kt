@@ -72,7 +72,7 @@ class InboxScreenRenderTest {
         com.ping.sms.ui.search.SearchMsg("s4", "c1", now - 20 * min, false, "INR 50.00 debited A/c no. XX0000 on 08-11-26."),
     )
 
-    private fun render(name: String, dark: Boolean, tab: InboxFilter = InboxFilter.All, settings: PingSettings = PingSettings(), ready: Boolean = true, history: Boolean = false, list: List<InboxConv> = convs, query: String = "", moreToLoad: Boolean = false) {
+    private fun render(name: String, dark: Boolean, tab: InboxFilter = InboxFilter.All, settings: PingSettings = PingSettings(), ready: Boolean = true, history: Boolean = false, list: List<InboxConv> = convs, query: String = "", moreToLoad: Boolean = false, menu: Boolean = false, starred: List<com.ping.sms.ui.inbox.StarredItem> = emptyList()) {
         val db = newDb()
         rule.setContent {
             val colors = PingColors(PingSlots.Baseline, dark)
@@ -83,12 +83,20 @@ class InboxScreenRenderTest {
                 Box(Modifier.size(412.dp, 900.dp).background(colors.screen)) {
                     InboxScreen(nav, snap, settings, syncing = !ready, history = HistoryState(history, null), photos = PhotoRepository(db), dates = dates, profilePhoto = null,
                         callbacks = InboxCallbacks({}, {}, {}, {}, {}, {}),
+                        starred = starred,
                         search = if (query.isBlank()) null else com.ping.sms.ui.search.SearchUi(
                             com.ping.sms.ui.search.SearchRules.search(list, searchMsgs, query, zone), list.associateBy { it.id }, moreToLoad,
                         ))
+                    if (menu) com.ping.sms.ui.profile.ProfileMenu(
+                        visible = true, onDismiss = {}, name = "Asha Demo", photo = null,
+                        counts = com.ping.sms.ui.profile.ProfileMenuRules.Counts(starred = 3, archived = 2, spam = 5, blocked = 0, unread = 3),
+                        callbacks = com.ping.sms.ui.profile.ProfileMenuCallbacks({}, {}, {}, {}, {}, {}, {}),
+                    )
                 }
             }
         }
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(1000)
         rule.waitForIdle()
         val bmp = rule.onRoot().captureToImage().asAndroidBitmap()
         val dir = File("build/renders").also { it.mkdirs() }
@@ -109,4 +117,13 @@ class InboxScreenRenderTest {
     @Test fun searchChatLight() = render("search-chat-light", false, query = "asha")
     @Test fun searchDateLight() = render("search-date-light", false, query = "nov 2026")
     @Test fun searchNoneLight() = render("search-none-light", false, query = "zzzz", moreToLoad = true)
+
+    @Test fun menuLight() = render("profile-menu-light", false, menu = true)
+    @Test fun menuDark() = render("profile-menu-dark", true, menu = true)
+    @Test fun archivedLight() = render("folder-archived-light", false, InboxFilter.Archived, list = convs.map { if (it.id == "c3" || it.id == "c7") it.copy(isArchived = true) else it })
+    @Test fun starredLight() = render("folder-starred-light", false, InboxFilter.Starred, starred = listOf(
+        com.ping.sms.ui.inbox.StarredItem("m1", "c1", now - 20 * min, "INR 50.00 debited A/c no. XX0000 on 08-11-26. Not you? Call the bank."),
+        com.ping.sms.ui.inbox.StarredItem("m2", "c6", now - 3 * day, "Reaching in ten minutes"),
+    ))
+    @Test fun starredEmptyDark() = render("folder-starred-empty-dark", true, InboxFilter.Starred)
 }

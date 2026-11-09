@@ -80,6 +80,9 @@ import com.ping.sms.ui.icons.Lucide
 import com.ping.sms.ui.icons.LucideIcon
 import com.ping.sms.ui.icons.PingIcon
 import com.ping.sms.ui.nav.NavState
+import com.ping.sms.ui.profile.ProfileMenu
+import com.ping.sms.ui.profile.ProfileMenuCallbacks
+import com.ping.sms.ui.profile.ProfileMenuRules
 import com.ping.sms.util.AvatarColors
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
@@ -95,8 +98,11 @@ class InboxCallbacks(
     val onSearch: () -> Unit,
     val onProfile: () -> Unit,
     val onShowMore: () -> Unit,
-    /** the profile menu is open: the bar stays expanded */
-    val menuOpen: Boolean = false,
+    val onPrivacy: () -> Unit = {},
+    val onCredits: () -> Unit = {},
+    /** true = "Edit" the current picture, false = choose / change it (the editor itself is built in 3c) */
+    val onProfilePhoto: (edit: Boolean) -> Unit = {},
+    val onMarkAllRead: () -> Unit = {},
 )
 
 /** What the "Show more" card needs (`olderAvailable && (hasUnloadedYears || loadingYear !== null)`). */
@@ -114,6 +120,7 @@ fun InboxScreen(
     profilePhoto: ImageBitmap?,
     callbacks: InboxCallbacks,
     search: com.ping.sms.ui.search.SearchUi? = null,
+    starred: List<StarredItem> = emptyList(),
     onOpenMessage: (conversationId: String, messageId: String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
@@ -137,7 +144,9 @@ fun InboxScreen(
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     // Searching, typing or an open menu keep the bar expanded (TopSearchBar.tsx `holdOpen`)
-    val holdOpen = searchFocused || searching || callbacks.menuOpen
+    var menuOpen by remember { mutableStateOf(false) }
+    com.ping.sms.ui.nav.BackLayer(menuOpen, "menu") { menuOpen = false }
+    val holdOpen = searchFocused || searching || menuOpen
     val pagerEnabled = tabsOn && pagerIndex >= 0 && !searching
 
     val curState = rememberLazyListState()
@@ -217,6 +226,11 @@ fun InboxScreen(
                         )
                     }
                 }
+            } else if (filter == InboxFilter.Starred && !searching) {
+                StarredPane(
+                    starred, remember(snapshot.conversations) { snapshot.conversations.associate { it.id to it.name } }, dates, curState, topBar, bottomBar, edge,
+                    nested = Modifier.nestedScroll(scrollDistance), onOpenChat = callbacks.onOpenChat,
+                )
             } else if (searching && search != null) {
                 val outcome = search.outcome
                 if (outcome == null) {
@@ -241,7 +255,7 @@ fun InboxScreen(
 
         // ---- fade + blur strips and the bars (z order of InboxColumn.tsx) ----
         EdgeBlurStrip(haze, edge, topBar, fromTop = true, modifier = Modifier.align(Alignment.TopCenter))
-        Box(Modifier.align(Alignment.TopCenter).onSizeChanged { topBar = with(density) { it.height.toDp() } }) {
+        Column(Modifier.align(Alignment.TopStart).onSizeChanged { topBar = with(density) { it.height.toDp() } }) {
             PingTopBar(
                 collapsed = tracker.collapsed && !holdOpen,
                 onSearchClick = {
@@ -252,8 +266,9 @@ fun InboxScreen(
                 query = nav.searchQuery, onQueryChange = { nav.searchQuery = it }, onFocusChange = { searchFocused = it }, focusRequester = searchField,
                 glass = glass, hazeState = haze,
                 avatarInitial = settings.profileName.trim().take(1).uppercase().ifEmpty { "S" },
-                profilePhoto = profilePhoto, onProfileClick = callbacks.onProfile,
+                profilePhoto = profilePhoto, onProfileClick = { menuOpen = !menuOpen },
             )
+            ProfileMenuRules.folderLabel(filter)?.let { FolderChip(it, onBack = { nav.selectTab(InboxFilter.All) }) }
         }
         if (tabsOn) {
             EdgeBlurStrip(haze, edge, bottomBar, fromTop = false, modifier = Modifier.align(Alignment.BottomCenter))
@@ -272,6 +287,19 @@ fun InboxScreen(
 
         // ---- floating button: tucks away while you scroll down (ConversationList.tsx 548-578) ----
         NewChatFab(hidden = tracker.fabHidden, bottom = bottomBar + 16.dp, onClick = callbacks.onNewChat, modifier = Modifier.align(Alignment.BottomEnd))
+
+        // ---- the profile menu (TopSearchBar.tsx): above everything; Settings / Privacy / Credits open after the menu has closed (110 ms) ----
+        val counts = remember(snapshot, starred.size) { ProfileMenuRules.counts(snapshot.conversations, snapshot.spamIds, starred.size) }
+        fun later(block: () -> Unit) { menuOpen = false; scope.launch { delay(110); block() } }
+        ProfileMenu(
+            visible = menuOpen, onDismiss = { menuOpen = false }, name = settings.profileName, photo = profilePhoto, counts = counts,
+            callbacks = ProfileMenuCallbacks(
+                onPhotoEdit = { callbacks.onProfilePhoto(true) }, onPhotoChange = { callbacks.onProfilePhoto(false) },
+                onFolder = { f -> menuOpen = false; nav.selectTab(f) },
+                onMarkAllRead = { menuOpen = false; callbacks.onMarkAllRead() },
+                onSettings = { later(callbacks.onProfile) }, onPrivacy = { later(callbacks.onPrivacy) }, onCredits = { later(callbacks.onCredits) },
+            ),
+        )
     }
 }
 
