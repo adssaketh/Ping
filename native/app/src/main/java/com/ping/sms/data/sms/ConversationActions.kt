@@ -1,8 +1,11 @@
 package com.ping.sms.data.sms
 
+import com.ping.sms.data.db.ConversationEntity
 import com.ping.sms.data.db.MessageEntity
 import com.ping.sms.data.db.PictureKind
 import com.ping.sms.data.db.PingDatabase
+import com.ping.sms.domain.Phone
+import com.ping.sms.ui.newchat.NewChatRules
 
 /**
  * The small actions on a conversation or a message that only touch Ping's own storage (pin, archive, block, star, draft, scheduled
@@ -21,6 +24,34 @@ class ConversationActions(private val db: PingDatabase, private val photos: Phot
 
     /** `markAsUnread`: the old app set the count to 1 (and the next sync overwrites it, see the Phase 2 handoff). */
     suspend fun markUnread(id: String) = db.conversations().setUnread(id, 1)
+
+    /**
+     * `startNewConversation`: opens the chat that already exists for this number (bringing it back from the archive), or creates an
+     * empty "Draft conversation" that only lives in Ping until its first message exists on the phone (the syncer then merges it).
+     * Returns the conversation id.
+     */
+    suspend fun startNew(name: String?, phoneNumber: String, now: Long = System.currentTimeMillis()): String {
+        val clean = phoneNumber.trim()
+        val all = db.conversations().getAll()
+        NewChatRules.findExisting(all.map { it.id to it.address }, clean)?.let { id ->
+            if (all.first { it.id == id }.isArchived) db.conversations().setArchived(id, false)
+            return id
+        }
+        val isNumber = Phone.isPhoneNumber(clean)
+        val key = if (isNumber) Phone.key(clean) else ""
+        val title = name?.trim().takeUnless { it.isNullOrEmpty() }
+            ?: (if (isNumber) db.contacts().byPhoneKey(key)?.name else null) ?: clean
+        val id = "conv-$now"
+        db.conversations().insertIgnore(
+            listOf(
+                ConversationEntity(
+                    id = id, threadId = null, address = clean, displayName = title, phoneKey = key, category = "personal",
+                    lastMessageText = "Draft conversation", lastMessageTimestamp = now,
+                )
+            )
+        )
+        return id
+    }
 
     /** `scheduleMessage`: kept in Ping until its time (the sender that releases it comes in Phase 4). */
     suspend fun schedule(conversationId: String, text: String, scheduledFor: Long, now: Long = System.currentTimeMillis()): String {

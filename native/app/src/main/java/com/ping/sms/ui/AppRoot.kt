@@ -110,6 +110,7 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
     LaunchedEffect(toast) { if (toast != null) { delay(2500); toast = null } }
     var quickSettings by remember { mutableStateOf(false) }
     var longPressId by remember { mutableStateOf<String?>(null) }
+    var newChatOpen by remember { mutableStateOf(false) }
 
     // ---- the chat pane: slide 0 (hidden) .. 1 (shown) ----
     val active = nav.activeConversationId
@@ -161,7 +162,7 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
                     InboxCallbacks(
                         onOpenChat = { nav.openConversation(it) },
                         onLongPress = { longPressId = it },
-                        onNewChat = { toast = "New chat arrives in 3b" },
+                        onNewChat = { newChatOpen = true },
                         onSearch = { },
                         onProfile = { quickSettings = true },
                         onShowMore = { yearCounts?.filter { it.year !in loadedYears }?.maxByOrNull { it.year }?.let { graph.sync.loadYear(it.year) } },
@@ -182,6 +183,7 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
                 }
             }
 
+            com.ping.sms.ui.newchat.NewChatHost(graph, newChatOpen, onClose = { newChatOpen = false }, onOpenConversation = { nav.openConversation(it) }, toast = { toast = it })
             com.ping.sms.ui.sheets.ConversationSheetHost(graph, longPressId, onClose = { longPressId = null }, toast = { toast = it })
 
             // INTERIM (removed in 3b/3c): the profile menu and Settings do not exist yet, so the picture opens the few settings that shape the bars

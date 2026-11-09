@@ -80,6 +80,22 @@ class SyncController(private val app: Context, private val graph: AppGraph, priv
         _yearCounts.value = graph.sms.years()
     }
 
+    private val _syncingContacts = MutableStateFlow(false)
+    /** "Sync Contacts" is running (the button shows "Syncing..." and spins). */
+    val syncingContacts: StateFlow<Boolean> = _syncingContacts
+
+    /** Reads the phone's contacts again and refreshes names everywhere when something changed (`syncDeviceContacts`). */
+    suspend fun syncContacts() {
+        if (!canReadContacts() || _syncingContacts.value) return
+        _syncingContacts.value = true
+        try {
+            mutex.withLock {
+                val c = runCatching { graph.contacts.sync() }.onFailure { _lastError.value = "contacts: ${it.message}" }.getOrNull()
+                if (c?.changed == true) { graph.photos.invalidate(); graph.sms.refreshAfterContactsChanged() }
+            }
+        } finally { _syncingContacts.value = false }
+    }
+
     /** "Show more": loads one older year. */
     fun loadYear(year: Int) {
         if (_loadingYear.value != null) return
