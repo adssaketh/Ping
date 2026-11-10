@@ -61,10 +61,28 @@ class InstrumentGoldenTest {
         }
     }
 
-    @Test fun theRealTableIsLoadedAndExactKeysResolve() {
-        val t = KnownAccountsData.table
-        assertTrue(t.size >= 40)
-        assertEquals("no duplicate keys", t.size, t.map { it.first }.toSet().size)
-        for ((k, v) in t) assertEquals(v, Instrument.known(k))
+    @Test fun theCommittedCodeCarriesNoAccountData() {
+        // the user's real table is private: without the git-ignored asset the table is empty and nothing resolves
+        KnownAccountsData.install(null)
+        assertTrue(KnownAccountsData.table.isEmpty())
+        assertEquals(null, Instrument.known("axis:account:1234"))
+    }
+
+    @Test fun anInstalledTableResolvesExactKeysAndEndings() {
+        KnownAccountsData.install("""[{"key":"alpha:account:1111","name":"Test A","closed":false},{"key":"alpha:credit_card:2222","name":"Test Card","closed":true},{"key":"alpha:account:1111","name":"Duplicate","closed":false}]""")
+        try {
+            assertEquals(2, KnownAccountsData.table.size)
+            assertEquals(KnownAccount("Duplicate", false), Instrument.known("alpha:account:1111"))
+            assertEquals(KnownAccount("Test Card", true), Instrument.known("alpha:credit_card:2222"))
+            assertEquals("a shorter ending of the same issuer resolves", KnownAccount("Duplicate", false), Instrument.known("alpha:account:111"))
+            assertEquals("a longer number does not", null, Instrument.known("alpha:account:91111"))
+        } finally { KnownAccountsData.install(null) }
+    }
+
+    @Test fun aMissingOrDamagedFileLeavesTheTableEmpty() {
+        for (bad in listOf(null, "", "   ", "not json", "{}", "[1,2]", """[{"name":"no key"}]""")) {
+            KnownAccountsData.install(bad)
+            assertTrue("input: $bad", KnownAccountsData.table.isEmpty())
+        }
     }
 }

@@ -52,7 +52,11 @@ class AppGraph(private val app: Context) {
     val spam: com.ping.sms.data.spam.SpamEngine by lazy { com.ping.sms.data.spam.SpamEngine(db, settings, com.ping.sms.data.spam.AndroidSpamModelSource(app)) }
     val inbox: InboxStore by lazy { InboxStore(db, scope, spam) }
     val sync: SyncController by lazy { SyncController(app, this, scope) }
-    val instruments: InstrumentStore by lazy { InstrumentStore(db, scope) }
+    val instruments: InstrumentStore by lazy {
+        // the user's private account names (a git-ignored asset); missing file = empty table
+        com.ping.sms.domain.KnownAccountsData.install(runCatching { app.assets.open(com.ping.sms.domain.KnownAccountsData.ASSET_NAME).use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull())
+        InstrumentStore(db, scope)
+    }
     val actions: ConversationActions by lazy { ConversationActions(db, photos) }
     /** The in-app heads-up banner: Phase 4's receive path calls `banner.show(...)` while the app is open. */
     val banner = com.ping.sms.ui.banner.BannerState()

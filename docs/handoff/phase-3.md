@@ -5,7 +5,7 @@ link/schedule sheets, profile menu; 3c = settings, theme picker, photo editor, b
 notification banner, tablet panes, removal of the Phase 1/2 throw-away screens.
 
 ## 3a so far
-- Ported with golden vectors from the old TypeScript: `Instrument` (+ generated `KnownAccountsData`, the user's own account names, repo must stay
+- Ported with golden vectors from the old TypeScript: `Instrument` (+ `KnownAccountsData`; the user's own account names were generated into it until Phase 5, now PRIVATE and loaded from a git-ignored file, see docs/private-accounts.md; repo must stay
   private: user decision 8 Nov 2026), `Linkify`, `SmsCount`, `OtpExtractor`. CI regenerates them (`gen-golden-phase3.mjs`) and fails on any diff.
 - `ui/inbox/InboxRules`: `matchesFilter`, the "featured" (Latest card) pick, pinned split, empty-state texts. These were React code, so the tests
   encode the rules as READ from the code (not golden vectors).
@@ -34,7 +34,7 @@ Nothing of Phase 3 has run on a device yet; the preview screen is the first thin
   Old screenshots of the chat (header with mono subtitle, big bubbles with time inside, quick replies for every sender, plain menu,
   "Active Cellular" dialog) are the "before"; they are NOT to be rebuilt.
 - **Ping is private** (repo private, family use only, no store release). Dropped: Indus Appstore text and listing work. GPL `LICENSE` and the dataset
-  credit stay. `KnownAccountsData.kt` (real account names) is allowed because the repo is private; never make the repo public without removing it.
+  credit stay. `KnownAccountsData.kt` no longer holds real account names (removed in Phase 5, repo is public until the app is finished): the table is private and loaded from a git-ignored asset.
 - Phase 3 is split: 3a shell + inbox + chat, 3b search / new chat / sheets / profile menu, 3c settings and the rest.
 - The call button in the old chat only showed a toast. The redesign makes it a real dialer intent for phone-number threads (hidden for business senders).
 

@@ -6,3 +6,7 @@ coverage/
 .DS_Store
 *.log
 .env*
+
+# private data, never committed (see docs/private-accounts.md)
+native/app/src/main/assets/known-accounts.json
+native/private/
