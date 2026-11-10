@@ -13,6 +13,8 @@
     <application>
         <receiver android:name=".platform.SmsReceiver" tools:node="remove" />
         <receiver android:name=".platform.MmsReceiver" tools:node="remove" />
+        <receiver android:name=".platform.SmsStatusReceiver" tools:node="remove" />
+        <service android:name=".platform.HeadlessSmsSendService" tools:node="remove" />
         <!-- Test only: shows the notification and banner for a made-up text (nothing is written to the phone). How to send one is in docs/handoff/phase-4.md. -->
         <receiver android:name=".platform.DevTestSmsReceiver" android:exported="true">
             <intent-filter><action android:name="com.ping.sms.dev.TEST_SMS" /></intent-filter>

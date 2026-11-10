@@ -111,6 +111,14 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
             delay(60L * 60 * 1000)
         }
     }
+    // Scheduled texts: look every 2 seconds while the app is open (old `setInterval`); `dev` never sends, so it never releases.
+    LaunchedEffect(migrationChecked) {
+        if (!migrationChecked || BuildConfig.READ_ONLY) return@LaunchedEffect
+        while (true) {
+            runCatching { graph.sender.releaseDue(System.currentTimeMillis()) }
+            delay(com.ping.sms.platform.SendRules.SCHEDULE_TICK_MS)
+        }
+    }
     val setupOpen = setupReopened || com.ping.sms.ui.onboarding.OnboardingRules.showOnLaunch(flags != null, migrationChecked, flags?.setupDone == true)
 
     val snapshot by graph.inbox.snapshot.collectAsState()

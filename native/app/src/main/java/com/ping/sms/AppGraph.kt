@@ -16,7 +16,7 @@ import com.ping.sms.data.sms.ConversationActions
 import com.ping.sms.data.sms.InboxStore
 import com.ping.sms.data.sms.InstrumentStore
 import com.ping.sms.data.sms.MessageSender
-import com.ping.sms.data.sms.NotYetSender
+import com.ping.sms.data.sms.ReadOnlySender
 import com.ping.sms.data.sms.PhoneContactsSource
 import com.ping.sms.data.sms.PhotoRepository
 import com.ping.sms.data.sms.SyncController
@@ -38,7 +38,7 @@ class AppGraph(private val app: Context) {
         SettingsStore(PreferenceDataStoreFactory.create(scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)) { app.preferencesDataStoreFile("ping_settings") })
     }
 
-    fun isDefaultSmsApp(): Boolean = Telephony.Sms.getDefaultSmsPackage(app) == app.packageName
+    fun isDefaultSmsApp(): Boolean = com.ping.sms.platform.DefaultSmsRole.isDefault(app)
 
     /** `dev` is read-only (master prompt A1b): its writer changes nothing on the phone. */
     val writer: SmsWriter by lazy { if (BuildConfig.READ_ONLY) ReadOnlySmsWriter() else ProviderSmsWriter(app, ::isDefaultSmsApp) }
@@ -55,7 +55,7 @@ class AppGraph(private val app: Context) {
     /** The in-app heads-up banner: Phase 4's receive path calls `banner.show(...)` while the app is open. */
     val banner = com.ping.sms.ui.banner.BannerState()
     val otpCleaner by lazy { com.ping.sms.platform.OtpCleaner(this) }
-    val sender: MessageSender by lazy { NotYetSender(BuildConfig.READ_ONLY) }
+    val sender: MessageSender by lazy { if (BuildConfig.READ_ONLY) ReadOnlySender() else com.ping.sms.platform.PlatformMessageSender(app, db, { if (settings.current().soundEnabled) com.ping.sms.platform.Chime().playSent() }) }
 
     /** The old app's data lives under package com.ping.sms only: the `dev` build (other package) has nothing to import. */
     val oldAppPackage = "com.ping.sms"

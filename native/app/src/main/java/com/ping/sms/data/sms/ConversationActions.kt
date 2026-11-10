@@ -53,7 +53,7 @@ class ConversationActions(private val db: PingDatabase, private val photos: Phot
         return id
     }
 
-    /** `scheduleMessage`: kept in Ping until its time (the sender that releases it comes in Phase 4). */
+    /** `scheduleMessage`: kept in Ping until its time (the sender releases it when due). */
     suspend fun schedule(conversationId: String, text: String, scheduledFor: Long, now: Long = System.currentTimeMillis()): String {
         val id = "m-sched-$now"
         db.messages().insertOrReplace(
@@ -72,14 +72,19 @@ class ConversationActions(private val db: PingDatabase, private val photos: Phot
 }
 
 /**
- * Sends a text message. The real sender (SmsManager, sent/delivered reports, multi-SIM) is Phase 4; until then every build
- * answers with a short message and the text stays in the box, so nothing looks sent that was not.
+ * Sends texts and releases scheduled ones. `prod` hands them to the radio ([com.ping.sms.platform.PlatformMessageSender]); `dev` is
+ * read-only (master prompt A1b) and answers every call with [WriteResult.NotAvailableInTestBuild], so the text stays in the box.
  */
-fun interface MessageSender {
+interface MessageSender {
     suspend fun send(conversationId: String, text: String): WriteResult
+    /** Hands the scheduled texts that are due to the radio; returns how many. */
+    suspend fun releaseDue(now: Long): Int
+    /** "Send now" on a scheduled text. */
+    suspend fun sendScheduledNow(messageId: String): WriteResult
 }
 
-class NotYetSender(private val readOnly: Boolean) : MessageSender {
-    override suspend fun send(conversationId: String, text: String): WriteResult =
-        if (readOnly) WriteResult.NotAvailableInTestBuild else WriteResult.Failed("Sending arrives in Phase 4")
+class ReadOnlySender : MessageSender {
+    override suspend fun send(conversationId: String, text: String): WriteResult = WriteResult.NotAvailableInTestBuild
+    override suspend fun releaseDue(now: Long): Int = 0
+    override suspend fun sendScheduledNow(messageId: String): WriteResult = WriteResult.NotAvailableInTestBuild
 }

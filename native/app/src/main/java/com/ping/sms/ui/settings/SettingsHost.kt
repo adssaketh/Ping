@@ -122,6 +122,9 @@ fun SettingsHost(
     val askAll = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         permTick++; toast = "Permissions refreshed"; graph.sync.start()
     }
+    val askDefault = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        permTick++; if (graph.isDefaultSmsApp()) toast = "Ping is now your default SMS app!"
+    }
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         permTick++; toast = if (granted) "System notification permission granted!" else "Permission dismissed."
     }
@@ -164,7 +167,10 @@ fun SettingsHost(
                     toast = "Profile picture removed"
                 }
             },
-            onSetDefault = { later("Phase 4") },
+            onSetDefault = {
+                if (BuildConfig.READ_ONLY) toast = NOT_AVAILABLE_IN_TEST_BUILD_MESSAGE
+                else com.ping.sms.platform.DefaultSmsRole.requestIntent(ctx)?.let { askDefault.launch(it) }
+            },
             onSetupGuide = onSetupGuide,
             onRequestPermissions = {
                 val list = buildList {

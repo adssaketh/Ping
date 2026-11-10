@@ -95,7 +95,7 @@ class ChatController(
         draftJob = graph.scope.launch { delay(400); graph.actions.setDraft(conversationId, text) }
     }
 
-    // ---- sending (Phase 4 brings the real sender; every build says so and keeps the text) ----
+    // ---- sending ----
     /** @return true when the text was sent and the box can be cleared */
     suspend fun send(text: String): Boolean {
         if (text.isBlank()) return false
@@ -117,8 +117,7 @@ class ChatController(
     fun cancelScheduled(id: String) { scope.launch { graph.actions.cancelScheduled(id) } }
 
     fun sendScheduledNow(id: String) {
-        // the sender that releases a scheduled message is Phase 4
-        showToast(if (com.ping.sms.BuildConfig.READ_ONLY) NOT_AVAILABLE_IN_TEST_BUILD_MESSAGE else "Sending arrives in Phase 4")
+        scope.launch { if (graph.sender.sendScheduledNow(id) is WriteResult.NotAvailableInTestBuild) showToast(NOT_AVAILABLE_IN_TEST_BUILD_MESSAGE) }
     }
 
     // ---- menu actions (labels and toasts as in ChatView.tsx) ----

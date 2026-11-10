@@ -28,9 +28,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Ping">
 
-        <!-- Phase 1: only the launcher activity. SMS/MMS receivers, HeadlessSmsSendService, default-SMS intent filters,
-             FileProvider (${applicationId}.fileprovider) and the logo provider (${applicationId}.logos) arrive in
-             Phases 4 and 6. Every provider authority must be based on ${applicationId} (master prompt A1b). -->
+        <!-- Phase 4: the SMS/MMS receivers, status receiver and respond-via-message service are below; the default-SMS intent filter is in
+             src/prod. FileProvider (${applicationId}.fileprovider) and the logo provider (${applicationId}.logos) arrive in
+             Phase 6. Every provider authority must be based on ${applicationId} (master prompt A1b). -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -42,6 +42,22 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Phase 4b: delivery of the sent / delivered reports (internal) and "respond via message" (needs the system's permission). -->
+        <receiver android:name=".platform.SmsStatusReceiver" android:exported="false" />
+        <service
+            android:name=".platform.HeadlessSmsSendService"
+            android:permission="android.permission.SEND_RESPOND_VIA_MESSAGE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.RESPOND_VIA_MESSAGE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="sms" />
+                <data android:scheme="smsto" />
+                <data android:scheme="mms" />
+                <data android:scheme="mmsto" />
+            </intent-filter>
+        </service>
 
         <!-- Phase 4a: incoming texts and MMS (default SMS app requirements) and the "Copy OTP" button. `dev` removes the two receivers. -->
         <receiver
