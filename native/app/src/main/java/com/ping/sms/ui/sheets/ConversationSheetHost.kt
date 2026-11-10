@@ -41,6 +41,7 @@ fun ConversationSheetHost(graph: AppGraph, conversationId: String?, onClose: () 
     if (conversationId != null) shownId = conversationId
     val id = shownId
     val context = LocalContext.current
+    val photoEditor = com.ping.sms.ui.photo.LocalPhotoEditor.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     var copied by remember { mutableStateOf<String?>(null) }
@@ -94,7 +95,7 @@ fun ConversationSheetHost(graph: AppGraph, conversationId: String?, onClose: () 
                             context.startActivity(Intent(Intent.ACTION_INSERT, ContactsContract.Contacts.CONTENT_URI).putExtra(ContactsContract.Intents.Insert.PHONE, conv.address).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                             onClose()
                         }
-                        "business-photo" -> { toast("Business picture editor arrives in 3c"); onClose() }
+                        "business-photo" -> { Phone.businessKey(conv.address)?.let { k -> photoEditor?.choose(com.ping.sms.ui.photo.PhotoTarget.Business(k, k)) }; onClose() }
                         "business-photo-remove" -> close { Phone.businessKey(conv.address)?.let { graph.actions.removeBusinessPicture(it) } }
                         "spam" -> { toast("Spam learning arrives in Phase 5"); onClose() }
                         "delete" -> scope.launch {

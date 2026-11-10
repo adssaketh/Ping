@@ -111,6 +111,7 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
 
     var toast by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(toast) { if (toast != null) { delay(2500); toast = null } }
+    val photoEditor = remember { com.ping.sms.ui.photo.PhotoEditorState() }
     var settingsOpen by remember { mutableStateOf(false) }
     var privacyOpen by remember { mutableStateOf(false) }
     var creditsOpen by remember { mutableStateOf(false) }
@@ -137,15 +138,14 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
         }
     }
 
-    BackLayer(active != null, "chat") { nav.leaveChat() }
-    BackLayer(nav.filter != InboxFilter.All, "tab") { nav.selectTab(InboxFilter.All) }
-    BackLayer(nav.searchQuery.isNotBlank(), "search") { nav.searchQuery = "" }
-    BackLayer(settingsOpen, "settings") { settingsOpen = false }
-    BackLayer(privacyOpen, "privacy") { privacyOpen = false }
-    BackLayer(creditsOpen, "credits") { creditsOpen = false }
-    BackLayer(logsOpen, "logs") { logsOpen = false }
-
-    CompositionLocalProvider(LocalBackLayers provides layers) {
+    CompositionLocalProvider(LocalBackLayers provides layers, com.ping.sms.ui.photo.LocalPhotoEditor provides photoEditor) {
+        BackLayer(active != null, "chat") { nav.leaveChat() }
+        BackLayer(nav.filter != InboxFilter.All, "tab") { nav.selectTab(InboxFilter.All) }
+        BackLayer(nav.searchQuery.isNotBlank(), "search") { nav.searchQuery = "" }
+        BackLayer(settingsOpen, "settings") { settingsOpen = false }
+        BackLayer(privacyOpen, "privacy") { privacyOpen = false }
+        BackLayer(creditsOpen, "credits") { creditsOpen = false }
+        BackLayer(logsOpen, "logs") { logsOpen = false }
         // Anything but the chat: the newest layer closes. When nothing is left Android leaves the app, like `minimizeApp()`.
         BackHandler(enabled = layers.hasLayers && layers.topTag != "chat") { layers.handleBack() }
         // The chat follows the finger: it slides back with the gesture and finishes on release.
@@ -177,7 +177,7 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
                         onProfile = { settingsOpen = true },
                         onPrivacy = { privacyOpen = true },
                         onCredits = { creditsOpen = true },
-                        onProfilePhoto = { toast = "Profile picture editor arrives in 3c" },
+                        onProfilePhoto = { edit -> if (edit) photoEditor.edit() else photoEditor.choose() },
                         onMarkAllRead = { scope.launch { snapshot.conversations.filter { it.unread > 0 }.forEach { graph.sms.markConversationRead(it.id) } } },
                         onShowMore = { historyOpen = true },
                     ),
@@ -208,9 +208,10 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
                 onPrivacy = { privacyOpen = true },
                 onLogs = { logsOpen = true },
                 onCredits = { creditsOpen = true },
-                onPhotoEdit = { toast = "Profile picture editor arrives in the next step of 3c" },
-                onPhotoChoose = { toast = "Profile picture editor arrives in the next step of 3c" },
+                onPhotoEdit = { photoEditor.edit() },
+                onPhotoChoose = { photoEditor.choose() },
             )
+            com.ping.sms.ui.photo.PhotoEditorHost(graph, photoEditor) { toast = it }
             com.ping.sms.ui.info.PrivacyHost(privacyOpen) { privacyOpen = false }
             com.ping.sms.ui.info.CreditsHost(creditsOpen) { creditsOpen = false }
             com.ping.sms.ui.info.LogsHost(logsOpen) { logsOpen = false }

@@ -91,6 +91,7 @@ fun ChatScreen(
     val c = PingTheme.colors
     val density = LocalDensity.current
     val context = LocalContext.current
+    val photoEditor = com.ping.sms.ui.photo.LocalPhotoEditor.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     val haze = rememberHazeState()
@@ -238,7 +239,7 @@ fun ChatScreen(
                         "Conversation details" -> detailsOpen = true
                         "Pin to top", "Unpin" -> controller.togglePin()
                         "Archive", "Unarchive" -> controller.toggleArchive()
-                        "Add business picture", "Change business picture" -> controller.showToast("Picture editor arrives in 3c")
+                        "Add business picture", "Change business picture" -> business?.let { k -> photoEditor?.choose(com.ping.sms.ui.photo.PhotoTarget.Business(k, k)) }
                         "Remove business picture" -> controller.removeBusinessPicture()
                         "Add to contacts" -> context.startActivity(Intent(Intent.ACTION_INSERT, ContactsContract.Contacts.CONTENT_URI).putExtra(ContactsContract.Intents.Insert.PHONE, cv.address).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         "Report spam", "Not spam" -> controller.showToast("Spam learning arrives in Phase 5")
