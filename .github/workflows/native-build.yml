@@ -114,6 +114,11 @@ jobs:
             "$BT/apksigner" verify --print-certs "$PROD" | tee /tmp/prod.cert
             diff <(grep "SHA-256" /tmp/dev.cert) <(grep "SHA-256" /tmp/prod.cert)
             echo "Both builds use the same signing certificate (SHA-256 above)."
+            # Paddhu pins this digest (contract/ping-paddhu/SPEC.md section 7, PingInboxProvider.java): both APKs must have it
+            PIN=$(grep -o '[0-9a-f]\{64\}' ../contract/ping-paddhu/SPEC.md | head -1)
+            GOT=$(grep -i "certificate SHA-256 digest" /tmp/prod.cert | head -1 | awk '{print $NF}')
+            echo "pinned in the contract: $PIN"; echo "prod APK:               $GOT"
+            [ "$PIN" = "$GOT" ]
           fi
 
       - uses: actions/upload-artifact@v4
