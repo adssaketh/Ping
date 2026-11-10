@@ -34,6 +34,8 @@ fun AvatarCircle(
     textSizeSp: Float = 14f,
     weight: FontWeight = FontWeight.SemiBold,
     photo: ImageBitmap? = null,
+    /** A business logo (bundled or online). Shown when there is no photo: the user's own picture and the contact photo always win. */
+    logo: ImageBitmap? = null,
     shadow: Boolean = true,
 ) {
     val colors = PingTheme.colors
@@ -45,13 +47,19 @@ fun AvatarCircle(
             .then(if (shadow) Modifier.cssShadow(CircleShape, Shadows.Xs) else Modifier)
             .size(size)
             .clip(CircleShape)
-            .background(bg),
+            .background(if (photo == null && logo != null) LogoBackground else bg),
         contentAlignment = Alignment.Center,
     ) {
         if (photo != null) {
             Image(photo, null, Modifier.size(size), contentScale = ContentScale.Crop)
+        } else if (logo != null) {
+            // logos are drawn with their own margin (see LogoRepository), so they just fill the circle
+            Image(logo, null, Modifier.size(size), contentScale = ContentScale.Fit)
         } else {
             BasicText(initials, style = TextStyle(color = fg, fontSize = textSizeSp.sp, fontWeight = weight, fontFamily = PingFonts.FullStack))
         }
     }
 }
+
+/** Brand logos are made for a light background, in dark mode too. */
+private val LogoBackground = androidx.compose.ui.graphics.Color.White

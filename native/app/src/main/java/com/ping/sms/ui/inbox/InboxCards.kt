@@ -83,7 +83,7 @@ data class RowModel(
 /** One conversation row (ConversationRow in ConversationList.tsx), without the hover buttons (no hover on a phone). */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ConversationRow(model: RowModel, photo: ImageBitmap?, onClick: () -> Unit, onLongClick: () -> Unit, modifier: Modifier = Modifier) {
+fun ConversationRow(model: RowModel, photo: ImageBitmap?, onClick: () -> Unit, onLongClick: () -> Unit, modifier: Modifier = Modifier, logo: ImageBitmap? = null) {
     val c = PingTheme.colors
     val dark = c.isDark
     val conv = model.conv
@@ -108,7 +108,7 @@ fun ConversationRow(model: RowModel, photo: ImageBitmap?, onClick: () -> Unit, o
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box {
-            AvatarCircle(seed = conv.name.ifEmpty { conv.phone }, initials = model.initials, photo = photo)
+            AvatarCircle(seed = conv.name.ifEmpty { conv.phone }, initials = model.initials, photo = photo, logo = logo)
             if (conv.isPinned) {
                 Box(
                     Modifier.align(Alignment.BottomEnd).offset(4.dp, 4.dp)
@@ -171,6 +171,7 @@ fun LatestMessageCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
+    logo: ImageBitmap? = null,
 ) {
     val c = PingTheme.colors
     val dark = c.isDark
@@ -193,7 +194,7 @@ fun LatestMessageCard(
             .padding(20.dp), // p-5
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            AvatarCircle(seed = conv.name.ifEmpty { conv.phone }, initials = model.initials, size = 56.dp, textSizeSp = 16f, weight = FontWeight.Bold, photo = photo)
+            AvatarCircle(seed = conv.name.ifEmpty { conv.phone }, initials = model.initials, size = 56.dp, textSizeSp = 16f, weight = FontWeight.Bold, photo = photo, logo = logo)
             Column(Modifier.weight(1f)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     PingText(conv.name, 16f, c.strong, weight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f, fill = false))

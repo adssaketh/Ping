@@ -82,6 +82,8 @@ jobs:
           PING_KEYSTORE_PASSWORD: ${{ secrets.PING_KEYSTORE_PASSWORD }}
           PING_KEY_ALIAS: ${{ secrets.PING_KEY_ALIAS }}
           PING_KEY_PASSWORD: ${{ secrets.PING_KEY_PASSWORD }}
+          # Logo.dev publishable key for business logos (BuildConfig.LOGO_DEV_KEY); empty = no Logo.dev lookup
+          LOGO_DEV_KEY: ${{ secrets.LOGO_DEV_KEY }}
         run: |
           if [ -n "$PING_KEYSTORE_BASE64" ]; then
             echo "$PING_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/ping-release.jks"

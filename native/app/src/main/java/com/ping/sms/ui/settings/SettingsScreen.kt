@@ -119,6 +119,7 @@ class SettingsCallbacks(
     val onSyncContacts: () -> Unit = {},
     val onRequestNotifications: () -> Unit = {},
     val onCleanOtps: () -> Unit = {},
+    val onClearLogos: () -> Unit = {},
     val onResetLearned: () -> Unit = {},
     val onUnblock: (String) -> Unit = {},
     val onBackup: () -> Unit = {},
@@ -350,6 +351,18 @@ private fun OrganizationCard(s: PingSettings, cb: SettingsCallbacks) {
             "Message Category Tabs", "Organize standard SMS into All, Personal, Transactions, and Promotions tabs",
             s.showCategoriesTabs, { v -> cb.onUpdate { it.copy(showCategoriesTabs = v) } },
         )
+        DividedRow {
+            ToggleRow(
+                "Fetch business logos",
+                "Show the logo of a bank or brand instead of its initials. Ping looks it up online using only the brand's website name, never your messages or numbers. Logos that come with Ping show either way.",
+                s.fetchBusinessLogos, { v -> cb.onUpdate { it.copy(fetchBusinessLogos = v) } },
+            )
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            Box(Modifier.clip(CircleShape).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = cb.onClearLogos).padding(horizontal = 12.dp, vertical = 6.dp)) {
+                PingText("Clear logo cache", 12f, c.accent, weight = FontWeight.Medium)
+            }
+        }
         var advanced by remember { mutableStateOf(false) }
         Column(
             Modifier.fillMaxWidth().drawBehind { drawRect(c.cardLine, Offset.Zero, Size(size.width, 1.dp.toPx())) }.padding(top = 12.dp),

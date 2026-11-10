@@ -163,6 +163,7 @@ private fun ResultRow(conv: InboxConv, photos: PhotoRepository, onClick: () -> U
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
     val photo = rememberPhoto(photos, conv.phone)
+    val logo = com.ping.sms.ui.components.rememberLogo(conv.phone)
     val initials = remember(conv.name, conv.phone) { AvatarColors.initials(conv.name, conv.phone) }
     Row(
         Modifier.padding(horizontal = 8.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp))
@@ -170,7 +171,7 @@ private fun ResultRow(conv: InboxConv, photos: PhotoRepository, onClick: () -> U
             .clickable(interactionSource = src, indication = null, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = if (centered) Alignment.CenterVertically else Alignment.Top,
     ) {
-        AvatarCircle(conv.name.ifEmpty { conv.phone }, initials, size = 44.dp, photo = photo)
+        AvatarCircle(conv.name.ifEmpty { conv.phone }, initials, size = 44.dp, photo = photo, logo = logo)
         Column(Modifier.weight(1f)) { content() }
     }
 }

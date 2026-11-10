@@ -21,6 +21,9 @@ android {
         targetSdk = 37
         versionCode = versionCodeOffset + runNumber
         versionName = "3.0.0-native"
+        // Logo.dev PUBLISHABLE key (pk_...; made to sit in image URLs). Comes from the GitHub secret LOGO_DEV_KEY in CI, never from the code;
+        // empty = no Logo.dev lookup (Google's favicon service and the bundled logos still work).
+        buildConfigField("String", "LOGO_DEV_KEY", "\"${System.getenv("LOGO_DEV_KEY") ?: ""}\"")
     }
 
     signingConfigs {

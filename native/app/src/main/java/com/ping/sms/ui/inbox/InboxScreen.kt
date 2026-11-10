@@ -356,10 +356,11 @@ private fun InboxPane(
             sections.featured?.let { (conv, msg) ->
                 item(key = "latest-${conv.id}", contentType = "latest") {
                     val photo = rememberPhoto(photos, conv.phone)
+                    val logo = com.ping.sms.ui.components.rememberLogo(conv.phone)
                     val otp = remember(msg.text) { OtpExtractor.extract(msg.text) }
                     LatestMessageCard(
                         LatestModel(conv, msg.text, dates.formatFullDateTime(msg.timestamp), AvatarColors.initials(conv.name, conv.phone), otp),
-                        photo = photo, copied = copied?.takeIf { it.first == conv.id }?.second,
+                        photo = photo, logo = logo, copied = copied?.takeIf { it.first == conv.id }?.second,
                         onCopy = { kind ->
                             scope.launch {
                                 val text = if (kind == "otp") otp ?: msg.text else msg.text
@@ -389,11 +390,12 @@ private fun InboxPane(
 @Composable
 private fun ConvRowItem(conv: InboxConv, photos: PhotoRepository, dates: DateText, snapshot: InboxSnapshot, activeId: String?, callbacks: InboxCallbacks) {
     val photo = rememberPhoto(photos, conv.phone)
+    val logo = com.ping.sms.ui.components.rememberLogo(conv.phone)
     val time = remember(conv.lastTimestamp) { dates.formatConversationTime(conv.lastTimestamp) }
     val initials = remember(conv.name, conv.phone) { AvatarColors.initials(conv.name, conv.phone) }
     ConversationRow(
         RowModel(conv, time, initials, isSpam = conv.id in snapshot.spamIds, isSelected = activeId == conv.id),
-        photo = photo, onClick = { callbacks.onOpenChat(conv.id) }, onLongClick = { callbacks.onLongPress(conv.id) },
+        photo = photo, logo = logo, onClick = { callbacks.onOpenChat(conv.id) }, onLongClick = { callbacks.onLongPress(conv.id) },
     )
 }
 

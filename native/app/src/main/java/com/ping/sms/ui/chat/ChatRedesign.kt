@@ -112,6 +112,7 @@ fun ChatHeaderPill(
     title: String, subtitle: String, initials: String, seed: String, showCall: Boolean,
     onBack: () -> Unit = {}, onDetails: () -> Unit = {}, onCall: () -> Unit = {}, onMore: () -> Unit = {},
     scrolled: Boolean = false, glass: GlassConfig? = null, hazeState: HazeState? = null,
+    photo: androidx.compose.ui.graphics.ImageBitmap? = null, logo: androidx.compose.ui.graphics.ImageBitmap? = null,
 ) {
     val c = PingTheme.colors
     val shape = CircleShape
@@ -127,7 +128,7 @@ fun ChatHeaderPill(
             Modifier.weight(1f).clip(RoundedCornerShape(28.dp)).clickable(onClick = onDetails).padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            AvatarCircle(seed = seed, initials = initials, size = 40.dp, textSizeSp = 14f, shadow = false)
+            AvatarCircle(seed = seed, initials = initials, size = 40.dp, textSizeSp = 14f, shadow = false, photo = photo, logo = logo)
             Column(Modifier.weight(1f)) {
                 PingText(title, 16f, c.strong, weight = FontWeight.SemiBold, maxLines = 1)
                 PingText(subtitle, 12f, c.outline, maxLines = 1)
@@ -161,10 +162,10 @@ fun ShowEarlierPill(count: Int, onClick: () -> Unit = {}) {
 }
 
 @Composable
-fun ThreadStartBlock(title: String, address: String, initials: String, seed: String, chipLabel: String?, chipKind: String, summary: String) {
+fun ThreadStartBlock(title: String, address: String, initials: String, seed: String, chipLabel: String?, chipKind: String, summary: String, photo: androidx.compose.ui.graphics.ImageBitmap? = null, logo: androidx.compose.ui.graphics.ImageBitmap? = null) {
     val c = PingTheme.colors
     Column(Modifier.fillMaxWidth().padding(vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        AvatarCircle(seed = seed, initials = initials, size = 72.dp, textSizeSp = 24f, weight = FontWeight.Bold)
+        AvatarCircle(seed = seed, initials = initials, size = 72.dp, textSizeSp = 24f, weight = FontWeight.Bold, photo = photo, logo = logo)
         Box(Modifier.height(6.dp))
         PingText(title, 20f, c.strong, weight = FontWeight.SemiBold, maxLines = 1)
         PingText(address, 12f, c.outline, maxLines = 1)
@@ -452,11 +453,11 @@ private fun QuickAction(icon: LucideIcon, label: String, modifier: Modifier, ton
 }
 
 @Composable
-fun ConversationDetailsContent(d: DetailsUi, onDone: () -> Unit = {}, onCall: () -> Unit = {}, onPin: () -> Unit = {}, onArchive: () -> Unit = {}, onBlock: () -> Unit = {}) {
+fun ConversationDetailsContent(d: DetailsUi, photo: androidx.compose.ui.graphics.ImageBitmap? = null, logo: androidx.compose.ui.graphics.ImageBitmap? = null, onDone: () -> Unit = {}, onCall: () -> Unit = {}, onPin: () -> Unit = {}, onArchive: () -> Unit = {}, onBlock: () -> Unit = {}) {
     val c = PingTheme.colors
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.padding(top = 10.dp, bottom = 14.dp).width(36.dp).height(4.dp).clip(CircleShape).background(c.outline.copy(alpha = 0.4f)))
-        AvatarCircle(seed = d.seed, initials = d.initials, size = 80.dp, textSizeSp = 28f, weight = FontWeight.Bold)
+        AvatarCircle(seed = d.seed, initials = d.initials, size = 80.dp, textSizeSp = 28f, weight = FontWeight.Bold, photo = photo, logo = logo)
         Box(Modifier.height(10.dp))
         PingText(d.title, 22f, c.strong, weight = FontWeight.Bold, maxLines = 1)
         PingText(d.address, 13f, c.outline, maxLines = 1)

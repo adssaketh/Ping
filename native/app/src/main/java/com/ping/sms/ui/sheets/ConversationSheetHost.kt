@@ -64,6 +64,7 @@ fun ConversationSheetHost(graph: AppGraph, conversationId: String?, onClose: () 
         if (d != null && id != null) {
             val conv = d.conv
             val photo = rememberPhoto(graph.photos, conv.address)
+            val logo = com.ping.sms.ui.components.rememberLogo(conv.address)
             val otp = remember(d.last?.id) { d.last?.takeIf { !it.isMine }?.let { OtpExtractor.extract(it.text) } }
             val state = ConversationSheetState(
                 hasUnread = conv.unreadCount > 0, pinned = conv.isPinned, archived = conv.isArchived, blocked = conv.isBlocked, spam = conv.id in spamIds,
@@ -76,7 +77,7 @@ fun ConversationSheetHost(graph: AppGraph, conversationId: String?, onClose: () 
                 ui = ConversationSheetUi(
                     title = conv.displayName, address = conv.address.takeIf { it != conv.displayName },
                     initials = AvatarColors.initials(conv.displayName, conv.address), seed = conv.displayName.ifEmpty { conv.address },
-                    photo = photo, lastText = d.last?.text,
+                    photo = photo, lastText = d.last?.text, logo = logo,
                 ),
                 state = state,
                 onAction = { key ->

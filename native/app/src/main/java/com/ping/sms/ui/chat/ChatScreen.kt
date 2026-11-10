@@ -101,6 +101,9 @@ fun ChatScreen(
     val sims = remember { com.ping.sms.platform.SimLabels(context) }
 
     val conv by controller.conversation.collectAsState()
+    // avatar picture in the header, thread start and details: the user's own picture / contact photo, else the business logo
+    val avatarPhoto = com.ping.sms.ui.inbox.rememberPhoto(photos, conv?.address ?: "")
+    val avatarLogo = com.ping.sms.ui.components.rememberLogo(conv?.address)
     val feed by controller.feed.collectAsState()
     val stats by controller.stats.collectAsState()
     val toast by controller.toast.collectAsState()
@@ -171,6 +174,7 @@ fun ChatScreen(
                             ThreadStartBlock(
                                 cv.displayName, if (phoneThread) cv.address else (Phone.businessKey(cv.address) ?: cv.address),
                                 AvatarColors.initials(cv.displayName, cv.address), cv.displayName.ifEmpty { cv.address }, label, cv.category, item.summary,
+                                photo = avatarPhoto, logo = avatarLogo,
                             )
                         }
                         is DayItem -> DayChip(item.text)
@@ -202,6 +206,7 @@ fun ChatScreen(
                     cv.displayName, ChatController.subtitle(cv), AvatarColors.initials(cv.displayName, cv.address), cv.displayName.ifEmpty { cv.address },
                     showCall = phoneThread, onBack = onBack, onDetails = { detailsOpen = true }, onCall = ::dial, onMore = { menuOpen = !menuOpen },
                     scrolled = list.canScrollForward, glass = glass, hazeState = haze,
+                    photo = avatarPhoto, logo = avatarLogo,
                 )
             }
         }
@@ -255,7 +260,7 @@ fun ChatScreen(
         PingBottomSheet(visible = detailsOpen && conv != null, onDismiss = { detailsOpen = false }) {
             conv?.let { cv ->
                 ConversationDetailsContent(
-                    ChatController.details(cv, stats, controller.dates, spam = spam, simLabel = sims.label(cv.subscriptionId)), onDone = { detailsOpen = false },
+                    ChatController.details(cv, stats, controller.dates, spam = spam, simLabel = sims.label(cv.subscriptionId)), photo = avatarPhoto, logo = avatarLogo, onDone = { detailsOpen = false },
                     onCall = { detailsOpen = false; dial() }, onPin = controller::togglePin, onArchive = controller::toggleArchive, onBlock = controller::toggleBlock,
                 )
             }

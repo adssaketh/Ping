@@ -174,6 +174,7 @@ data class ConversationSheetUi(
     val seed: String,
     val photo: ImageBitmap?,
     val lastText: String?,
+    val logo: ImageBitmap? = null,
 )
 
 @Composable
@@ -189,7 +190,7 @@ fun ConversationSheetContent(
         // drag handle
         Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 10.dp).height(5.dp).fillMaxWidth(0.12f).clip(CircleShape).background(c.cardLine))
         Row(Modifier.padding(horizontal = 20.dp).padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            AvatarCircle(ui.seed, ui.initials, size = 48.dp, photo = ui.photo)
+            AvatarCircle(ui.seed, ui.initials, size = 48.dp, photo = ui.photo, logo = ui.logo)
             Column(Modifier.weight(1f)) {
                 PingText(ui.title, 16f, c.strong, weight = FontWeight.SemiBold, maxLines = 1)
                 if (!ui.address.isNullOrEmpty() && ui.address != ui.title) PingText(ui.address, 12f, c.outline, maxLines = 1)

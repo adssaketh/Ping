@@ -54,6 +54,8 @@ data class PingSettings(
     val privacyAcceptedVersion: String? = null,
     val showCategoriesTabs: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    /** Look up business logos online (only the brand's website name is sent). Bundled logos show either way. */
+    val fetchBusinessLogos: Boolean = true,
 )
 
 /** Small flags and the state of the Paddhu automatic hand-over (old `ping_setup_done_v1`, `ping_restricted_ack_v1`, `ping_paddhu`, `ping_setup`). */
@@ -91,6 +93,7 @@ object SettingsKeys {
     val privacyAcceptedVersion = stringPreferencesKey("privacyAcceptedVersion")
     val showCategoriesTabs = booleanPreferencesKey("showCategoriesTabs")
     val themeMode = stringPreferencesKey("themeMode")
+    val fetchBusinessLogos = booleanPreferencesKey("fetchBusinessLogos")
 
     val setupDone = booleanPreferencesKey("flag.setupDone")
     val restrictedAck = booleanPreferencesKey("flag.restrictedAck")
@@ -159,6 +162,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             privacyAcceptedVersion = this[SettingsKeys.privacyAcceptedVersion],
             showCategoriesTabs = this[SettingsKeys.showCategoriesTabs] ?: d.showCategoriesTabs,
             themeMode = enumByKey(this[SettingsKeys.themeMode], d.themeMode) { it.key },
+            fetchBusinessLogos = this[SettingsKeys.fetchBusinessLogos] ?: d.fetchBusinessLogos,
         )
     }
 
@@ -188,6 +192,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         else remove(SettingsKeys.privacyAcceptedVersion)
         this[SettingsKeys.showCategoriesTabs] = s.showCategoriesTabs
         this[SettingsKeys.themeMode] = s.themeMode.key
+        this[SettingsKeys.fetchBusinessLogos] = s.fetchBusinessLogos
     }
 
     private fun Preferences.toFlags(): PingFlags {

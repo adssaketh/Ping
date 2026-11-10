@@ -193,7 +193,13 @@ fun SettingsHost(
     val cb = run {
         SettingsCallbacks(
             onBack = onClose,
-            onUpdate = { change -> scope.launch { graph.settings.update(change) } },
+            onUpdate = { change ->
+                scope.launch {
+                    val before = graph.settings.current().fetchBusinessLogos
+                    graph.settings.update(change)
+                    if (!before && graph.settings.current().fetchBusinessLogos) graph.logos.retryOnline() // switched on: look again
+                }
+            },
             onNameChange = { name -> scope.launch { graph.settings.update { it.copy(profileName = name) } } },
             onPhotoEdit = onPhotoEdit, onPhotoChoose = onPhotoChoose,
             onPhotoRemove = {
@@ -223,6 +229,7 @@ fun SettingsHost(
                 if (BuildConfig.READ_ONLY) toast = NOT_AVAILABLE_IN_TEST_BUILD_MESSAGE
                 else scope.launch { toast = com.ping.sms.platform.ReceiveRules.cleanedMessage(graph.otpCleaner.clean()) }
             },
+            onClearLogos = { graph.logos.clearCache(); toast = "Logo cache cleared" },
             onResetLearned = { scope.launch { graph.db.spam().resetLearned(); toast = "Learned spam rules reset" } },
             onUnblock = { id -> scope.launch { graph.actions.toggleBlock(id) } },
             onBackup = { startBackup(null) },

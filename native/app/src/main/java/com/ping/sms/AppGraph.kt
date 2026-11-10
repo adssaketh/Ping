@@ -48,6 +48,13 @@ class AppGraph(private val app: Context) {
     val sms: SmsRepository by lazy { SmsRepository(db, smsSource, writer, contacts) }
 
     val photos: PhotoRepository by lazy { PhotoRepository(db) }
+    /** Business logos: bundled pack, then Logo.dev / Google when "Fetch business logos" is on (master prompt A6). */
+    val logos: com.ping.sms.data.logo.LogoRepository by lazy {
+        com.ping.sms.data.logo.LogoRepository(
+            pack = com.ping.sms.data.logo.AssetLogoPack(app.assets), cacheRoot = app.cacheDir, token = BuildConfig.LOGO_DEV_KEY,
+            onlineAllowed = { settings.current().fetchBusinessLogos },
+        )
+    }
     /** On-device spam protection (model, verdicts, learned words). Created before the inbox, which asks it who is spam. */
     val spam: com.ping.sms.data.spam.SpamEngine by lazy { com.ping.sms.data.spam.SpamEngine(db, settings, com.ping.sms.data.spam.AndroidSpamModelSource(app)) }
     val inbox: InboxStore by lazy { InboxStore(db, scope, spam) }

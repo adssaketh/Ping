@@ -1,0 +1,242 @@
+{
+ "size": 192,
+ "padding": 0.14,
+ "items": [
+  {
+   "key": "sbi",
+   "source": "wikimedia-commons",
+   "title": "File:SBI-logo.svg",
+   "file": "src/sbi.svg",
+   "licence": "Public domain",
+   "note": "trademark of its owner"
+  },
+  {
+   "key": "sbicard",
+   "source": "wikimedia-commons",
+   "title": "File:SBI Card logo.svg",
+   "file": "src/sbicard.svg",
+   "licence": "Public domain",
+   "note": "trademark of its owner",
+   "crop": [
+    0,
+    0,
+    0.16,
+    1
+   ]
+  },
+  {
+   "key": "yesbank",
+   "source": "wikimedia-commons",
+   "title": "File:Yes Bank SVG Logo.svg",
+   "file": "src/yesbank.svg",
+   "licence": "Public domain",
+   "note": "trademark of its owner"
+  },
+  {
+   "key": "pnb",
+   "source": "wikimedia-commons",
+   "title": "File:Punjab National Bank new logo.svg",
+   "file": "src/pnb.svg",
+   "licence": "Public domain",
+   "note": "trademark of its owner"
+  },
+  {
+   "key": "canara",
+   "source": "wikimedia-commons",
+   "title": "File:Canara Bank Logo.svg",
+   "file": "src/canara.svg",
+   "licence": "Public domain",
+   "note": "trademark of its owner",
+   "crop": [
+    0.3,
+    0,
+    0.52,
+    1
+   ]
+  },
+  {
+   "key": "unionbank",
+   "source": "wikimedia-commons",
+   "title": "File:Union Bank of India Logo.svg",
+   "file": "src/unionbank.svg",
+   "licence": "Public domain",
+   "note": "trademark of its owner",
+   "crop": [
+    0,
+    0,
+    0.25,
+    1
+   ]
+  },
+  {
+   "key": "idfcfirst",
+   "source": "wikimedia-commons",
+   "title": "File:Logo of IDFC First Bank.svg",
+   "file": "src/idfcfirst.svg",
+   "licence": "Public domain",
+   "note": "trademark of its owner",
+   "crop": [
+    0,
+    0,
+    0.27,
+    1
+   ]
+  },
+  {
+   "key": "bsnl",
+   "source": "wikimedia-commons",
+   "title": "File:BSNL logo with slogan.svg",
+   "file": "src/bsnl.svg",
+   "licence": "Public domain",
+   "note": "trademark of its owner"
+  },
+  {
+   "key": "flipkart",
+   "source": "wikimedia-commons",
+   "title": "File:Flipkart logo (2026).svg",
+   "file": "src/flipkart.svg",
+   "licence": "Public domain",
+   "note": "trademark of its owner",
+   "crop": [
+    0.78,
+    0,
+    1,
+    1
+   ]
+  },
+  {
+   "key": "blinkit",
+   "source": "wikimedia-commons",
+   "title": "File:Blinkit-yellow-rounded.svg",
+   "file": "src/blinkit.svg",
+   "licence": "Public domain",
+   "note": "trademark of its owner"
+  },
+  {
+   "key": "myntra",
+   "source": "wikimedia-commons",
+   "title": "File:Myntra Logo.png",
+   "file": "src/myntra.png",
+   "licence": "Public domain",
+   "note": "trademark of its owner"
+  },
+  {
+   "key": "groww",
+   "source": "wikimedia-commons",
+   "title": "File:Groww app logo.png",
+   "file": "src/groww.png",
+   "licence": "Public domain",
+   "note": "trademark of its owner",
+   "crop": [
+    0,
+    0,
+    0.29,
+    1
+   ]
+  },
+  {
+   "key": "axisbank",
+   "source": "simple-icons",
+   "slug": "axisbank",
+   "hex": "971A4D",
+   "licence": "CC0-1.0 (collection); artwork is the brand's trademark",
+   "note": "simple-icons 16.37.0"
+  },
+  {
+   "key": "hdfcbank",
+   "source": "simple-icons",
+   "slug": "hdfcbank",
+   "hex": "004B8D",
+   "licence": "CC0-1.0 (collection); artwork is the brand's trademark",
+   "note": "simple-icons 16.37.0"
+  },
+  {
+   "key": "icicibank",
+   "source": "simple-icons",
+   "slug": "icicibank",
+   "hex": "AE282E",
+   "licence": "CC0-1.0 (collection); artwork is the brand's trademark",
+   "note": "simple-icons 16.37.0"
+  },
+  {
+   "key": "phonepe",
+   "source": "simple-icons",
+   "slug": "phonepe",
+   "hex": "5F259F",
+   "licence": "CC0-1.0 (collection); artwork is the brand's trademark",
+   "note": "simple-icons 16.37.0"
+  },
+  {
+   "key": "paytm",
+   "source": "simple-icons",
+   "slug": "paytm",
+   "hex": "20336B",
+   "licence": "CC0-1.0 (collection); artwork is the brand's trademark",
+   "note": "simple-icons 16.37.0"
+  },
+  {
+   "key": "googlepay",
+   "source": "simple-icons",
+   "slug": "googlepay",
+   "hex": "4285F4",
+   "licence": "CC0-1.0 (collection); artwork is the brand's trademark",
+   "note": "simple-icons 16.37.0"
+  },
+  {
+   "key": "jio",
+   "source": "simple-icons",
+   "slug": "jio",
+   "hex": "0A2885",
+   "licence": "CC0-1.0 (collection); artwork is the brand's trademark",
+   "note": "simple-icons 16.37.0"
+  },
+  {
+   "key": "airtel",
+   "source": "simple-icons",
+   "slug": "airtel",
+   "hex": "E40000",
+   "licence": "CC0-1.0 (collection); artwork is the brand's trademark",
+   "note": "simple-icons 16.37.0"
+  },
+  {
+   "key": "zerodha",
+   "source": "simple-icons",
+   "slug": "zerodha",
+   "hex": "387ED1",
+   "licence": "CC0-1.0 (collection); artwork is the brand's trademark",
+   "note": "simple-icons 16.37.0"
+  },
+  {
+   "key": "swiggy",
+   "source": "simple-icons",
+   "slug": "swiggy",
+   "hex": "FC8019",
+   "licence": "CC0-1.0 (collection); artwork is the brand's trademark",
+   "note": "simple-icons 16.37.0"
+  },
+  {
+   "key": "zomato",
+   "source": "simple-icons",
+   "slug": "zomato",
+   "hex": "E23744",
+   "licence": "CC0-1.0 (collection); artwork is the brand's trademark",
+   "note": "simple-icons 16.37.0"
+  },
+  {
+   "key": "bigbasket",
+   "source": "simple-icons",
+   "slug": "bigbasket",
+   "hex": "A5CD39",
+   "licence": "CC0-1.0 (collection); artwork is the brand's trademark",
+   "note": "simple-icons 16.37.0"
+  },
+  {
+   "key": "razorpay",
+   "source": "simple-icons",
+   "slug": "razorpay",
+   "hex": "0C2451",
+   "licence": "CC0-1.0 (collection); artwork is the brand's trademark",
+   "note": "simple-icons 16.37.0"
+  }
+ ]
+}

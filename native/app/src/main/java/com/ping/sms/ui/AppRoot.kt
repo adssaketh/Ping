@@ -194,7 +194,10 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
         }
     }
 
-    CompositionLocalProvider(LocalBackLayers provides layers, com.ping.sms.ui.photo.LocalPhotoEditor provides photoEditor) {
+    CompositionLocalProvider(
+        LocalBackLayers provides layers, com.ping.sms.ui.photo.LocalPhotoEditor provides photoEditor,
+        com.ping.sms.ui.components.LocalLogos provides graph.logos,
+    ) {
         BackLayer(active != null, "chat") { nav.leaveChat() }
         BackLayer(nav.filter != InboxFilter.All, "tab") { nav.selectTab(InboxFilter.All) }
         BackLayer(nav.searchQuery.isNotBlank(), "search") { nav.searchQuery = "" }
