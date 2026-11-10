@@ -132,6 +132,17 @@ interface MessageDao {
     @Query("SELECT id, conversationId, address, text, timestamp, isMine, isRead, subscriptionId FROM message WHERE smsId IS NOT NULL AND timestamp >= :from AND timestamp < :to")
     suspend fun providerRowsIn(from: Long, to: Long): List<ProviderRow>
 
+    /**
+     * Candidates of the date-range hand-over to Paddhu Pusthakam (`paddhuExportRows` in SMSContext.tsx): received messages that exist in the
+     * phone's store, inside [from, to] (both included), from conversations that are not `personal`. The phone-number and transaction tests follow in Kotlin.
+     */
+    @Query(
+        """SELECT m.text AS text, m.timestamp AS timestamp, c.address AS address FROM message m
+           JOIN conversation c ON c.id = m.conversationId
+           WHERE m.isMine = 0 AND m.smsId IS NOT NULL AND m.timestamp >= :from AND m.timestamp <= :to AND c.category != 'personal'""",
+    )
+    suspend fun paddhuCandidates(from: Long, to: Long): List<PaddhuCandidate>
+
     @Query("UPDATE message SET conversationId = :to WHERE conversationId = :from")
     suspend fun reassign(from: String, to: String)
 
@@ -223,6 +234,7 @@ data class LastMessage(val text: String, val timestamp: Long)
 data class LatestIncomingRow(val conversationId: String, val timestamp: Long, val text: String)
 
 /** A received message of a bank/transaction conversation with the sender it came from (input of the account-chip index). */
+data class PaddhuCandidate(val text: String, val timestamp: Long, val address: String)
 data class TxnTextRow(val id: String, val text: String, val address: String)
 
 /** Numbers for the conversation details sheet (scheduled messages are not counted: they are not in the thread yet). */

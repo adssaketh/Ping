@@ -41,6 +41,7 @@ fun PingText(
     mono: Boolean = false,
     letterSpacingEm: Float = 0f,
     tabularNums: Boolean = false,
+    italic: Boolean = false,
 ) {
     BasicText(
         text = text,
@@ -51,6 +52,7 @@ fun PingText(
             color = color,
             fontSize = sizeSp.sp,
             fontWeight = weight,
+            fontStyle = if (italic) androidx.compose.ui.text.font.FontStyle.Italic else null,
             fontFamily = if (mono) FontFamily.Monospace else PingFonts.FullStack,
             lineHeight = lineHeightSp.sp,
             letterSpacing = if (letterSpacingEm == 0f) TextUnit.Unspecified else letterSpacingEm.em,

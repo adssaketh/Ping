@@ -111,7 +111,7 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
 
     var toast by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(toast) { if (toast != null) { delay(2500); toast = null } }
-    var quickSettings by remember { mutableStateOf(false) }
+    var settingsOpen by remember { mutableStateOf(false) }
     var longPressId by remember { mutableStateOf<String?>(null) }
     var newChatOpen by remember { mutableStateOf(false) }
     var historyOpen by remember { mutableStateOf(false) }
@@ -137,11 +137,11 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
     BackLayer(active != null, "chat") { nav.leaveChat() }
     BackLayer(nav.filter != InboxFilter.All, "tab") { nav.selectTab(InboxFilter.All) }
     BackLayer(nav.searchQuery.isNotBlank(), "search") { nav.searchQuery = "" }
-    BackLayer(quickSettings, "settings") { quickSettings = false }
+    BackLayer(settingsOpen, "settings") { settingsOpen = false }
 
     CompositionLocalProvider(LocalBackLayers provides layers) {
         // Anything but the chat: the newest layer closes. When nothing is left Android leaves the app, like `minimizeApp()`.
-        BackHandler(enabled = layers.hasLayers && layers.topTag != "chat" && layers.topTag != "settings") { layers.handleBack() }
+        BackHandler(enabled = layers.hasLayers && layers.topTag != "chat") { layers.handleBack() }
         // The chat follows the finger: it slides back with the gesture and finishes on release.
         PredictiveBackHandler(enabled = layers.topTag == "chat") { progress ->
             try {
@@ -168,7 +168,7 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
                         onLongPress = { longPressId = it },
                         onNewChat = { newChatOpen = true },
                         onSearch = { },
-                        onProfile = { quickSettings = true },
+                        onProfile = { settingsOpen = true },
                         onPrivacy = { toast = "Privacy Policy arrives in 3c" },
                         onCredits = { toast = "Open source & credits arrives in 3c" },
                         onProfilePhoto = { toast = "Profile picture editor arrives in 3c" },
@@ -196,28 +196,15 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
             com.ping.sms.ui.sheets.HistorySheetHost(graph, historyOpen, onClose = { historyOpen = false })
             com.ping.sms.ui.sheets.ConversationSheetHost(graph, longPressId, onClose = { longPressId = null }, toast = { toast = it })
 
-            // INTERIM (removed in 3b/3c): the profile menu and Settings do not exist yet, so the picture opens the few settings that shape the bars
-            PingBottomSheet(visible = quickSettings, onDismiss = { quickSettings = false }) {
-                Box(Modifier.padding(20.dp)) {
-                    androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp)) {
-                        Body("Test settings (temporary)", weight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-                        Body("The real profile menu and Settings come in 3b and 3c.", size = 12f, color = c.outline)
-                        ToolRow("Bar style") {
-                            ToolChip("Solid", settings.barStyle == BarStyle.SOLID) { scope.launch { graph.settings.update { it.copy(barStyle = BarStyle.SOLID) } } }
-                            ToolChip("Glass", settings.barStyle == BarStyle.GLASS) { scope.launch { graph.settings.update { it.copy(barStyle = BarStyle.GLASS, glassOpacity = 67, glassBlur = com.ping.sms.data.settings.GlassBlur.SOFT, edgeEffect = EdgeEffect.BLUR) } } }
-                        }
-                        ToolRow("Edge effect") {
-                            ToolChip("Off", settings.edgeEffect == EdgeEffect.OFF) { scope.launch { graph.settings.update { it.copy(edgeEffect = EdgeEffect.OFF) } } }
-                            ToolChip("Fade", settings.edgeEffect == EdgeEffect.FADE) { scope.launch { graph.settings.update { it.copy(edgeEffect = EdgeEffect.FADE) } } }
-                            ToolChip("Fade + blur", settings.edgeEffect == EdgeEffect.BLUR) { scope.launch { graph.settings.update { it.copy(edgeEffect = EdgeEffect.BLUR) } } }
-                        }
-                        ToolRow("Theme") {
-                            com.ping.sms.data.settings.ThemeMode.entries.forEach { m -> ToolChip(m.key.replaceFirstChar { it.uppercase() }, settings.themeMode == m) { scope.launch { graph.settings.update { it.copy(themeMode = m) } } } }
-                        }
-                        ToolRow("Tabs") { ToolChip(if (settings.showCategoriesTabs) "Category tabs on" else "Category tabs off", settings.showCategoriesTabs) { scope.launch { graph.settings.update { it.copy(showCategoriesTabs = !it.showCategoriesTabs) } } } }
-                    }
-                }
-            }
+            com.ping.sms.ui.settings.SettingsHost(
+                graph, settingsOpen, profilePhoto,
+                onClose = { settingsOpen = false },
+                onPrivacy = { toast = "Privacy Policy arrives in the next step of 3c" },
+                onLogs = { toast = "Logs arrive in the next step of 3c" },
+                onCredits = { toast = "Open source & credits arrives in the next step of 3c" },
+                onPhotoEdit = { toast = "Profile picture editor arrives in the next step of 3c" },
+                onPhotoChoose = { toast = "Profile picture editor arrives in the next step of 3c" },
+            )
         }
     }
 }
