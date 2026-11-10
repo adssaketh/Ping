@@ -51,6 +51,8 @@ class AppGraph(private val app: Context) {
     val sync: SyncController by lazy { SyncController(app, this, scope) }
     val instruments: InstrumentStore by lazy { InstrumentStore(db, scope) }
     val actions: ConversationActions by lazy { ConversationActions(db, photos) }
+    /** The in-app heads-up banner: Phase 4's receive path calls `banner.show(...)` while the app is open. */
+    val banner = com.ping.sms.ui.banner.BannerState()
     val sender: MessageSender by lazy { NotYetSender(BuildConfig.READ_ONLY) }
 
     /** The old app's data lives under package com.ping.sms only: the `dev` build (other package) has nothing to import. */

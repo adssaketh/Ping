@@ -13,6 +13,11 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -82,6 +87,9 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val nav = remember { NavState() }
+    val screenWidthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    val wide = com.ping.sms.ui.tablet.TabletRules.sideBySide(screenWidthDp)
+    val listWidth = com.ping.sms.ui.tablet.TabletRules.listWidthDp(screenWidthDp).dp
     val layers = remember { BackLayers() }
     val dates = remember { DateText(AndroidIcuDates(), ZoneId.systemDefault()) }
 
@@ -128,7 +136,7 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
     LaunchedEffect(active) {
         if (active != null) {
             shownId = active
-            launch { delay(PingMotion.SlideMs + 60L); inboxHidden = true } // the inbox underneath is no longer painted once the chat covers it
+            if (!wide) launch { delay(PingMotion.SlideMs + 60L); inboxHidden = true } // the inbox underneath is no longer painted once the chat covers it
             slide.animateTo(1f, tween(PingMotion.SlideMs, easing = PingMotion.Emphasized))
         } else {
             inboxHidden = false
@@ -147,9 +155,9 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
         BackLayer(creditsOpen, "credits") { creditsOpen = false }
         BackLayer(logsOpen, "logs") { logsOpen = false }
         // Anything but the chat: the newest layer closes. When nothing is left Android leaves the app, like `minimizeApp()`.
-        BackHandler(enabled = layers.hasLayers && layers.topTag != "chat") { layers.handleBack() }
+        BackHandler(enabled = layers.hasLayers && (layers.topTag != "chat" || wide)) { layers.handleBack() }
         // The chat follows the finger: it slides back with the gesture and finishes on release.
-        PredictiveBackHandler(enabled = layers.topTag == "chat") { progress ->
+        PredictiveBackHandler(enabled = layers.topTag == "chat" && !wide) { progress ->
             try {
                 inboxHidden = false
                 progress.collect { slide.snapTo(1f - it.progress * 0.25f) }
@@ -164,8 +172,9 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
         Box(Modifier.fillMaxSize().background(c.screen)) {
             // inbox: stays underneath the chat on a phone
             Box(
-                Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.navigationBars))
-                    .graphicsLayer { translationX = -32.dp.toPx() * slide.value; alpha = if (inboxHidden) 0f else 1f },
+                (if (wide) Modifier.fillMaxHeight().width(listWidth).drawBehind { drawRect(c.cardLine, Offset(size.width - 1.dp.toPx(), 0f), Size(1.dp.toPx(), size.height)) }
+                else Modifier.fillMaxSize().graphicsLayer { translationX = -32.dp.toPx() * slide.value; alpha = if (inboxHidden) 0f else 1f })
+                    .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.navigationBars)),
             ) {
                 InboxScreen(
                     nav, snapshot, settings, syncing, history, graph.photos, dates, profilePhoto,
@@ -188,16 +197,30 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
                 toast?.let { Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp)) { ToastPill(it) } }
             }
 
-            // chat: slides over from the right
+            if (wide && shownId == null) Box(Modifier.fillMaxSize().padding(start = listWidth).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.navigationBars))) {
+                com.ping.sms.ui.tablet.EmptyChatPane(onNewChat = { newChatOpen = true }, onSettings = { settingsOpen = true })
+            }
+
+            // chat: slides over from the right (phone) or fades in beside the list (tablet)
             val id = shownId
             if (id != null) {
                 val controller = remember(id) { ChatController(graph, id, dates, nav.jumpToMessageId) }
                 DisposableEffect(controller) { onDispose { controller.close() } }
-                Box(Modifier.fillMaxSize().graphicsLayer { translationX = size.width * (1f - slide.value) }.background(c.screen)) {
+                Box(
+                    (if (wide) Modifier.fillMaxSize().padding(start = listWidth).graphicsLayer { translationX = com.ping.sms.ui.tablet.TabletRules.TabletEnterOffsetDp.dp.toPx() * (1f - slide.value); alpha = (slide.value * 1.6f).coerceIn(0f, 1f) }
+                    else Modifier.fillMaxSize().graphicsLayer { translationX = size.width * (1f - slide.value) }).background(c.screen).then(if (wide) Modifier.windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.navigationBars)) else Modifier),
+                ) {
                     ChatScreen(graph, controller, settings, nav.jumpToMessageId, onJumpDone = { nav.jumpToMessageId = null }, onBack = { nav.leaveChat() })
                 }
             }
 
+            com.ping.sms.ui.banner.NotificationBannerHost(
+                graph.banner,
+                onOpenChat = { nav.openConversation(it) },
+                onMarkRead = { id -> scope.launch { graph.sms.markConversationRead(id) } },
+                onCopyOtp = { code -> runCatching { (context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("OTP", code)) }.isSuccess },
+                modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
+            )
             com.ping.sms.ui.newchat.NewChatHost(graph, newChatOpen, onClose = { newChatOpen = false }, onOpenConversation = { nav.openConversation(it) }, toast = { toast = it })
             com.ping.sms.ui.sheets.HistorySheetHost(graph, historyOpen, onClose = { historyOpen = false })
             com.ping.sms.ui.sheets.ConversationSheetHost(graph, longPressId, onClose = { longPressId = null }, toast = { toast = it })
