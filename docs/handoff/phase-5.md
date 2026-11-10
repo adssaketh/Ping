@@ -27,3 +27,20 @@ Quiet spam notifications, Spam folder on real messages, scoring time on a large 
 
 ## Next chat must verify
 CI on the Phase 5 commit (both jobs, and "Native messaging test" which has never run), the repo is private, and the user's decision on model updates.
+
+## Addendum: can the model be made better? (measured, 10 Nov 2026)
+Script: `scripts/spam-experiment.mjs` (not part of the build). 5-fold cross-validation on junioralive (2,053 unique rows, 736 spam) + the 87 seed rows, text model only:
+
+| Model | AUC | recall at 1% false positives |
+|---|---|---|
+| A. current (naive Bayes on words) | 0.9994 | 0.993 |
+| B. logistic regression, words | 0.9945 | 0.980 |
+| C. + word pairs | 0.9936 | 0.982 |
+| D. + character 3-5-grams | 0.9918 | 0.970 |
+
+- **The current model is not the weak part on this data.** The three alternatives do not beat it.
+- **The 87.1% held-out recall of the trainer is caused by the "safe" shortcut, not the model.** All 11 of the 85 held-out spam texts that got through matched a SAFE pattern (credited / order / OTP wording); the classifier itself missed 0. Several are marketing texts the dataset labels "spam" but the app deliberately keeps in Promotions, so the metric disagrees with the app's own policy.
+- **This dataset cannot show real-world gains:** it is made of repeated templates (near-perfect scores for every model). What matters in practice is new scam wording, Hindi / Telugu / Hinglish, and obfuscation ("K Y C", "Cl1ck"); nothing here measures that.
+- Not measured: robustness to obfuscated or non-English scams, and any dataset beyond junioralive.
+- Candidate datasets found, **none approved, licences unverified**: Shade63/scam-classification-multiclass (14,000 Indian-context rows; licence "same as original"), gandharvbakshi SMS dataset (73,470 rows, MIT, gated, labels partly model-predicted), Mendeley Mishra and Soni (5,971 rows; licence not seen), OpenTextShield (MIT, 180M-parameter BERT: too heavy for the phone).
+- Decided by the user: online = **downloads only** (model files in, no SMS text out).
