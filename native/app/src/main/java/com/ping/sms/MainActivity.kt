@@ -13,4 +13,7 @@ class MainActivity : ComponentActivity() {
         val graph = graph
         setContent { AppRoot(graph) }
     }
+
+    override fun onStart() { super.onStart(); com.ping.sms.platform.AppForeground.onStart() }
+    override fun onStop() { com.ping.sms.platform.AppForeground.onStop(); super.onStop() }
 }

@@ -21,6 +21,13 @@ interface ConversationDao {
     @Query("SELECT * FROM conversation WHERE id = :id")
     suspend fun get(id: String): ConversationEntity?
 
+    /** The conversation an incoming sender belongs to (old `handleIncomingDeviceSms`): same phone key, or same address / name ignoring case. Newest first. */
+    @Query(
+        """SELECT * FROM conversation WHERE (phoneKey != '' AND phoneKey = :phoneKey) OR lower(address) = lower(:sender) OR lower(displayName) = lower(:sender)
+           ORDER BY lastMessageTimestamp DESC LIMIT 1"""
+    )
+    suspend fun findForSender(phoneKey: String, sender: String): ConversationEntity?
+
     @Query("SELECT * FROM conversation WHERE id = :id")
     fun observe(id: String): Flow<ConversationEntity?>
 
@@ -74,6 +81,10 @@ interface MessageDao {
 
     @Query("SELECT * FROM message WHERE id = :id")
     suspend fun get(id: String): MessageEntity?
+
+    /** Candidates for "auto-delete OTPs after 24 hours": everything older than the cut-off (the code test runs in Kotlin so it equals the old one). */
+    @Query("SELECT id, text, timestamp FROM message WHERE timestamp < :cutoff AND isScheduled = 0")
+    suspend fun olderThan(cutoff: Long): List<AgedMessage>
 
     /** Everything the search looks through: real (not scheduled) messages, with only the columns it needs. The words are matched in Kotlin so the case rules equal JavaScript's. */
     @Query("SELECT id, conversationId, timestamp, isMine, text FROM message WHERE isScheduled = 0")
@@ -325,6 +336,9 @@ interface OutboxDao {
     @Query("DELETE FROM paddhu_outbox WHERE state = 'DELIVERED' AND deliveredAt < :before")
     suspend fun purgeDeliveredBefore(before: Long): Int
 }
+
+/** A message as the OTP cleaner reads it. */
+data class AgedMessage(val id: String, val text: String, val timestamp: Long)
 
 /** One message as the search reads it. */
 data class SearchRow(val id: String, val conversationId: String, val timestamp: Long, val isMine: Boolean, val text: String)

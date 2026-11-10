@@ -79,6 +79,12 @@ class SyncController(private val app: Context, private val graph: AppGraph, priv
         }
     }
 
+    /** A text just arrived (receive path): read the newest messages once so Ping's database is current before the user opens it. */
+    suspend fun syncNow() {
+        if (!canReadSms()) return
+        mutex.withLock { graph.sms.syncLatest() }
+    }
+
     private suspend fun readEverything() {
         var contactsChanged = false
         if (canReadContacts()) {

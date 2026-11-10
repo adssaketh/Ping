@@ -9,4 +9,13 @@
     <uses-permission android:name="android.permission.RECEIVE_SMS" tools:node="remove" />
     <uses-permission android:name="android.permission.RECEIVE_MMS" tools:node="remove" />
     <uses-permission android:name="android.permission.RECEIVE_WAP_PUSH" tools:node="remove" />
+
+    <application>
+        <receiver android:name=".platform.SmsReceiver" tools:node="remove" />
+        <receiver android:name=".platform.MmsReceiver" tools:node="remove" />
+        <!-- Test only: shows the notification and banner for a made-up text (nothing is written to the phone). How to send one is in docs/handoff/phase-4.md. -->
+        <receiver android:name=".platform.DevTestSmsReceiver" android:exported="true">
+            <intent-filter><action android:name="com.ping.sms.dev.TEST_SMS" /></intent-filter>
+        </receiver>
+    </application>
 </manifest>

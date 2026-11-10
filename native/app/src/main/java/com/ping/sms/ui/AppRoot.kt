@@ -25,6 +25,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import com.ping.sms.BuildConfig
+import kotlinx.coroutines.flow.map
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -99,6 +101,15 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
         runCatching { graph.migrateOldAppData() }
         migrationChecked = true
         if (graph.sync.canReadSms() && graph.sync.canReadContacts()) graph.sync.start()
+    }
+    // "Auto-delete OTPs after 24 hours": once when the app opens (or the switch is turned on), then every hour while it is open (old `useEffect`).
+    val autoDeleteOtps by graph.settings.settings.map { it.autoDeleteOtps24h }.collectAsState(false)
+    LaunchedEffect(autoDeleteOtps, migrationChecked) {
+        if (!autoDeleteOtps || !migrationChecked || BuildConfig.READ_ONLY) return@LaunchedEffect
+        while (true) {
+            runCatching { graph.otpCleaner.clean() }
+            delay(60L * 60 * 1000)
+        }
     }
     val setupOpen = setupReopened || com.ping.sms.ui.onboarding.OnboardingRules.showOnLaunch(flags != null, migrationChecked, flags?.setupDone == true)
 

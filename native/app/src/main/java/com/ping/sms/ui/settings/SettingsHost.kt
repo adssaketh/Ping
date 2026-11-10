@@ -176,7 +176,10 @@ fun SettingsHost(
             onSyncAll = { graph.sync.start(); toast = "Syncing device SMS and contacts" },
             onSyncContacts = { scope.launch { graph.sync.syncContacts(); toast = "Synced phone contacts" } },
             onRequestNotifications = { if (!permNotifications) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) },
-            onCleanOtps = { later("Phase 4") },
+            onCleanOtps = {
+                if (BuildConfig.READ_ONLY) toast = NOT_AVAILABLE_IN_TEST_BUILD_MESSAGE
+                else scope.launch { toast = com.ping.sms.platform.ReceiveRules.cleanedMessage(graph.otpCleaner.clean()) }
+            },
             onResetLearned = { scope.launch { graph.db.spam().resetLearned(); toast = "Learned spam rules reset" } },
             onUnblock = { id -> scope.launch { graph.actions.toggleBlock(id) } },
             onBackup = { later("Phase 4") }, onRestore = { later("Phase 4") }, onBackupSection = { later("Phase 4") },
