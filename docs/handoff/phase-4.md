@@ -56,3 +56,12 @@ Found: Wireless Emergency Alerts was only a stored switch in the old app (nothin
 Not done: emulator instrumented tests in CI (receive / send / status / role); date-range \"Send to Paddhu\" (Phase 6).
 
 Unknown / device only: launcher shortcuts, real notification grouping look, alarm firing with the screen off and its delay, real restore into the phone, restoring on a different phone (thread ids differ: matched by sender).
+
+## 4d (10 Nov 2026): emulator tests in CI
+
+Written, compiled (`compileProdDebugAndroidTestKotlin`), **NEVER RUN**:
+- `native/app/src/androidTest/.../MessagingEmulatorTest.kt` (10 tests, in name order, skipped unless `-e messaging 1`): default role held; two injected texts stored in the phone's inbox; notification with "Copy OTP 482913"; bank notification with "Add to Paddhu"; both under one group summary; Ping's own copy shows the conversation and unread count; Copy OTP dismisses its notification; a sent text leaves "sending" (sent or delivered); a due scheduled text is released through `ScheduledSendReceiver` without the app open; backup contains the phone's messages and restoring it adds nothing twice.
+- `.github/workflows/native-messaging.yml`: builds `prod` debug + test APK, grants permissions, makes Ping the default SMS app with `cmd role add-role-holder`, injects two texts with `adb emu sms send` (a real SMS_DELIVER), runs the tests, expects `OK (10 tests)`, uploads output and logcat.
+
+Unknown until the first run: that `cmd role add-role-holder` works on the runner's emulator image; that `adb emu sms send` reaches Ping as default app; that the emulator modem reports "sent" (t08/t09 accept sent or delivered only); notification text and button titles as the emulator renders them. A failure here says which step to look at; it is not yet proof of a bug in the app.
+Not covered by any test: shortcuts shown by a launcher, alarm firing in deep sleep, SIM choice, respond-via-message, delivery reports to the carrier.
