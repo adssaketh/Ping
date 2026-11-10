@@ -18,7 +18,7 @@ Nothing is "verified" in Phase 1: no screen of the native app has been run on th
 | Sheet scaffold | `ConversationActionSheet.tsx:178` | `Sheet.kt` | built | Predictive back in Phase 3 |
 | Glass bars (blur, tint, saturate, rim) | `index.css:344` | `Glass.kt` | built | **Frame-time check on phone required** |
 | Edge fade / blur strip | `InboxColumn.tsx` | `ui/components/EdgeEffect.kt` | built, shared by inbox and chat; fade verified in renders, blur NOT verified (JVM cannot blur) | Phase 3a |
-| Onboarding | `OnboardingFlow.tsx` | | not started | Phase 3 |
+| Onboarding | `OnboardingFlow.tsx` | | NOT STARTED (next chat) | Phase 3c, needs Phase 4 permission / default-role flows |
 | Inbox: latest card, list, FAB, history, pager, bars | `ConversationList.tsx`, `InboxColumn.tsx` | `ui/inbox/InboxScreen.kt` | built; light/dark/empty/loading/history/glass renders look right; pager swipe, FAB hide, glass frame times NOT yet run on a phone | Phase 3a |
 | Chat view, its overflow menu, the conversation-details dialog | `ChatView.tsx` | | REDESIGNED (Appendix E): approved 8 Nov 2026; now WIRED to Room (`ChatScreen`, `ChatController`, `ChatFeed`); the wired screen has no render yet and has not run on a phone; link, schedule and full message sheets are stand-ins until 3b | Phase 3a |
 | Search bar results (chats, messages, date banner, older hint) | `SearchResults.tsx` | `ui/search/` | built | rules tested, JVM renders; not on the phone |
@@ -26,10 +26,15 @@ Nothing is "verified" in Phase 1: no screen of the native app has been run on th
 | Conversation / message action sheets | `ConversationActionSheet.tsx`, `MessageActionSheet.tsx` | `ui/sheets/ActionSheets.kt` | redesigned (Appendix E7) | rules tested, renders |
 | Link sheet, schedule sheet | `LinkSheet.tsx`, `ScheduleModal.tsx` | `ui/sheets/LinkAndScheduleSheets.kt` | redesigned (Appendix E7) | two schedule-picker bugs fixed on purpose (see handoff) |
 | History sheet ("Show more") | `HistorySheet.tsx` | `ui/sheets/HistorySheet.kt` | built | rules tested, renders |
-| Settings (all sections) | `SettingsModal.tsx` | | not started | Phase 3, screenshots settings-01..08 |
-| Profile menu + folder chip | `TopSearchBar.tsx:182` | `ui/profile/ProfileMenu.kt`, `ui/inbox/FolderViews.kt` | built | counts tested; Settings opens the temporary sheet until 3c |
+| Settings (all sections) + theme picker | `SettingsModal.tsx`, `ThemePicker.tsx` | `ui/settings/` | built; light and dark renders compared with settings-01..08 by eye (layout, colours, spacing match); not on the phone | backup / restore / clean OTPs / set default / send to Paddhu show a "later phase" message |
+| Logs | `LogsModal.tsx` | `ui/info/`, `platform/AppLog.kt`, `NativeLogs.kt` | built; rules + in-app log tested, render; not on the phone | crash file, exit reasons and logcat read on the phone only |
+| Open source & credits | `CreditsModal.tsx` | `ui/info/InfoPanels.kt` | built, render checked | "Built with" list changed to the real Kotlin stack |
+| Privacy Policy | `PrivacyPolicyModal.tsx` | `ui/info/InfoPanels.kt`, `PolicyText.kt` | built, text copied as is, render checked | text must change in Phase 6/7 (network use), see handoff |
+| Profile / business picture editor | `ProfilePhotoEditor.tsx` | `ui/photo/` | built; crop maths and saved picture tested; dialog not rendered, gestures NOT on a phone | |
+| In-app notification banner | `NotificationBanner.tsx` | `ui/banner/` | built, rules tested; shows only once Phase 4 calls `graph.banner.show` | not rendered |
+| Profile menu + folder chip | `TopSearchBar.tsx:182` | `ui/profile/ProfileMenu.kt`, `ui/inbox/FolderViews.kt` | built | counts tested; Settings, Privacy, Credits and the picture editor now open the real screens |
 | Starred / Archived / Spam / Blocked views | `ConversationList.tsx` | `ui/inbox/FolderViews.kt`, `InboxScreen` | built | Spam stays empty until Phase 5 |
-| Tablet two/three-pane | `App.tsx` | | not started | Phase 3 |
+| Tablet side-by-side | `App.tsx` | `ui/tablet/`, `AppRoot` | built (list 360/400/420/460 dp, empty pane, chat fades in); NOT rendered or tried on a tablet | the old code has NO third pane (see handoff) |
 
 ## Phase 2 (data layer: logic, no screens)
 

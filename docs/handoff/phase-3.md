@@ -98,3 +98,25 @@ Findings: the old inbox long-press sheet has NO "Add to Paddhu" row (master prom
 Stand-ins still in place (3c unless noted): profile photo editor and business picture editor (toasts), Privacy Policy and Open source & credits (toasts), Settings from the menu opens the temporary test-settings sheet, "Add to Paddhu Pusthakam" (Phase 6), Report / Not spam (Phase 5), sending and "Send now" (Phase 4).
 
 Unknown / must be checked on the phone: keyboard timing for search and New conversation; the contact picker and the permission request in "Sync Contacts"; the date and time dialogs inside the schedule sheet; sheet slide feel; menu position under the picture on a real phone; "29 Sept" vs "29 Sep" in result dates (same ICU question as Phase 2); that search covers messages of loaded years only (hint offers more).
+
+## 3c (10 Nov 2026), first part: settings, info screens, picture editor, banner, tablet layout
+
+Done (compiles for dev and prod; **246 unit tests pass on each flavor**, 0 failures):
+- `ui/settings/`: `SettingsScreen` (every section of `SettingsModal.tsx`, same order and labels), `SettingsParts` (card, section header, switch, chips, slider, avatar, link cards), `ThemePicker`, `SettingsHost` (builds the state from the stores; slide-up panel on a phone, centred dialog from 768 dp), `SettingsRules` (date range, status line, which controls show, texts; tested). The temporary test-settings sheet is gone. Renders `settings-light.png`, `settings-dark-glass.png` compared with the screenshots: layout, colours, spacing match.
+- `ui/info/`: `InfoPanel` frame, Logs, Credits, Privacy (`PolicyText` = text copied as is). `platform/AppLog` (last 600 lines, file-backed, plus the crash file), `NativeLogs` (exit reasons, logcat), `LogReport`. `PingApplication.onCreate` starts the log.
+- `ui/photo/`: `PhotoCropMath` (geometry of `PhotoCropper`), `PhotoCodec` (source 1024 px, 256 px saved JPEG, white background), `PhotoEditorHost` (photo picker, crop dialog, saves PROFILE / PROFILE_SOURCE / BUSINESS). Wired to Settings, the profile menu, the chat overflow menu and the inbox long-press sheet.
+- `ui/banner/`: `BannerState` (in `AppGraph.banner`) + `NotificationBannerHost` (8 s auto-dismiss, drag up to dismiss, Copy OTP, Mark as read). Nothing shows it yet: Phase 4's receive path must call `graph.banner.show(BannerItem(...))` when `headsUpBannerEnabled` and the app is open.
+- `ui/tablet/`: side by side from 768 dp, list 360 / 400 / 420 / 460 dp from 768 / 1024 / 1280 / 1536 dp, empty pane, chat fades in. Tested: breakpoints.
+- DAO `paddhuCandidates` + `SettingsRules.exportCount` give the "N transaction messages in this range" count (business senders, not phone numbers, `isTransactionSms`, loaded messages only, like before).
+
+Findings:
+1. **Possible bug from 3a/3b, fixed now:** in `AppRoot` the `BackLayer(...)` calls were placed ABOVE `CompositionLocalProvider(LocalBackLayers ...)`, so they would register on a different instance than the one `BackHandler` reads. They now sit inside the provider. Not verified on a phone: please test the system back gesture from the chat, search, a tab, Settings.
+2. **Master prompt A4/Appendix D says "three-pane from 1280 dp". The old code has no third pane** (`useIsWide` exists in `motion.ts` but nothing uses it). Not built. Tell me if you want a sidebar as a NEW feature.
+3. The privacy text says "Ping does not connect to the internet itself". Master prompt A6/A7 needs it changed once logos and model updates use the network (Phase 6/7); the wording depends on decisions not made yet, so it is unchanged.
+4. In `dev`, "Read & Send SMS" in Settings only checks read access (dev has no send permission).
+5. "Sync Device SMS & Contacts" shows no counts in its message (the new sync does not report them).
+6. Date fields use a pill with a chevron at 16 sp, taken from the screenshots (the old code was a plain `<input type="date">`).
+
+Not done in 3c: **OnboardingFlow** (765 lines, steps welcome / privacy / theme / restricted settings / SMS / notifications / contacts / summary; needs the Phase 4 default-role and permission flows), removal of the throw-away `ui/phase1/` screens (best done together with onboarding), a render of the picture dialog and the banner, `docs` for the tablet empty pane render.
+
+Unknown / must be checked on the phone: Settings glass / blur / slider feel, date picker dialog, permission request flow, picture picker + crop gestures (one finger moves, two zoom), banner drag, tablet layout, system back (finding 1), the log screens' real crash / exit / logcat output, last-sent time format in other locales.
