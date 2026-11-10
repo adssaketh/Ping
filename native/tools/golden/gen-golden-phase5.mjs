@@ -48,7 +48,20 @@ const extra = [
   '123 456 789', '1234567890', '98765 43210', 'x'.repeat(500), 'click here '.repeat(30),
   ...bodies,
 ];
-const texts = Array.from(new Set(extra));
+// the invented hard sets (Hindi, Telugu, Hinglish, disguised words, lookalikes): the Hindi / Telugu rules must match the same way in Kotlin
+const hardTexts = [];
+for (const file of ['scripts/spam-hard.csv', 'scripts/spam-hard-2.csv']) {
+  const csv = readFileSync(file, 'utf8');
+  let r = [], f = '', q = false, first = true;
+  const flush = () => { if (r.length) { if (!first && r[3]) hardTexts.push(r[3]); first = false; } r = []; };
+  for (let i = 0; i < csv.length; i++) { const c = csv[i];
+    if (q) { if (c === '"') { if (csv[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true; else if (c === ',') { r.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && csv[i + 1] === '\n') i++; r.push(f); f = ''; flush(); }
+    else f += c; }
+  if (f) r.push(f); flush();
+}
+const texts = Array.from(new Set([...extra, ...hardTexts]));
 
 // ---------- tokenize ----------
 write('spam-tokenize.json', texts.map((t) => ({ t, tokens: tokenize(t) })));

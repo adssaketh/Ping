@@ -129,7 +129,7 @@ async function main() {
     }
   }
   const ALPHA = 1;
-  const SHRINK = 0.6; // naive Bayes is over-confident; shrink so long messages do not saturate
+  const SHRINK = Number(args.shrink) || 0.6; // naive Bayes is over-confident; shrink so long messages do not saturate (--shrink= to experiment)
   const entries = [];
   for (const [tok, [s, h]] of df) {
     if (s + h < 3) continue;

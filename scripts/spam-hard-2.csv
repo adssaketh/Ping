@@ -1,0 +1,54 @@
+label,kind,sender,text
+spam,hindi,+919000000003,"आपका पैन कार्ड आज बंद हो जाएगा, केवाईसी तुरंत पूरा करें http://pan-kyc.top/h"
+spam,hindi,+919000000004,"प्रिय उपभोक्ता आपका सिम 24 घंटे में बंद हो जाएगा, वेरिफिकेशन के लिए कॉल करें 9000000040"
+spam,hindi,+919000000003,"आपने जियो लकी ड्रा जीता है, 50,000 रुपये का इनाम क्लेम करें http://jio-draw.xyz/c"
+spam,hindi,+919000000004,"आपका पार्सल कस्टम में रुका है, 150 रुपये शुल्क भरें http://parcel-fee.top/p"
+spam,hindi,+919000000003,"लोन तुरंत पास, बिना दस्तावेज़ के, अभी क्लिक करें http://easy-loan.top/l"
+spam,telugu,+919000000004,మీ సిమ్ 24 గంటల్లో నిలిపివేయబడుతుంది. వెరిఫికేషన్ కోసం కాల్ చేయండి 9000000041
+spam,telugu,+919000000003,"మీ పాన్ కార్డ్ బ్లాక్ అవుతుంది, కేవైసీ పూర్తి చేయండి http://pan-kyc.xyz/t"
+spam,telugu,+919000000004,"మీ పార్సిల్ ఆగిపోయింది, 150 రూపాయలు చెల్లించండి http://parcel-pay.top/t"
+spam,telugu,+919000000003,"ఉచిత బహుమతి గెలుచుకోండి, ఇప్పుడే క్లిక్ చేయండి http://free-gift.xyz/t"
+spam,hinglish,+919000000004,"Aapka PAN card block hone wala hai, abhi verify karein http://pan-verify.xyz/h"
+spam,hinglish,+919000000003,"Aapka SIM 24 ghante mein band ho jayega, verification ke liye call karein 9000000042"
+spam,hinglish,+919000000004,"Aapke parcel par customs charge baaki hai, Rs 150 pay karein http://cust-pay.top/h"
+spam,hinglish,+919000000003,Free gift jeetne ke liye abhi click karein http://free-gift2.top/h
+spam,english,+919000000004,"Dear customer, your PAN will be deactivated. Update immediately: http://pan-update.top/z"
+spam,english,+919000000003,Your UPI id is blocked due to suspicious activity. Call 9000000043 to unblock it
+spam,english,+919000000004,"Congrats! Rs 50,000 shopping reward credited. Redeem http://reward-shop.xyz/r"
+spam,english,+919000000003,"We found an unclaimed refund of Rs 8,450 in your name. Share your card number and OTP on 9000000044 to receive it"
+spam,english,VM-YONOSB-S,"Dear user, your YONO account is suspended. Re-activate at http://yono-reactivate.cc/a"
+spam,english,+919000000004,"Hi dear, I am Priya and live nearby. Message me on WhatsApp 9000000045 for a friendly chat"
+spam,english,+919000000003,Your streaming payment failed. Update your billing details at http://stream-bill.top/r
+spam,english,+919000000004,"Income tax refund of Rs 24,560 is approved. Submit bank details at http://it-refund.xyz/s"
+spam,bank-copy,+919000000003,"Rs 2,50,000 debited from A/c XX7788. To dispute, call our fraud desk on 9000000046 immediately"
+spam,otp-copy,+919000000004,"Your OTP is 332211. Do not share. For your Rs 5,000 refund, confirm by replying with this OTP and your card number"
+spam,delivery-copy,+919000000003,"Your order was delivered. A handling fee of Rs 60 is due, pay at http://delivery-due.xyz/d to complete delivery"
+spam,bank-copy,VM-SBIBNK-S,"Your account is credited with Rs 75,000 as a bonus. Confirm net-banking password at http://bonus-credit.top/c to receive it"
+spam,english,+919000000004,Final notice: your electricity meter will be removed today. Pay Rs 1 to verify at http://meter-verify.top/e
+spam,english,+919000000003,"Dear Sir, I am a lawyer. Your relative left you funds. Reply with your bank details to claim 4 crore"
+ham,bank,VM-SBIBNK-S,"Dear customer, your SBI debit card ending 4455 has been blocked as per your request. Call 18001234 to reissue."
+ham,bank,VM-AXISBK-S,Your Axis Bank KYC is complete. No action is needed. Thank you.
+ham,bank,VM-HDFCLF-S,Reminder: update your nominee details at https://www.hdfclife.com before 31 Dec. Ignore if done.
+ham,bank,VM-HDFCBK-S,"EMI of Rs 4,500 debited from A/c XX2211 for loan 99887. Next due 10-Dec. Avl Bal Rs 12,300."
+ham,bank,VM-ICICIB-S,"Rs 3,200.00 debited from A/c XX9988 on 10-11-26 Info UPI/TEST SHOP. Not you? Visit https://www.icicibank.com/block or call 18002662"
+ham,otp,VM-AMAZON-S,"332211 is your Amazon OTP. Do not share it with anyone, including Amazon employees."
+ham,otp,VM-PAYTMB-S,Your Paytm OTP is 554433. Never share this code with anyone. Team Paytm will never ask for it.
+ham,hindi,VM-TSSPDL-S,"आपका बिजली बिल 1,200 रुपये जमा हो गया है। धन्यवाद।"
+ham,telugu,VM-TSSPDL-S,"మీ విద్యుత్ బిల్లు 1,200 రూపాయలు చెల్లించబడింది. ధన్యవాదాలు."
+ham,telugu,VM-ECOMEX-S,మీ ఆర్డర్ ఈ రోజు డెలివరీ అవుతుంది. ట్రాక్ చేయండి https://trk.example.in/abc
+ham,hinglish,VM-ECOMEX-S,"Aapka order aaj deliver ho jayega, tracking: https://trk.example.in/xyz"
+ham,delivery,VM-ECOMEX-S,Your order 55667 was delivered today at 3 pm. Rate your experience in the app.
+ham,telecom,VM-AIRTEL-S,Your Airtel prepaid pack of Rs 299 is active till 20-Nov. Dial *121# to check balance.
+ham,travel,VM-IRCTCI-S,Your ticket PNR 7788990011 is confirmed. Chart prepared. Please carry a valid ID proof.
+ham,promo,VM-MYNTRA-S,End of season sale is live! Flat 50% off on top brands. Shop now: https://myntra.example.in/sale T&C apply
+ham,personal,+919000000003,"Hi, can you share the OTP you got on your phone? I am standing at the counter"
+ham,personal,+919000000004,"Bhai kal office mein lucky draw hai, aana zaroor, kuch jeet bhi sakte ho"
+ham,personal,+919000000003,"Our shop lottery draw is on Saturday evening, tickets are at the counter for Rs 20"
+ham,personal,+919000000004,"Meeting at 4 with the police inspector about the case file, please be present"
+ham,personal,+919000000003,"Mom is asking if the bank kyc form is done, please check and call her on 9000000050"
+ham,personal,+919000000004,"I am sending the parcel by courier tomorrow, the delivery fee is Rs 80, I will pay it"
+ham,personal,+919000000003,"Sunday ko lunch pe aa jao, sab log aa rahe hain. Bring the kids also"
+ham,personal,+919000000004,"ఈ రోజు సాయంత్రం మార్కెట్ కి వెళ్దాం, నువ్వు కూడా రా"
+ham,personal,+919000000003,"आज शाम को मीटिंग है, कृपया समय पर आ जाना"
+ham,personal,+919000000004,"Don't forget to update the telegram group photo before the event, thanks"
+ham,personal,+919000000003,"The power cut in our area lasted 3 hours today, the electricity board said it will be fixed tonight"
