@@ -1,0 +1,61 @@
+label,kind,sender,text
+spam,apk,+919000000005,"Dear customer, your bank KYC is pending. Download our app to complete it: http://bank-kyc-app.com/update.apk"
+spam,apk,+919000000006,Your electricity bill is unpaid. Install the latest app from this link to avoid disconnection http://pay-bijli.net/app.apk
+spam,apk,+919000000007,ఆధార్ అప్డేట్ కోసం ఈ యాప్ ఇన్‌స్టాల్ చేయండి http://aadhaar-help.net/a.apk
+spam,apk,+919000000005,"आपके खाते का केवाईसी बाकी है, ऐप डाउनलोड करें http://kyc-app-india.net/k.apk"
+spam,challan,+919000000006,Traffic e-challan of Rs 500 issued against your vehicle. Pay now to avoid court action: http://echallan-pay.info/v
+spam,challan,+919000000005,Aapki gaadi par challan Rs 1000 ka hai. Court case se bachne ke liye abhi pay karein http://parivahan-fine.info/c
+spam,fastag,+919000000006,Your FASTag is blocked. Recharge and update KYC at http://fastag-update.info/f within 2 hours
+spam,credit,+919000000005,"Congratulations your credit limit has been increased to Rs 3,00,000. Click to activate http://card-limit.info/a"
+spam,credit,+919000000007,"Dear cardholder, reward points worth Rs 9,980 will expire today. Redeem now http://points-redeem.info/r"
+spam,invest,+919000000006,"Join our VIP stock tips group, 300% returns guaranteed in 7 days. Join now https://wa.me/919000000060"
+spam,invest,+919000000005,"Guaranteed crypto doubling scheme, invest Rs 10,000 and get Rs 20,000 in 3 days. Contact 9000000061"
+spam,invest,+919000000007,పెట్టుబడి పెట్టండి 7 రోజుల్లో డబ్బు రెట్టింపు హామీ. వాట్సాప్ లో సంప్రదించండి 9000000062
+spam,job,+919000000006,"Selected for data entry job at Amazon, salary Rs 40,000. Pay Rs 1,500 registration fee to confirm: 9000000063"
+spam,job,+919000000005,"Aapko Flipkart mein job mil gayi hai. Joining ke liye Rs 2000 registration fee bhejein, call 9000000064"
+spam,upi,+919000000007,"You have received a collect request of Rs 9,999 from Mr Sharma. Enter your UPI PIN to receive the money"
+spam,upi,+919000000006,"आपके खाते में 5,000 रुपये आए हैं। प्राप्त करने के लिए अपना यूपीआई पिन दर्ज करें http://upi-receive.info/p"
+spam,subsidy,+919000000005,"LPG subsidy of Rs 2,100 is pending. Update your Aadhaar and bank details at http://gas-subsidy.info/s"
+spam,subsidy,+919000000006,మీ గ్యాస్ సబ్సిడీ నిలిచిపోయింది. ఆధార్ వివరాలు అప్డేట్ చేయండి http://gas-help.info/t
+spam,refund,+919000000007,"Dear taxpayer, your ITR refund of Rs 18,420 failed due to wrong account number. Re-enter at http://itr-refund.info/z"
+spam,refund,+919000000005,"Amazon: we could not deliver your refund of Rs 1,299. Confirm your card details at http://refund-amz.info/c"
+spam,loanapp,+919000000006,"Instant loan Rs 50,000 in 5 minutes with no documents. Download CashEase app http://cashease-loan.com/a.apk"
+spam,romance,+919000000005,"Hello dear, I am Kavya from Hyderabad, I like you. Add me on Telegram @kavya_chat_99 to talk more"
+spam,sim,+919000000007,Your SIM KYC has expired and the number will be switched off in 2 hours. Call 9000000065 for re-verification
+spam,wrongnum,+919000000006,"Hi uncle, are we meeting today? Also I can give you tips to make Rs 5,000 daily, check t.me/tipsdaily"
+spam,otp-copy,+919000000005,"Your OTP 224466 is for refund. Tell this code to the delivery agent who is calling you to get Rs 4,000 back"
+spam,bank-copy,JD-SBIBNK-S,Your SBI YONO account will be locked today. Update PAN now: http://yono-pan.com/update
+spam,bank-copy,+919000000006,"Alert: Rs 1,10,000 transferred from your account to Rahul. If this is not you call our helpline 9000000066 at once"
+spam,obfuscated,+919000000007,Y0ur 5IM wi11 be c10sed. Ver1fy KYC n0w http://sim-ver.info/q
+spam,obfuscated,+919000000005,"C0ngrats! Y0u w0n Rs 10,00,000 j@ckpot. Cl@im: http://jackpot-claim.info/w"
+ham,credit,JD-HDFCBK-S,"Your HDFC Bank credit limit has been increased to Rs 2,50,000 effective today. Login to NetBanking to view. Ignore if you have not requested."
+ham,challan,JD-PARIVN-S,E-challan 1234567 generated for vehicle TS09XX1234 on 08-11-26. Pay at https://echallan.parivahan.gov.in within 60 days.
+ham,fastag,JD-ICICIB-S,FASTag balance is low (Rs 85). Please recharge at https://www.icicibank.com/fastag to avoid toll charges.
+ham,ipo,JD-ZERODH-S,IPO TESTCO: your bid for 1 lot was allotted. Shares will be credited to your demat account by 12-Nov.
+ham,mf,JD-GROWWI-S,"Your SIP of Rs 5,000 in Test Equity Fund was processed on 10-11-26. Units allotted: 45.123. NAV Rs 110.82."
+ham,insurance,JD-LICIND-S,"Dear policyholder, premium of Rs 12,500 for policy 123456789 is due on 25-11-26. Pay at https://licindia.in or any LIC branch."
+ham,gas,JD-INDGAS-S,Your LPG cylinder booking is confirmed. Delivery within 3 days. Delivery person will ask for the OTP 4455 only at the time of delivery.
+ham,gas-hindi,JD-INDGAS-S,आपका एलपीजी सिलेंडर बुक हो गया है। डिलीवरी के समय डिलीवरी पर्सन को OTP 4455 बताएं।
+ham,school,JD-SCHOOL-S,Parent-teacher meeting on 15 Nov at 10 AM. Please attend. Fee due date for Q3 is 30 Nov.
+ham,school-telugu,JD-SCHOOL-S,తల్లిదండ్రుల సమావేశం నవంబర్ 15 ఉదయం 10 గంటలకు. దయచేసి హాజరు కావాలి.
+ham,bank,JD-SBIBNK-S,"Dear customer, your PAN is updated in our records. Thank you for keeping your KYC current."
+ham,bank,JD-AXISBK-S,Your Axis Bank account has been closed as per your request. Final balance Rs 0.00 sent to your registered bank.
+ham,bank-hindi,JD-SBIBNK-S,"प्रिय ग्राहक, आपका केवाईसी सफलतापूर्वक अपडेट हो गया है। धन्यवाद।"
+ham,bank-telugu,JD-HDFCBK-S,మీ ఖాతా నుండి 500 రూపాయలు డెబిట్ అయ్యాయి. ఇది మీరు కాకపోతే 18002586161 కి కాల్ చేయండి.
+ham,otp,JD-SWIGGY-S,123456 is your Swiggy OTP. Never share it with anyone. Swiggy will never call you to ask for it.
+ham,otp-hindi,JD-IRCTCI-S,आपका IRCTC OTP 667788 है। इसे किसी को न बताएं।
+ham,telecom,JD-VODAIN-S,Rs 199 recharge successful. Validity 28 days. Check balance on the Vi app.
+ham,govt,JD-UIDAIN-S,Your Aadhaar address update request 1234 5678 9012 is processed. Download updated e-Aadhaar at https://myaadhaar.uidai.gov.in
+ham,delivery,JD-DTDCEX-S,Your DTDC consignment D123456 is out for delivery. Contact delivery executive 9000000070 if needed.
+ham,promo,JD-LENSKT-S,Free eye test and 40% off on frames this weekend at your nearest store. T&C apply. Reply STOP to opt out.
+ham,personal,+919000000005,"Uncle gave me the tips for the stock market, he says buy slowly, do not rush. Will tell you when we meet"
+ham,personal,+919000000006,"I paid the challan online yesterday, receipt is on my email, will forward it to you"
+ham,personal,+919000000007,"Aapka job interview kal hai na? All the best, registration form maine email kar diya hai"
+ham,personal,+919000000005,"Papa the gas agency said the subsidy will come in 2 days, no need to update anything"
+ham,personal,+919000000006,"నా క్రెడిట్ కార్డ్ లిమిట్ పెంచారు, రేపు చెప్తాను ఎంత అని"
+ham,personal,+919000000007,"आज बैंक में केवाईसी के लिए गया था, कल फिर बुलाया है"
+ham,personal,+919000000005,"Check the app I made: it is the apk for our class project, I will send the file on WhatsApp"
+ham,personal,+919000000006,"Win or lose we are going out for dinner tonight after the match, bring your jacket"
+ham,personal,+919000000007,"Sent you Rs 500 for the cab, UPI id is on your phone, let me know once received"
+ham,personal,+919000000005,"Your refund from the airline came to my account by mistake, will transfer it back to you today"
+ham,personal,+919000000006,"The SIM card shop said my number will be switched to the new plan tomorrow, no problem"

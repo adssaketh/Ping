@@ -65,3 +65,15 @@ Result: no cleared dataset improves the model on Indian messages. The most usefu
 - `public/spam-model.json` is now the FULL model (junioralive + seed: 1539 words, MIT data), copied to `native/app/src/main/assets/`. Golden vectors regenerated with 362 texts incl. both hard sets: SpamGoldenTest (8) and SpamEngineTest (10) pass.
 - Uploaded `combined_dataset.csv` (10,961 rows, no source or licence; UK SMS spam, Enron emails, pharmacy spam emails, invented lines; 34 rows Indian-style): added to training it raised false positives 16 -> 255 (precision 0.979 -> 0.742). **Not used.**
 - Old app: `src/spam/*` is untouched; the old app (main branch) keeps the OLD rules until it is rebuilt. Only the native app uses the new ones.
+
+## Addendum 4: third test set, scored ONCE, no tuning afterwards (10 Nov 2026)
+`scripts/spam-hard-3.csv`: 60 invented messages (29 scam, 31 legitimate), new scam types the rules had never seen (APK-install, UPI-PIN / collect request, fake e-challan, FASTag, credit-limit, stock-tip group, registration-fee jobs, gas subsidy, ITR refund, wrong-number tipster) plus lookalike legitimate texts (bank, IPO, SIP, insurance, school, personal). Same full model, only the rules differ. Balanced:
+
+| Rules | Scams caught | False alarms |
+|---|---|---|
+| old | 20/29 | 1/31 |
+| new | 20/29 | 0/31 |
+
+So on a set neither written for nor tuned against, **the new rules catch the same number of scams as the old ones** (one fewer false alarm: not meaningful). The earlier gains (23 -> 39 on set 1, 18 -> 27 on set 2) were largely fitting to those sets. Strict: 26/29 with 4/31 false alarms for both.
+Missed at Balanced (9): APK-install links in Hindi and Telugu, "enter your UPI PIN to receive money" (English and Hindi), a Telugu investment scam, a Telugu gas-subsidy scam, a wrong-number tipster ("tips to make Rs 5,000 daily"), an OTP "tell this code to the delivery agent", a registered-sender YONO "update PAN" link.
+Rule ideas that follow from the misses (NOT applied, applying them makes set 3 a tuned set; a set 4 would be needed): a link ending in `.apk` is a scam hook; "enter your UPI PIN to receive" is a scam hook (no one needs a PIN to receive money); Telugu investment and subsidy wording.
