@@ -36,3 +36,29 @@ All three paths; duplicates (same SMS by notification button then automatic send
 
 ## Follow-ups queued
 - **Bottom bar redesign** approved by the user (10 Nov): floating glass bar, liquid pill that stretches between tabs and settles with a bounce, bar shrinks to icons while the list scrolls and grows back (mockup shown in chat; Ping's own colours). Acceptance: super smooth (no recomposition per frame, `graphicsLayer`, measured on the phone like the Phase 1 glass test). Build after Phase 6, as its own step, with renders first.
+
+---
+
+# 6b: Paddhu side (branch `ping-native-integration` in Paddhu-Pusthakam)
+
+## Built
+- **Contract folder** `contract/ping-paddhu/` copied unchanged from Ping (SPEC.md updated identically in both repos; folders are byte-identical). Paddhu test `budget/test/ping_contract_test.dart` (93 checks, run `TZ=Asia/Kolkata dart run test/ping_contract_test.dart`): content keys equal the golden vectors (incl. emoji, empty body, whitespace, day boundary), every sample parses, the optional fields change nothing, a wrong `type` is refused. **This settles the 6a unknown: Dart's `\s` / `codeUnits` give the same keys as the JS port.**
+- **Fixed deposits in the date-range import (A5.2 item 4):** `fixedDepositOfPingItem` / `parsePingFixedDeposits` in `pingImport.dart`: `kind: fixed_deposit` -> deposit reader; `kind: transaction` -> not tried; missing or unknown `kind` -> Paddhu's own detection. `importFromPingPage.dart` adds them (never twice, snackbar "Added N fixed deposits from Ping"); `pingInbox.dart` uses the same function. A debit part of the same message stays a transaction row as before.
+- **"View SMS in Ping" (item 6):** note of new Ping transactions also gets `Ping SMS from <sender>` (business headers only). `pingSmsRefOfNote` decides the extras (system `_id` or `ping-<id>` -> `smsId`; `n<timestamp>-<hash>` -> `date` + stored `address`). Button (SMS icon, tooltip "View SMS in Ping") in the edit-transaction app bar, only when the note is enough. Android side: `MainActivity.kt` channel `com.mansaketh.paddhupusthakam/ping` -> explicit intent to `com.ping.sms`; results ok / notInstalled / needsNewerPing / error, shown as a snackbar. Manifest `<queries><package com.ping.sms>`.
+- **Certificate pinning (item 7):** `PingInboxProvider` still checks the package, and now every signer's SHA-256 must be in `PINNED_CERT_SHA256` (`12cb1f4f...a502`); cannot check = refused ("caller not allowed"). Pure helper `PingCertCheck.java` + plain-Java test `tool/PingCertCheckTest.java`.
+- **CI:** Paddhu `.github/workflows/ping-contract.yml` (Dart contract + existing import tests + Java pinning check + "pinned digest in the provider = digest in the contract"). Ping `native-build.yml`: the release APK check now also fails when the prod APK's digest differs from the pinned one.
+
+## Verified here
+`dart run` of the contract test (93), `check_ping_import` (8 rows), `auto_sms_policy_test`, `fixed_deposit_test`, the Java pinning test (11), `flutter analyze` of the 5 changed Dart files (no errors; only warnings that were already there), `javac` of the provider against android-34. Both repos' contract folders identical.
+
+## Not verified (needs CI build or the phone)
+- **Kotlin `MainActivity.kt` and the Android build of Paddhu were not compiled here** (no Android Kotlin/Gradle toolchain for Paddhu in this sandbox). The Paddhu CI "Build Android APK" is the first compile. Same for the Flutter UI (button, snackbar) on a device.
+- The pinned digest was read from the **dev** APK. If the APK of your CURRENT installed Ping (signed by CI earlier) has another digest, auto-send would be refused after the Paddhu update. This is checked in Phase 7 step (c) (update Paddhu, test with current Ping). Fix would be adding the second digest to `PINNED_CERT_SHA256`.
+- Real `ContentResolver.call` with the pinned check, the OPEN_SMS intent into Ping, FD import from a real file: Phase 7 on the phone.
+
+## Decisions / for you
+- `PaddhuRange.INCLUDE_FIXED_DEPOSITS` stays **false** in Ping until Phase 7 (flip after the updated Paddhu is installed). An old Paddhu just skips an FD message in the file.
+- Old transactions (saved before this update) with an `n...` id have no stored sender, so they get no "View SMS in Ping" button. Transactions from the date-range import and long-press (system id) do.
+- Paddhu's `build-apk.yml` only runs on pushes to `main`; the new contract workflow also runs on `ping-native-integration`.
+
+## Next (6c): logos (research first, wait for approval), then Phase 7.
