@@ -17,6 +17,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:name=".PingApplication"
@@ -41,6 +42,8 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Phase 4c: long-press the icon (New SMS, Search, Personal, Transactions). The list is in res/xml of each flavor. -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
 
         <!-- Phase 4b: delivery of the sent / delivered reports (internal) and "respond via message" (needs the system's permission). -->
@@ -78,5 +81,12 @@
             </intent-filter>
         </receiver>
         <receiver android:name=".platform.CopyOtpReceiver" android:exported="false" />
+        <!-- Phase 4c: the notification button "Add to Paddhu" in `dev` only logs the message (nothing is sent to Paddhu). -->
+        <receiver android:name=".platform.PaddhuDryRunReceiver" android:exported="false" />
+        <!-- Phase 4c: scheduled texts go out while Ping is closed (an inexact alarm; see ScheduleAlarm). -->
+        <receiver android:name=".platform.ScheduledSendReceiver" android:exported="false" />
+        <receiver android:name=".platform.BootReceiver" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
+        </receiver>
     </application>
 </manifest>

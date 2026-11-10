@@ -101,6 +101,10 @@ interface MessageDao {
     @Query("SELECT * FROM message WHERE isScheduled = 1 ORDER BY scheduledFor ASC")
     suspend fun scheduled(): List<MessageEntity>
 
+    /** The times of the waiting scheduled texts (the background alarm wakes at the earliest). */
+    @Query("SELECT scheduledFor FROM message WHERE isScheduled = 1 AND scheduledFor IS NOT NULL")
+    fun observeScheduledTimes(): Flow<List<Long>>
+
     @Query("SELECT * FROM message")
     suspend fun getAll(): List<MessageEntity>
 

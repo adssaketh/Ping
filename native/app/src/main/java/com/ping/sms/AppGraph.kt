@@ -55,7 +55,7 @@ class AppGraph(private val app: Context) {
     /** The in-app heads-up banner: Phase 4's receive path calls `banner.show(...)` while the app is open. */
     val banner = com.ping.sms.ui.banner.BannerState()
     val otpCleaner by lazy { com.ping.sms.platform.OtpCleaner(this) }
-    val sender: MessageSender by lazy { if (BuildConfig.READ_ONLY) ReadOnlySender() else com.ping.sms.platform.PlatformMessageSender(app, db, { if (settings.current().soundEnabled) com.ping.sms.platform.Chime().playSent() }) }
+    val sender: MessageSender by lazy { if (BuildConfig.READ_ONLY) ReadOnlySender() else com.ping.sms.platform.PlatformMessageSender(app, db, { if (settings.current().soundEnabled) com.ping.sms.platform.Chime().playSent() }, deliveryReports = { settings.current().smsDeliveryReports }) }
 
     /** The old app's data lives under package com.ping.sms only: the `dev` build (other package) has nothing to import. */
     val oldAppPackage = "com.ping.sms"
@@ -71,6 +71,8 @@ class PingApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         com.ping.sms.platform.AppLog.start(this)
+        // Phase 4c: keeps the background alarm for scheduled texts in step with the database (prod only)
+        com.ping.sms.platform.ScheduleAlarm.start(this, graph, graph.scope)
     }
 
     val graph: AppGraph by lazy { AppGraph(this) }

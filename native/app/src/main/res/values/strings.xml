@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App-icon shortcuts (long-press the icon), same words as the old app -->
+    <string name="shortcut_new_message_short">New SMS</string>
+    <string name="shortcut_new_message_long">New message</string>
+    <string name="shortcut_search_short">Search</string>
+    <string name="shortcut_search_long">Search messages</string>
+    <string name="shortcut_personal_short">Personal</string>
+    <string name="shortcut_personal_long">Personal messages</string>
+    <string name="shortcut_transactions_short">Transactions</string>
+    <string name="shortcut_transactions_long">Bank and transaction alerts</string>
+</resources>

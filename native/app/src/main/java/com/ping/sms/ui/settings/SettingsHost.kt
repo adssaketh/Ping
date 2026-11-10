@@ -63,13 +63,13 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /** The package of the user's Paddhu Pusthakam. One constant on purpose (master prompt A1b). */
-internal const val PADDHU_PACKAGE = "com.mansaketh.paddhupusthakam"
+internal const val PADDHU_PACKAGE = com.ping.sms.platform.PaddhuShare.PACKAGE
 
 /**
  * Settings as a panel: from the bottom on a phone (standard spring), a centred dialog from 768 dp (`SettingsModal.tsx` line 215-226:
  * `max-w-2xl`, `h-[90vh]`, `rounded-3xl`). Builds [SettingsUiState] from the stores; the screen itself is stateless.
- * Wired now: every preference, theme, spam reset, unblock, permissions, sync, date-range count. Waiting for later phases (each says so in its toast):
- * backup / restore (4), clean OTPs and set-as-default (4), sending to Paddhu (6), the photo editor (this phase, next step).
+ * Wired now: every preference, theme, spam reset, unblock, permissions, sync, date-range count, backup and restore (Phase 4c), clean OTPs and
+ * set-as-default (4). Waiting for a later phase (its toast says so): sending the date range to Paddhu (6).
  */
 @Composable
 fun SettingsHost(
@@ -125,6 +125,43 @@ fun SettingsHost(
     val askDefault = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         permTick++; if (graph.isDefaultSmsApp()) toast = "Ping is now your default SMS app!"
     }
+    // Backup & restore (a file the user chooses): the phone's messages are streamed, never held in memory
+    var backupBusy by remember { mutableStateOf(false) }
+    var pendingSection by remember { mutableStateOf<String?>(null) }
+    val saveBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val section = pendingSection
+        if (uri == null) { backupBusy = false; toast = com.ping.sms.data.backup.BackupFormat.CANCELLED; return@rememberLauncherForActivityResult }
+        scope.launch {
+            toast = try {
+                val includeSms = ContextCompat.checkSelfPermission(ctx, Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED
+                val r = withContext(Dispatchers.IO) {
+                    ctx.contentResolver.openOutputStream(uri, "wt")!!.use { out -> com.ping.sms.data.backup.BackupWriter(graph.db, ctx.contentResolver).write(out, section, includeSms) }
+                }
+                com.ping.sms.data.backup.BackupFormat.savedMessage(r.shown, section)
+            } catch (e: Throwable) { com.ping.sms.platform.AppLog.log("backup: FAILED ${e.message}", "ERROR"); "Backup failed: ${e.message ?: "unknown error"}" }
+            backupBusy = false
+        }
+    }
+    val pickBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) { backupBusy = false; toast = com.ping.sms.data.backup.BackupFormat.NO_FILE; return@rememberLauncherForActivityResult }
+        scope.launch {
+            toast = try {
+                val size = ctx.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else -1L } ?: -1L
+                if (size > com.ping.sms.data.backup.BackupFormat.MAX_BYTES) "Restore failed: ${com.ping.sms.data.backup.BackupFormat.TOO_LARGE}"
+                else withContext(Dispatchers.IO) {
+                    ctx.contentResolver.openInputStream(uri)!!.use { input ->
+                        com.ping.sms.data.backup.BackupRestorer(graph.db, graph.writer, graph::isDefaultSmsApp).restore(input) { graph.sync.syncNow() }.message
+                    }
+                }
+            } catch (e: Throwable) { com.ping.sms.platform.AppLog.log("restore: FAILED ${e.message}", "ERROR"); "Restore failed: ${e.message ?: "unknown error"}" }
+            backupBusy = false
+        }
+    }
+    fun startBackup(section: String?) {
+        backupBusy = true; pendingSection = section
+        toast = com.ping.sms.data.backup.BackupFormat.PREPARING
+        saveBackup.launch(com.ping.sms.data.backup.BackupFormat.fileName(section, LocalDate.now().toString()))
+    }
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         permTick++; toast = if (granted) "System notification permission granted!" else "Permission dismissed."
     }
@@ -149,7 +186,7 @@ fun SettingsHost(
         permSms = permSms, permContacts = permContacts, permNotifications = permNotifications,
         syncing = syncing || syncingContacts, profilePhoto = profilePhoto, learnedCount = learned, blocked = blocked, backupCounts = counts,
         paddhu = SettingsRules.PaddhuStatus(paddhuInstalled, flags.paddhuLastSentAt, pending, flags.paddhuLastError),
-        paddhuFrom = from, paddhuTo = to, paddhuCount = paddhuCount, busy = false,
+        paddhuFrom = from, paddhuTo = to, paddhuCount = paddhuCount, busy = backupBusy,
         versionName = BuildConfig.VERSION_NAME, versionCode = BuildConfig.VERSION_CODE, toast = toast,
     )
     val later = { phase: String -> toast = if (BuildConfig.READ_ONLY) NOT_AVAILABLE_IN_TEST_BUILD_MESSAGE else "This arrives in $phase" }
@@ -188,7 +225,12 @@ fun SettingsHost(
             },
             onResetLearned = { scope.launch { graph.db.spam().resetLearned(); toast = "Learned spam rules reset" } },
             onUnblock = { id -> scope.launch { graph.actions.toggleBlock(id) } },
-            onBackup = { later("Phase 4") }, onRestore = { later("Phase 4") }, onBackupSection = { later("Phase 4") },
+            onBackup = { startBackup(null) },
+            onRestore = {
+                if (BuildConfig.READ_ONLY) toast = NOT_AVAILABLE_IN_TEST_BUILD_MESSAGE // restoring writes to the phone's messages (A1b)
+                else { backupBusy = true; pickBackup.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
+            },
+            onBackupSection = { id -> startBackup(id) },
             onPaddhuFrom = { from = it }, onPaddhuTo = { to = it },
             onPaddhuQuick = { k -> SettingsRules.quickRange(k, LocalDate.now()).let { (f, t) -> from = f; to = t } },
             onSendToPaddhu = { later("Phase 6") },

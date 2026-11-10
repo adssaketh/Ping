@@ -19,8 +19,10 @@ class PlatformMessageSender(
     private val db: PingDatabase,
     /** plays the "sent" chime when the setting allows (the old `soundFx.playSent()`) */
     private val onSent: suspend () -> Unit,
-    private val radio: (to: String, text: String, messageId: String, subscriptionId: Int?) -> Unit =
-        { to, text, id, sub -> SmsSending.send(app, to, text, id, sub) },
+    private val radio: (to: String, text: String, messageId: String, subscriptionId: Int?, deliveryReports: Boolean) -> Unit =
+        { to, text, id, sub, reports -> SmsSending.send(app, to, text, id, sub, reports) },
+    /** the "SMS Delivery Reports" switch, read at the moment of sending */
+    private val deliveryReports: suspend () -> Boolean = { true },
     private val canSend: () -> Boolean = { ContextCompat.checkSelfPermission(app, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED },
 ) : MessageSender {
     private val dispatched = HashSet<String>()
@@ -66,7 +68,7 @@ class PlatformMessageSender(
     private suspend fun deliver(messageId: String, to: String, subscriptionId: Int?, text: String) {
         try {
             if (!canSend()) throw SecurityException("SEND_SMS permission is required")
-            radio(to, text, messageId, subscriptionId)
+            radio(to, text, messageId, subscriptionId, deliveryReports())
             // handed to the radio; the carrier's result arrives later as a report
             db.messages().advanceStatus(messageId, "sent")
         } catch (e: Exception) {

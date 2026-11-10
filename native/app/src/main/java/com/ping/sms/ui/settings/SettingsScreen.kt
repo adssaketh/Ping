@@ -281,7 +281,8 @@ private fun DefaultSmsCard(state: SettingsUiState, cb: SettingsCallbacks) {
                 PingText("Device Permissions", 12f, c.outline, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (state.showSetupGuide) LinkText("Setup guide", cb.onSetupGuide)
-                    LinkText("Request Permissions", cb.onRequestPermissions)
+                    // nothing to request when all three are granted (cleanup, 10 Nov 2026)
+                    if (!(state.permSms && state.permContacts && state.permNotifications)) LinkText("Request Permissions", cb.onRequestPermissions)
                 }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = 2) {
@@ -296,10 +297,6 @@ private fun DefaultSmsCard(state: SettingsUiState, cb: SettingsCallbacks) {
             PillButton(
                 if (state.syncing) "Syncing Device..." else "Sync Device SMS & Contacts", cb.onSyncAll, SettingsColors.chip, c.accent,
                 icon = Lucide.RefreshCw, enabled = !state.syncing,
-            )
-            PillButton(
-                "Sync Contacts", cb.onSyncContacts, SettingsColors.card, c.variant, icon = Lucide.Phone, enabled = !state.syncing,
-                border = c.cardLine, weight = FontWeight.Medium, hPad = 14.dp,
             )
         }
     }
@@ -353,31 +350,11 @@ private fun OrganizationCard(s: PingSettings, cb: SettingsCallbacks) {
             "Message Category Tabs", "Organize standard SMS into All, Personal, Transactions, and Promotions tabs",
             s.showCategoriesTabs, { v -> cb.onUpdate { it.copy(showCategoriesTabs = v) } },
         )
+        var advanced by remember { mutableStateOf(false) }
         Column(
             Modifier.fillMaxWidth().drawBehind { drawRect(c.cardLine, Offset.Zero, Size(size.width, 1.dp.toPx())) }.padding(top = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Column {
-                PingText("Scroll edge effect", 14f, c.strong, weight = FontWeight.Medium)
-                PingText(
-                    "What happens to messages as they slide under the search bar and bottom bar. Fade is clean and light on the phone; Blur adds a soft blur while they fade.",
-                    12f, c.outline, modifier = Modifier.padding(bottom = 10.dp),
-                )
-                ChoiceChips(s.edgeEffect, listOf(EdgeEffect.OFF to "Off", EdgeEffect.FADE to "Fade", EdgeEffect.BLUR to "Fade + blur"), { v -> cb.onUpdate { it.copy(edgeEffect = v) } })
-            }
-            if (SettingsRules.showBlurStrength(s.edgeEffect)) Column {
-                PingText("Blur strength", 14f, c.strong, weight = FontWeight.Medium, modifier = Modifier.padding(bottom = 10.dp))
-                ChoiceChips(
-                    SettingsRules.blurChipValue(s.edgeBlurLevel),
-                    listOf(EdgeBlurLevel.LIGHT to "Light", EdgeBlurLevel.MEDIUM to "Medium", EdgeBlurLevel.STRONG to "Strong"),
-                    { v -> cb.onUpdate { it.copy(edgeBlurLevel = v) } },
-                )
-            }
-            if (SettingsRules.showFadeHeight(s.edgeEffect)) Column {
-                PingText("Fade height", 14f, c.strong, weight = FontWeight.Medium)
-                PingText("How far from the bars messages start to fade away.", 12f, c.outline, modifier = Modifier.padding(bottom = 10.dp))
-                ChoiceChips(s.edgeFade, listOf(EdgeFade.SHORT to "Short", EdgeFade.MEDIUM to "Medium", EdgeFade.TALL to "Tall"), { v -> cb.onUpdate { it.copy(edgeFade = v) } })
-            }
             Column {
                 PingText("Bar style", 14f, c.strong, weight = FontWeight.Medium)
                 PingText("Solid colour, or frosted glass that lets messages show through (uses a little more battery).", 12f, c.outline, modifier = Modifier.padding(bottom = 10.dp))
@@ -385,32 +362,65 @@ private fun OrganizationCard(s: PingSettings, cb: SettingsCallbacks) {
             }
             if (s.barStyle == BarStyle.GLASS) Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(SettingsColors.chip).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    PingText("Glass transparency", 14f, c.strong, weight = FontWeight.Medium)
+                    PingText("${SettingsRules.transparencyOf(s.glassOpacity)}%", 12f, c.accent, weight = FontWeight.SemiBold)
+                }
+                PingSlider(
+                    SettingsRules.transparencyOf(s.glassOpacity), SettingsRules.TransparencyMin, SettingsRules.TransparencyMax,
+                    { v -> cb.onUpdate { it.copy(glassOpacity = SettingsRules.opacityOf(v)) } }, Modifier.padding(top = 8.dp),
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    PingText("Frosted", 10f, c.outline)
+                    PingText("Clear", 10f, c.outline)
+                }
+            }
+            // the rarely changed look options live behind one row (cleanup, 10 Nov 2026); nothing about them changed
+            Row(
+                Modifier.fillMaxWidth().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { advanced = !advanced },
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    PingText("Advanced look", 14f, c.strong, weight = FontWeight.Medium)
+                    PingText("Scroll edge effect, blur and fade${if (s.barStyle == BarStyle.GLASS) ", glass blur and edge" else ""}", 12f, c.outline)
+                }
+                PingIcon(if (advanced) Lucide.ChevronDown else Lucide.ChevronRight, c.variant, 20.dp)
+            }
+            if (advanced) Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        PingText("Glass transparency", 14f, c.strong, weight = FontWeight.Medium)
-                        PingText("${SettingsRules.transparencyOf(s.glassOpacity)}%", 12f, c.accent, weight = FontWeight.SemiBold)
-                    }
-                    PingSlider(
-                        SettingsRules.transparencyOf(s.glassOpacity), SettingsRules.TransparencyMin, SettingsRules.TransparencyMax,
-                        { v -> cb.onUpdate { it.copy(glassOpacity = SettingsRules.opacityOf(v)) } }, Modifier.padding(top = 8.dp),
+                    PingText("Scroll edge effect", 14f, c.strong, weight = FontWeight.Medium)
+                    PingText(
+                        "What happens to messages as they slide under the search bar and bottom bar. Fade is clean and light on the phone; Blur adds a soft blur while they fade.",
+                        12f, c.outline, modifier = Modifier.padding(bottom = 10.dp),
                     )
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        PingText("Frosted", 10f, c.outline)
-                        PingText("Clear", 10f, c.outline)
-                    }
+                    ChoiceChips(s.edgeEffect, listOf(EdgeEffect.OFF to "Off", EdgeEffect.FADE to "Fade", EdgeEffect.BLUR to "Fade + blur"), { v -> cb.onUpdate { it.copy(edgeEffect = v) } })
                 }
-                Column {
-                    PingText("Glass blur", 14f, c.strong, weight = FontWeight.Medium, modifier = Modifier.padding(bottom = 8.dp))
-                    ChoiceChips(s.glassBlur, listOf(GlassBlur.SOFT to "Soft", GlassBlur.MEDIUM to "Medium", GlassBlur.STRONG to "Strong"), { v -> cb.onUpdate { it.copy(glassBlur = v) } })
+                if (SettingsRules.showBlurStrength(s.edgeEffect)) Column {
+                    PingText("Blur strength", 14f, c.strong, weight = FontWeight.Medium, modifier = Modifier.padding(bottom = 10.dp))
+                    ChoiceChips(
+                        SettingsRules.blurChipValue(s.edgeBlurLevel),
+                        listOf(EdgeBlurLevel.LIGHT to "Light", EdgeBlurLevel.MEDIUM to "Medium", EdgeBlurLevel.STRONG to "Strong"),
+                        { v -> cb.onUpdate { it.copy(edgeBlurLevel = v) } },
+                    )
                 }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Column(Modifier.weight(1f)) {
-                        PingText("Glass edge", 14f, c.strong, weight = FontWeight.Medium)
-                        PingText("A thin light rim around the bars.", 12f, c.outline)
+                if (SettingsRules.showFadeHeight(s.edgeEffect)) Column {
+                    PingText("Fade height", 14f, c.strong, weight = FontWeight.Medium)
+                    PingText("How far from the bars messages start to fade away.", 12f, c.outline, modifier = Modifier.padding(bottom = 10.dp))
+                    ChoiceChips(s.edgeFade, listOf(EdgeFade.SHORT to "Short", EdgeFade.MEDIUM to "Medium", EdgeFade.TALL to "Tall"), { v -> cb.onUpdate { it.copy(edgeFade = v) } })
+                }
+                if (s.barStyle == BarStyle.GLASS) {
+                    Column {
+                        PingText("Glass blur", 14f, c.strong, weight = FontWeight.Medium, modifier = Modifier.padding(bottom = 8.dp))
+                        ChoiceChips(s.glassBlur, listOf(GlassBlur.SOFT to "Soft", GlassBlur.MEDIUM to "Medium", GlassBlur.STRONG to "Strong"), { v -> cb.onUpdate { it.copy(glassBlur = v) } })
                     }
-                    PingSwitch(s.glassBorder, { v -> cb.onUpdate { it.copy(glassBorder = v) } })
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            PingText("Glass edge", 14f, c.strong, weight = FontWeight.Medium)
+                            PingText("A thin light rim around the bars.", 12f, c.outline)
+                        }
+                        PingSwitch(s.glassBorder, { v -> cb.onUpdate { it.copy(glassBorder = v) } })
+                    }
                 }
             }
         }
@@ -431,25 +441,6 @@ private fun NotificationsCard(state: SettingsUiState, cb: SettingsCallbacks) {
         )
         DividedRow { ToggleRow("Heads-up Notification Banner", "Slide down top banner notification on incoming text messages", s.headsUpBannerEnabled, { v -> cb.onUpdate { it.copy(headsUpBannerEnabled = v) } }) }
         DividedRow { ToggleRow("SMS Audio Chime", "Play sound when sending and receiving text messages", s.soundEnabled, { v -> cb.onUpdate { it.copy(soundEnabled = v) } }) }
-        DividedRow {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    PingText("Device System Notifications", 14f, c.strong, weight = FontWeight.Medium)
-                    PingText("Allow Android OS / system notification bar when app is backgrounded", 12f, c.outline)
-                }
-                val on = state.permNotifications
-                Box(
-                    Modifier.padding(start = 12.dp).clip(CircleShape).background(if (on) SettingsColors.okBg else c.slots.primary)
-                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = cb.onRequestNotifications)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                ) {
-                    PingText(
-                        if (on) "Permission Granted" else "Enable Device Alerts", 12f, if (on) SettingsColors.okText else Color.White,
-                        weight = FontWeight.SemiBold, modifier = Modifier.widthIn(max = 110.dp),
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -480,7 +471,6 @@ private fun CarrierCard(s: PingSettings, cb: SettingsCallbacks) {
                 PingSwitch(s.tappableLinks, { v -> cb.onUpdate { it.copy(tappableLinks = v) } })
             }
         }
-        DividedRow { ToggleRow("Wireless Emergency Alerts", "Receive safety notices, amber alerts, and critical weather broadcasts", s.emergencyAlerts, { v -> cb.onUpdate { it.copy(emergencyAlerts = v) } }) }
     }
 }
 

@@ -134,7 +134,7 @@ fun InboxScreen(
 
     // Bar heights (InboxColumn.tsx: measured, defaults 68 / 76; no bottom bar when the tabs are switched off)
     var topBar by remember { mutableStateOf(68.dp) }
-    var bottomBar by remember { mutableStateOf(if (tabsOn) 76.dp else 0.dp) }
+    var bottomBar by remember { mutableStateOf(if (tabsOn) com.ping.sms.ui.components.BottomBarDefaultDp.dp else 0.dp) }
 
     val filter = nav.filter
     val pagerIndex = PagerFilters.indexOf(filter)
@@ -151,6 +151,14 @@ fun InboxScreen(
 
     val curState = rememberLazyListState()
     val tracker = remember { BarCollapseTracker() }
+    // The "Search" app-icon shortcut: open the bar, then focus the field and show the keyboard (App.tsx: 350 ms)
+    LaunchedEffect(nav.searchFocusTick) {
+        if (nav.searchFocusTick == 0) return@LaunchedEffect
+        tracker.expand()
+        delay(com.ping.sms.platform.ShortcutRules.SEARCH_FOCUS_DELAY_MS)
+        runCatching { searchField.requestFocus() }
+        keyboard?.show()
+    }
     val scrollDistance = remember(tracker, density) { ScrollDistance(tracker, density.density) { !curState.canScrollBackward } }
 
     // ---- the swipe pager (ConversationList.tsx 150-258): three panes side by side, dragged with a finger ----

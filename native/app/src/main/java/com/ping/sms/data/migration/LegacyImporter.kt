@@ -161,52 +161,19 @@ class LegacyImporter(
 
     private fun parse(snap: LegacySnapshot): Parsed {
         var note = ""
-        // conversations
+        // conversations, messages, contacts: the same mapping the backup restore uses (LegacyState)
         val convs = LinkedHashMap<String, ConversationEntity>()
-        for (o in array(LegacyKeys.CONVERSATIONS, snap.local[LegacyKeys.CONVERSATIONS])) {
-            val id = o.str("id") ?: continue
-            val address = o.str("phoneNumber") ?: ""
-            convs[id] = ConversationEntity(
-                id = id,
-                threadId = id.removePrefixOrNull("conv-dev-"),
-                address = address,
-                displayName = o.str("contactName") ?: address,
-                phoneKey = if (Phone.isPhoneNumber(address)) Phone.key(address) else "",
-                category = o.str("category")?.takeIf { it in CATEGORIES } ?: "services",
-                isPinned = o.bool("isPinned") ?: false, isArchived = o.bool("isArchived") ?: false, isBlocked = o.bool("isBlocked") ?: false,
-                unreadCount = (o.int("unreadCount") ?: 0).coerceAtLeast(0),
-                draftText = o.str("draftText"), lastMessageText = o.str("lastMessageText"),
-                lastMessageTimestamp = o.lng("lastMessageTimestamp") ?: 0L,
-                subscriptionId = o.int("subscriptionId")?.takeIf { it >= 0 },
-            )
-        }
+        for (o in array(LegacyKeys.CONVERSATIONS, snap.local[LegacyKeys.CONVERSATIONS])) LegacyState.conversation(o)?.let { convs[it.id] = it }
         // messages (only those whose conversation exists: a message needs one)
         val msgs = LinkedHashMap<String, MessageEntity>()
         var orphans = 0
         for (o in array(LegacyKeys.MESSAGES, snap.local[LegacyKeys.MESSAGES])) {
-            val id = o.str("id") ?: continue
-            val convId = o.str("conversationId") ?: ""
-            if (convId !in convs) { orphans++; continue }
-            val scheduled = o.bool("isScheduled") ?: false
-            msgs[id] = MessageEntity(
-                id = id, conversationId = convId, smsId = id.removePrefixOrNull("m-dev-"), address = null,
-                isMine = o.str("sender") == "me", text = o.str("text") ?: "", timestamp = o.lng("timestamp") ?: 0L,
-                status = o.str("status")?.takeIf { it in STATUSES } ?: "delivered",
-                isRead = true, isStarred = o.bool("isStarred") ?: false,
-                isScheduled = scheduled, scheduledFor = if (scheduled) o.lng("scheduledFor") else null,
-            )
+            val m = LegacyState.message(o) ?: continue
+            if (m.conversationId !in convs) { orphans++; continue }
+            msgs[m.id] = m
         }
-        // contacts
         val contacts = LinkedHashMap<String, ContactEntity>()
-        array(LegacyKeys.CONTACTS, snap.local[LegacyKeys.CONTACTS]).forEachIndexed { i, o ->
-            val id = o.str("id") ?: return@forEachIndexed
-            val number = o.str("phoneNumber") ?: ""
-            contacts[id] = ContactEntity(
-                id = id, name = o.str("name") ?: number, phoneNumber = number, phoneKey = Phone.key(number),
-                deviceContactId = o.str("deviceContactId")?.takeIf { it.isNotEmpty() }, photoFileId = o.str("photoFileId")?.takeIf { it.isNotEmpty() },
-                isManual = id.startsWith("contact-web-"), position = i,
-            )
-        }
+        array(LegacyKeys.CONTACTS, snap.local[LegacyKeys.CONTACTS]).forEachIndexed { i, o -> LegacyState.contact(o, i)?.let { contacts[it.id] = it } }
         // pictures
         var unreadablePictures = 0
         val pictures = ArrayList<PictureEntity>()

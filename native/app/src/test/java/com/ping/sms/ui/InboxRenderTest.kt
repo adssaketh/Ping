@@ -62,4 +62,12 @@ class InboxRenderTest {
     @Test fun darkRows() = render("rows-dark", true) { rows() }
     @Test fun lightLatest() = render("latest-light", false) { latest() }
     @Test fun darkLatest() = render("latest-dark", true) { latest() }
+
+    @androidx.compose.runtime.Composable private fun tabsWithUnreadRow() {
+        // an unread row above the bar: the bar should be about as tall as the row
+        ConversationRow(RowModel(InboxConv("1", "AX-TESTBK-S", "", "transactions", unread = 1, lastText = "INR 50.00 debited", lastTimestamp = 1), "7:52 am", "AX"), null, {}, {})
+        com.ping.sms.ui.components.PingBottomTabs(selected = 3, unread = listOf(1, 0, 1, 0, 0), onSelect = {})
+    }
+    @Test fun lightTabs() = render("tabs-light", false) { tabsWithUnreadRow() }
+    @Test fun darkTabs() = render("tabs-dark", true) { tabsWithUnreadRow() }
 }

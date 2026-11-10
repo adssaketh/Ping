@@ -18,14 +18,16 @@ class PlatformMessageSenderTest {
     private val db = newDb()
     @After fun close() = db.close()
 
-    private class Radio { val sent = mutableListOf<List<Any?>>(); var fail: Exception? = null }
+    private class Radio { val sent = mutableListOf<List<Any?>>(); val reports = mutableListOf<Boolean>(); var fail: Exception? = null }
+    private var reportsOn = true
     private val radio = Radio()
     private var chimes = 0
     private var allowed = true
 
     private fun sender() = PlatformMessageSender(
         ApplicationProvider.getApplicationContext(), db, onSent = { chimes++ },
-        radio = { to, text, id, sub -> radio.fail?.let { throw it }; radio.sent += listOf(to, text, id, sub) },
+        radio = { to, text, id, sub, reports -> radio.fail?.let { throw it }; radio.sent += listOf(to, text, id, sub); radio.reports += reports },
+        deliveryReports = { reportsOn },
         canSend = { allowed },
     )
 
@@ -96,5 +98,11 @@ class PlatformMessageSenderTest {
         assertFalse(db.messages().get("m-sched-1")!!.isScheduled); assertEquals(1, radio.sent.size)
         s.sendScheduledNow("m-sched-1"); assertEquals(1, radio.sent.size) // a second tap does nothing
         s.sendScheduledNow("unknown"); assertEquals(1, radio.sent.size)
+    }
+
+    @Test fun deliveryReportSwitchReachesTheRadio() = runBlocking {
+        conv(); reportsOn = true
+        sender().send("c1", "one"); reportsOn = false; sender().send("c1", "two")
+        assertEquals(listOf(true, false), radio.reports) // read at the moment of sending
     }
 }

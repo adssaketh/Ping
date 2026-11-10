@@ -245,8 +245,3 @@ fun MessageSheetContent(
         }
     }
 }
-
-/** "Add to Paddhu Pusthakam" on a message. The real hand-over (and the dev dry run that shows the JSON in Logs) is Phase 6. */
-object PaddhuHandOver {
-    fun toastFor(): String = "Sending to Paddhu Pusthakam arrives in Phase 6"
-}

@@ -22,7 +22,7 @@ object SmsSending {
 
     /** @param subscriptionId the SIM to use, or null / -1 for the phone's default SMS SIM */
     @Throws(Exception::class)
-    fun send(context: Context, to: String, message: String, messageId: String?, subscriptionId: Int?): Result {
+    fun send(context: Context, to: String, message: String, messageId: String?, subscriptionId: Int?, deliveryReports: Boolean = true): Result {
         val app = context.applicationContext
         val subId = SendRules.resolveSubscriptionId(subscriptionId, { SubscriptionManager.isValidSubscriptionId(it) }, SubscriptionManager.getDefaultSmsSubscriptionId())
         val manager = smsManager(app, subId)
@@ -35,7 +35,7 @@ object SmsSending {
         val delivered = ArrayList<PendingIntent?>(count)
         for (i in 0 until count) {
             sent.add(statusIntent(app, SendRules.ACTION_SENT, messageId, providerUri, i, count))
-            delivered.add(if (SendRules.wantsDeliveryReport(i, count)) statusIntent(app, SendRules.ACTION_DELIVERED, messageId, providerUri, i, count) else null)
+            delivered.add(if (SendRules.wantsDeliveryReport(i, count, deliveryReports)) statusIntent(app, SendRules.ACTION_DELIVERED, messageId, providerUri, i, count) else null)
         }
         try {
             if (count > 1) manager.sendMultipartTextMessage(to, null, parts, sent, delivered)

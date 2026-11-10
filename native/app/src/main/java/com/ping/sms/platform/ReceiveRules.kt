@@ -48,4 +48,18 @@ object ReceiveRules {
     fun isExpiredOtp(text: String, timestamp: Long, nowMs: Long): Boolean = timestamp < nowMs - OTP_MAX_AGE_MS && OtpExtractor.extract(text) != null
 
     fun cleanedMessage(count: Int): String = "Cleaned $count expired OTP messages."
+
+    // ---- Phase 4c: grouping (new feature, decided by the user on 10 Nov 2026; the old receiver showed one separate notification per text) ----
+    const val GROUP_KEY = "com.ping.sms.MESSAGES"
+    const val SPAM_GROUP_KEY = "com.ping.sms.SPAM"
+    /** Above the range of [notificationId] (0..99999) so a summary never replaces a message. */
+    const val SUMMARY_ID = 100001
+    const val SPAM_SUMMARY_ID = 100002
+    const val SUMMARY_MAX_LINES = 5
+
+    fun groupKey(quiet: Boolean): String = if (quiet) SPAM_GROUP_KEY else GROUP_KEY
+    fun summaryId(quiet: Boolean): Int = if (quiet) SPAM_SUMMARY_ID else SUMMARY_ID
+    fun summaryTitle(count: Int, quiet: Boolean): String = if (quiet) (if (count == 1) "1 possible spam text" else "$count possible spam texts") else (if (count == 1) "1 new message" else "$count new messages")
+    /** One line of the expanded summary: the newest [SUMMARY_MAX_LINES] first. */
+    fun summaryLine(title: String, text: String): String = "$title: $text"
 }

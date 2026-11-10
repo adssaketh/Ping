@@ -50,4 +50,11 @@ Nothing is "verified" in Phase 1: no screen of the native app has been run on th
 | Sync (incremental) | `syncDeviceSmsAndContacts` | `SmsSyncer` | tested with a fake phone | real provider unverified |
 | One-time migration | n/a | `data/migration` | tested with synthetic data | WebView read **unverified**; emulator job written, never run |
 | Read-only `dev` writer | master prompt A1b | `ReadOnlySmsWriter` | tested | |
+| Bottom tab bar | `BottomTabs.tsx` | `ui/components/BottomTabs.kt` | **changed on request (10 Nov 2026)**: badge no longer clipped at the top; bar 84 dp tall (a conversation row) instead of ~67 dp; render checked, not on the phone | |
+| App-icon shortcuts | `shortcuts.xml`, `MainActivity.java`, `App.tsx` | `platform/Shortcuts.kt`, `res/xml/shortcuts.xml` (per flavor) | built, rules tested | device only: that the launcher shows them |
+| Notification grouping | n/a (new, decided 10 Nov 2026) | `Notifier`, `ReceiveRules` | built, tested | device only |
+| Add to Paddhu (notification, long-press) | `SmsReceiver.java`, `sendMessageToPaddhu` | `PaddhuShare`, `PaddhuSingle`, `Notifier` | built, JSON and ids tested; `dev` is a dry run | real hand-over: Phase 7 |
+| Backup / restore | `saveBackupFile`, `restoreSmsFromJson` | `data/backup/*`, `LegacyState` | built, tested (round trip, old-app file, batches, refusals); restore MERGES instead of replacing | device only: real provider read/write |
+| Scheduled send in background | n/a (new) | `ScheduleAlarm` | rules tested | device only: alarm firing |
+| SMS Delivery Reports switch | ignored by the old app | `SendRules`, `PlatformMessageSender` | now real, tested | |
 

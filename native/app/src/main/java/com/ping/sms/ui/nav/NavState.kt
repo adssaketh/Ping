@@ -20,6 +20,15 @@ class NavState {
     var searchQuery by mutableStateOf("")
     var jumpToMessageId by mutableStateOf<String?>(null)
 
+    /** The "Search" shortcut asks the inbox to focus its search field and show the keyboard (counts up; 0 = never asked). */
+    var searchFocusTick by mutableStateOf(0)
+        private set
+
+    fun requestSearchFocus() { searchFocusTick++ }
+
+    /** What `applyShortcut` does first: leave the open chat, clear the search. The caller closes the sheets and settings. */
+    fun resetForShortcut() { leaveChat(); searchQuery = "" }
+
     /** `selectConversation(id)`: the caller marks the chat read. */
     fun openConversation(id: String, jumpTo: String? = null) {
         activeConversationId = id

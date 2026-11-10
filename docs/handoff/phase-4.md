@@ -44,3 +44,15 @@ Not done: emulator instrumented tests in CI for receive / notify / send / status
 Unknown / needs a real device (cannot be proven in `dev`): that Android shows the default-SMS dialog, that texts leave through the right SIM, that sent and delivered reports arrive, respond-via-message from the call screen, OUTBOX rows in the phone's store. All wait for the `prod` build (Phase 7).
 
 Sandbox note: this sandbox has 4 GB and one core: run Gradle with `-Dorg.gradle.jvmargs="-Xmx2g" -Dorg.gradle.parallel=false -Pkotlin.compiler.execution.strategy=in-process`; the 3 GB default killed the daemon.
+
+## 4c (10 Nov 2026)
+
+Decisions by the user: notification grouping YES (new); \"SMS Delivery Reports\" switch REAL; scheduled texts go out in the background (new alarm); no new Settings features; Settings cleanups applied (see parity.md); bottom bar taller (84 dp) and badges unclipped.
+
+Done: shortcuts (4, per-flavor resource files because resources cannot use the applicationId placeholder); grouping with a silent summary per group (messages / spam); \"Add to Paddhu\" on the notification (`dev`: logs the JSON, never contacts Paddhu) and on long-press (old toasts, `createdAt` only on this path); delivery-report switch read at send time (off = text stays \"sent\"); background alarm (inexact `setAndAllowWhileIdle`, rescheduled from the database, boot receiver only starts the process; removed in `dev`); backup (format v3 unchanged, streamed) and restore (streamed, batches of 500, state MERGED by id else sender, stars matched by time + text); `LegacyState` is now the one mapping for migration and restore.
+
+Found: Wireless Emergency Alerts was only a stored switch in the old app (nothing native). The switch is removed from Settings; the stored value is kept.
+
+Not done: emulator instrumented tests in CI (receive / send / status / role); date-range \"Send to Paddhu\" (Phase 6).
+
+Unknown / device only: launcher shortcuts, real notification grouping look, alarm firing with the screen off and its delay, real restore into the phone, restoring on a different phone (thread ids differ: matched by sender).

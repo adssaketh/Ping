@@ -149,6 +149,21 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
     var newChatOpen by remember { mutableStateOf(false) }
     var historyOpen by remember { mutableStateOf(false) }
 
+    // App-icon shortcuts (App.tsx `applyShortcut`): leave whatever is open, then go to the requested place.
+    LaunchedEffect(migrationChecked) {
+        if (!migrationChecked) return@LaunchedEffect
+        for (target in com.ping.sms.platform.ShortcutHub.targets) {
+            newChatOpen = false; settingsOpen = false; privacyOpen = false; creditsOpen = false; logsOpen = false
+            nav.resetForShortcut()
+            when (target) {
+                com.ping.sms.platform.ShortcutTarget.NewMessage -> { nav.selectTab(InboxFilter.All); delay(com.ping.sms.platform.ShortcutRules.NEW_MESSAGE_DELAY_MS); newChatOpen = true }
+                com.ping.sms.platform.ShortcutTarget.Search -> { nav.selectTab(InboxFilter.All); nav.requestSearchFocus() }
+                com.ping.sms.platform.ShortcutTarget.Personal -> nav.selectTab(InboxFilter.Personal)
+                com.ping.sms.platform.ShortcutTarget.Transactions -> nav.selectTab(InboxFilter.Transactions)
+            }
+        }
+    }
+
     // ---- the chat pane: slide 0 (hidden) .. 1 (shown) ----
     val active = nav.activeConversationId
     var shownId by remember { mutableStateOf<String?>(null) }

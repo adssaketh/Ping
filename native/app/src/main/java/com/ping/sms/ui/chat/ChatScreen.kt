@@ -300,7 +300,7 @@ fun ChatScreen(
                         when (key) {
                             "otp" -> { otp?.let { copy(it, "Verification code $it copied!") }; actionMsg = null }
                             "copy" -> { copy(m.text, "Copied to clipboard"); actionMsg = null }
-                            "paddhu" -> { controller.showToast(com.ping.sms.ui.sheets.PaddhuHandOver.toastFor()); actionMsg = null }
+                            "paddhu" -> { val id = m.id; actionMsg = null; scope.launch { controller.showToast(com.ping.sms.platform.PaddhuSingle.send(context, graph, id).message) } }
                             "star" -> { controller.toggleStar(m.id); actionMsg = null }
                             "delete" -> { controller.deleteMessage(m.id); actionMsg = null }
                         }

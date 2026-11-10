@@ -60,6 +60,11 @@ val PingTabs = listOf(
  * badge min 18 dp, 10 sp bold, at top -4 dp / right 2 dp; label 10.5 sp, active bold. The active pill slides between
  * tabs with the bouncy spring (`layoutId="bottom-tab-pill"`). Enters from y=90 with the standard spring.
  */
+/** Vertical padding of one tab. 2 dp in the old app; 10.5 dp makes the bar 84 dp tall, the height of a conversation row (user request, 10 Nov 2026). */
+val TabVPad = 10.5.dp
+/** Bar height incl. its outer padding (top 4 + bottom 6): what the list reserves under the bar before the real height is measured. */
+const val BottomBarDefaultDp = 94
+
 @Composable
 fun PingBottomTabs(
     selected: Int,
@@ -100,7 +105,7 @@ fun PingBottomTabs(
             // sliding tonal pill, drawn once behind the tabs
             Box(
                 Modifier
-                    .padding(top = 8.dp)
+                    .padding(top = 6.dp + TabVPad)
                     .size(width = 56.dp, height = 32.dp)
                     .graphicsLayer {
                         val pad = 6.dp.toPx()
@@ -119,9 +124,9 @@ fun PingBottomTabs(
                         Modifier
                             .weight(1f)
                             .pressScale(source)
-                            .clip(RoundedCornerShape(16.dp))
+                            // no clip here: the badge sits 4 dp above the icon and a clip cut its top off (CSS `overflow: visible`)
                             .clickable(interactionSource = source, indication = null) { onSelect(i) }
-                            .padding(vertical = 2.dp),
+                            .padding(vertical = TabVPad),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {

@@ -35,7 +35,11 @@ object SendRules {
     }
 
     /** A delivery report is asked for on the LAST part only, to avoid noisy duplicates. */
-    fun wantsDeliveryReport(partIndex: Int, partCount: Int): Boolean = partIndex == partCount - 1
+    /**
+     * The delivery report is asked for on the LAST part only. [enabled] is the "SMS Delivery Reports" switch: the old app never read it (it
+     * always asked); since 10 Nov 2026 it is real. Off = the text stays "sent" and never becomes "delivered".
+     */
+    fun wantsDeliveryReport(partIndex: Int, partCount: Int, enabled: Boolean = true): Boolean = enabled && partIndex == partCount - 1
 
     /**
      * `SmsStatusReceiver.onReceive`. A failed part marks the whole message failed; "sent" counts only when the LAST part went out;
