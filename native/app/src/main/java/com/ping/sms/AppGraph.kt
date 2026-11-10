@@ -61,6 +61,11 @@ class AppGraph(private val app: Context) {
 }
 
 class PingApplication : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        com.ping.sms.platform.AppLog.start(this)
+    }
+
     val graph: AppGraph by lazy { AppGraph(this) }
 }
 

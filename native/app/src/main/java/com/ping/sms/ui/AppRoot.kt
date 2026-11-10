@@ -112,6 +112,9 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
     var toast by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(toast) { if (toast != null) { delay(2500); toast = null } }
     var settingsOpen by remember { mutableStateOf(false) }
+    var privacyOpen by remember { mutableStateOf(false) }
+    var creditsOpen by remember { mutableStateOf(false) }
+    var logsOpen by remember { mutableStateOf(false) }
     var longPressId by remember { mutableStateOf<String?>(null) }
     var newChatOpen by remember { mutableStateOf(false) }
     var historyOpen by remember { mutableStateOf(false) }
@@ -138,6 +141,9 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
     BackLayer(nav.filter != InboxFilter.All, "tab") { nav.selectTab(InboxFilter.All) }
     BackLayer(nav.searchQuery.isNotBlank(), "search") { nav.searchQuery = "" }
     BackLayer(settingsOpen, "settings") { settingsOpen = false }
+    BackLayer(privacyOpen, "privacy") { privacyOpen = false }
+    BackLayer(creditsOpen, "credits") { creditsOpen = false }
+    BackLayer(logsOpen, "logs") { logsOpen = false }
 
     CompositionLocalProvider(LocalBackLayers provides layers) {
         // Anything but the chat: the newest layer closes. When nothing is left Android leaves the app, like `minimizeApp()`.
@@ -169,8 +175,8 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
                         onNewChat = { newChatOpen = true },
                         onSearch = { },
                         onProfile = { settingsOpen = true },
-                        onPrivacy = { toast = "Privacy Policy arrives in 3c" },
-                        onCredits = { toast = "Open source & credits arrives in 3c" },
+                        onPrivacy = { privacyOpen = true },
+                        onCredits = { creditsOpen = true },
                         onProfilePhoto = { toast = "Profile picture editor arrives in 3c" },
                         onMarkAllRead = { scope.launch { snapshot.conversations.filter { it.unread > 0 }.forEach { graph.sms.markConversationRead(it.id) } } },
                         onShowMore = { historyOpen = true },
@@ -199,12 +205,15 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
             com.ping.sms.ui.settings.SettingsHost(
                 graph, settingsOpen, profilePhoto,
                 onClose = { settingsOpen = false },
-                onPrivacy = { toast = "Privacy Policy arrives in the next step of 3c" },
-                onLogs = { toast = "Logs arrive in the next step of 3c" },
-                onCredits = { toast = "Open source & credits arrives in the next step of 3c" },
+                onPrivacy = { privacyOpen = true },
+                onLogs = { logsOpen = true },
+                onCredits = { creditsOpen = true },
                 onPhotoEdit = { toast = "Profile picture editor arrives in the next step of 3c" },
                 onPhotoChoose = { toast = "Profile picture editor arrives in the next step of 3c" },
             )
+            com.ping.sms.ui.info.PrivacyHost(privacyOpen) { privacyOpen = false }
+            com.ping.sms.ui.info.CreditsHost(creditsOpen) { creditsOpen = false }
+            com.ping.sms.ui.info.LogsHost(logsOpen) { logsOpen = false }
         }
     }
 }
