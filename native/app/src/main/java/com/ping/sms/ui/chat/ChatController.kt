@@ -21,6 +21,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
@@ -47,14 +49,18 @@ class ChatController(
     val conversation: StateFlow<ConversationEntity?> = db.conversations().observe(conversationId).stateIn(scope, SharingStarted.Eagerly, null)
     val stats: StateFlow<ThreadStats> = db.messages().observeStats(conversationId).stateIn(scope, SharingStarted.Eagerly, ThreadStats(0, 0, 0, 0, 0))
 
-    /** null until the first read answered (the screen shows skeleton bubbles). Spam banner: Phase 5 (no spam scoring yet). */
+    /** This chat looks like spam: the banner at the top, the link warning, and "Not spam" instead of "Report spam" in the menus. */
+    val isSpam: StateFlow<Boolean> = graph.inbox.snapshot.map { conversationId in it.spamIds }.distinctUntilChanged().stateIn(scope, SharingStarted.Eagerly, false)
+
+    /** null until the first read answered (the screen shows skeleton bubbles). */
     val feed: StateFlow<List<FeedItem>?> = combine(
         limit.flatMapLatest { db.messages().observeNewest(conversationId, it) },
         db.messages().observeCount(conversationId),
         stats,
         graph.instruments.index,
-    ) { msgs, total, st, idx ->
-        ChatFeed.build(msgs, total, st.firstTs, showSpamBanner = false, dates = dates) { id -> InstrumentStore.chipFor(idx[id]) }
+        isSpam,
+    ) { msgs, total, st, idx, spam ->
+        ChatFeed.build(msgs, total, st.firstTs, showSpamBanner = spam, dates = dates) { id -> InstrumentStore.chipFor(idx[id]) }
     }.flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.Eagerly, null)
 
     private val _toast = MutableStateFlow<String?>(null)
@@ -124,6 +130,10 @@ class ChatController(
     fun togglePin() { scope.launch { showToast(if (graph.actions.togglePin(conversationId)) "Conversation pinned" else "Conversation unpinned") } }
     fun toggleArchive() { scope.launch { showToast(if (graph.actions.toggleArchive(conversationId)) "Conversation archived" else "Conversation unarchived") } }
     fun toggleBlock() { scope.launch { showToast(if (graph.actions.toggleBlock(conversationId)) "Number blocked" else "Number unblocked") } }
+    /** The chat menu row: reports the sender as spam, or clears it when Ping already thinks it is spam (old ChatView toasts). */
+    fun toggleSpam() { if (isSpam.value) notSpam() else reportSpam() }
+    fun notSpam() { scope.launch { graph.spam.markNotSpam(conversationId); showToast("Marked as not spam") } }
+    fun reportSpam() { scope.launch { graph.spam.reportSpam(conversationId); showToast("Reported as spam. Moved to the Spam folder") } }
     fun toggleStar(messageId: String) { scope.launch { graph.actions.toggleStar(messageId) } }
 
     fun deleteMessage(messageId: String) {

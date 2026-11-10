@@ -33,7 +33,7 @@ Nothing is "verified" in Phase 1: no screen of the native app has been run on th
 | Profile / business picture editor | `ProfilePhotoEditor.tsx` | `ui/photo/` | built; crop maths and saved picture tested; dialog not rendered, gestures NOT on a phone | |
 | In-app notification banner | `NotificationBanner.tsx` | `ui/banner/` | built, rules tested; shows only once Phase 4 calls `graph.banner.show` | not rendered |
 | Profile menu + folder chip | `TopSearchBar.tsx:182` | `ui/profile/ProfileMenu.kt`, `ui/inbox/FolderViews.kt` | built | counts tested; Settings, Privacy, Credits and the picture editor now open the real screens |
-| Starred / Archived / Spam / Blocked views | `ConversationList.tsx` | `ui/inbox/FolderViews.kt`, `InboxScreen` | built | Spam stays empty until Phase 5 |
+| Starred / Archived / Spam / Blocked views | `ConversationList.tsx` | `ui/inbox/FolderViews.kt`, `InboxScreen` | built | filled by `SpamEngine` (Phase 5) |
 | Tablet side-by-side | `App.tsx` | `ui/tablet/`, `AppRoot` | built (list 360/400/420/460 dp, empty pane, chat fades in); NOT rendered or tried on a tablet | the old code has NO third pane (see handoff) |
 
 ## Phase 2 (data layer: logic, no screens)
@@ -57,4 +57,5 @@ Nothing is "verified" in Phase 1: no screen of the native app has been run on th
 | Backup / restore | `saveBackupFile`, `restoreSmsFromJson` | `data/backup/*`, `LegacyState` | built, tested (round trip, old-app file, batches, refusals); restore MERGES instead of replacing | device only: real provider read/write |
 | Scheduled send in background | n/a (new) | `ScheduleAlarm` | rules tested | device only: alarm firing |
 | SMS Delivery Reports switch | ignored by the old app | `SendRules`, `PlatformMessageSender` | now real, tested | |
-
+| Spam scoring (tokenizer, scorer, sensitivity, learning) | `src/spam/*.js`, `classifier.ts`, `SpamFilter.java` | `domain/SpamScorer`, `SpamRules`, `data/spam/SpamEngine` | verified (JVM): 8 golden tests against the old JavaScript, 237 invented texts | Android regex engine: emulator run not yet done |
+| Spam in inbox, chat banner, menus, link warning, receive path | `SMSContext.tsx`, `ChatView.tsx`, `ConversationActionSheet.tsx` | `InboxStore`, `ChatController`, `ConversationSheetHost`, `ReceivePipeline` | built, Room-level tests (10) | device only: quiet notifications, real inbox |

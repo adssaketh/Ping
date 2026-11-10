@@ -104,6 +104,7 @@ fun ChatScreen(
     val feed by controller.feed.collectAsState()
     val stats by controller.stats.collectAsState()
     val toast by controller.toast.collectAsState()
+    val spam by controller.isSpam.collectAsState()
 
     var topBar by remember { mutableStateOf(88.dp) }
     var bottomBar by remember { mutableStateOf(80.dp) }
@@ -163,7 +164,7 @@ fun ChatScreen(
             ) {
                 items(items, key = { it.key }, contentType = { it.type }) { item ->
                     when (item) {
-                        SpamItem -> SpamBanner(onNotSpam = { controller.showToast("Spam learning arrives in Phase 5") }, onBlock = controller::toggleBlock)
+                        SpamItem -> SpamBanner(onNotSpam = controller::notSpam, onBlock = controller::toggleBlock)
                         is ShowEarlierItem -> ShowEarlierPill(item.count, controller::showEarlier)
                         is ThreadStartItem -> conv?.let { cv ->
                             val label = com.ping.sms.ui.inbox.categoryLabel(cv.category)
@@ -233,7 +234,7 @@ fun ChatScreen(
                     .graphicsLayer { transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 0f); val s = 0.92f + 0.08f * pop.value; scaleX = s; scaleY = s; alpha = pop.value.coerceIn(0f, 1f) },
             ) {
                 val business = Phone.businessKey(cv.address)
-                OverflowMenu(menuSections(cv.isPinned, cv.isArchived, cv.isBlocked, business != null, hasPhoto, phoneThread && !isContact, spam = false)) { label ->
+                OverflowMenu(menuSections(cv.isPinned, cv.isArchived, cv.isBlocked, business != null, hasPhoto, phoneThread && !isContact, spam = spam)) { label ->
                     menuOpen = false
                     when (label) {
                         "Conversation details" -> detailsOpen = true
@@ -242,7 +243,7 @@ fun ChatScreen(
                         "Add business picture", "Change business picture" -> business?.let { k -> photoEditor?.choose(com.ping.sms.ui.photo.PhotoTarget.Business(k, k)) }
                         "Remove business picture" -> controller.removeBusinessPicture()
                         "Add to contacts" -> context.startActivity(Intent(Intent.ACTION_INSERT, ContactsContract.Contacts.CONTENT_URI).putExtra(ContactsContract.Intents.Insert.PHONE, cv.address).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                        "Report spam", "Not spam" -> controller.showToast("Spam learning arrives in Phase 5")
+                        "Report spam", "Not spam" -> controller.toggleSpam()
                         "Block number", "Unblock number" -> controller.toggleBlock()
                         "Delete conversation" -> controller.deleteConversation(onBack)
                     }
@@ -254,19 +255,19 @@ fun ChatScreen(
         PingBottomSheet(visible = detailsOpen && conv != null, onDismiss = { detailsOpen = false }) {
             conv?.let { cv ->
                 ConversationDetailsContent(
-                    ChatController.details(cv, stats, controller.dates, spam = false, simLabel = sims.label(cv.subscriptionId)), onDone = { detailsOpen = false },
+                    ChatController.details(cv, stats, controller.dates, spam = spam, simLabel = sims.label(cv.subscriptionId)), onDone = { detailsOpen = false },
                     onCall = { detailsOpen = false; dial() }, onPin = controller::togglePin, onArchive = controller::toggleArchive, onBlock = controller::toggleBlock,
                 )
             }
         }
 
-        // "Open this link?" (LinkSheet.tsx, restyled). `warn` = the chat looks like spam: Phase 5, until then false.
+        // "Open this link?" (LinkSheet.tsx, restyled). `warn` = the chat looks like spam.
         var shownLink by remember { mutableStateOf<String?>(null) }
         if (linkUrl != null) shownLink = linkUrl
         PingBottomSheet(visible = linkUrl != null, onDismiss = { linkUrl = null }) {
             shownLink?.let { u ->
                 com.ping.sms.ui.sheets.LinkSheetContent(
-                    u, warn = false, onCancel = { linkUrl = null },
+                    u, warn = spam, onCancel = { linkUrl = null },
                     onCopy = { copy(u, "Link copied"); linkUrl = null },
                     onOpen = {
                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }

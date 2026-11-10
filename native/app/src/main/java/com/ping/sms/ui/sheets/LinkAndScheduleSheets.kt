@@ -54,7 +54,7 @@ object LinkSheetRules {
 
     private val numericHost = Regex("^\\d{1,3}(\\.\\d{1,3}){3}$")
 
-    /** @param warn the chat looks like spam (spam scoring arrives in Phase 5, until then always false) */
+    /** @param warn the chat looks like spam  */
     fun verdict(url: String, warn: Boolean): Verdict {
         val host = Linkify.hostOf(url)
         val numeric = numericHost.matches(host)

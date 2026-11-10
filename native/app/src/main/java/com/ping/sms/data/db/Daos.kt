@@ -204,6 +204,17 @@ interface MessageDao {
     )
     fun observeLatestIncoming(): Flow<List<LatestIncomingRow>>
 
+    /** Conversations the user has written in (the old `repliedTo`): their senders are never treated as spam. */
+    @Query("SELECT DISTINCT conversationId FROM message WHERE isMine = 1 AND isScheduled = 0")
+    fun observeRepliedConversationIds(): Flow<List<String>>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM message WHERE conversationId = :conversationId AND isMine = 1 AND isScheduled = 0)")
+    suspend fun hasReply(conversationId: String): Boolean
+
+    /** The newest [limit] messages someone else sent in this chat, newest first (what Not spam and Report spam learn from). */
+    @Query("SELECT * FROM message WHERE conversationId = :conversationId AND isMine = 0 AND isScheduled = 0 ORDER BY timestamp DESC, id DESC LIMIT :limit")
+    suspend fun recentIncoming(conversationId: String, limit: Int): List<MessageEntity>
+
     /** The newest [limit] messages of a chat, oldest first (the chat draws only the newest few and adds older ones on request). */
     @Query(
         """SELECT * FROM (SELECT * FROM message WHERE conversationId = :conversationId ORDER BY timestamp DESC, id DESC LIMIT :limit)
@@ -260,6 +271,8 @@ interface ContactDao {
     @Query("SELECT * FROM contact ORDER BY position ASC, id ASC") fun observeAll(): Flow<List<ContactEntity>>
     @Query("SELECT * FROM contact ORDER BY position ASC, id ASC") suspend fun getAll(): List<ContactEntity>
     @Query("SELECT COUNT(*) FROM contact") suspend fun count(): Int
+    @Query("SELECT phoneNumber FROM contact") fun observePhoneNumbers(): Flow<List<String>>
+    @Query("SELECT phoneNumber FROM contact") suspend fun phoneNumbers(): List<String>
     @Query("SELECT * FROM contact WHERE phoneKey = :key LIMIT 1") suspend fun byPhoneKey(key: String): ContactEntity?
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsert(items: List<ContactEntity>)
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun upsertIgnore(items: List<ContactEntity>)
@@ -301,6 +314,14 @@ interface SpamDao {
     @Query("DELETE FROM spam_sender WHERE senderKey = :key") suspend fun deleteSender(key: String)
 
     @Query("SELECT * FROM spam_learned") suspend fun learned(): List<SpamLearnedEntity>
+    @Query("SELECT * FROM spam_learned ORDER BY word") fun observeLearned(): Flow<List<SpamLearnedEntity>>
+
+    /** Replaces the whole learned list at once (the cap may have dropped words). */
+    @Transaction
+    suspend fun replaceLearned(items: List<SpamLearnedEntity>) {
+        resetLearned()
+        putLearned(items)
+    }
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putLearned(items: List<SpamLearnedEntity>)
     @Query("DELETE FROM spam_learned") suspend fun resetLearned()
     @Query("SELECT COUNT(*) FROM spam_learned") fun observeLearnedCount(): Flow<Int>

@@ -20,7 +20,7 @@ open class ReceivePipeline(
     private val graph: AppGraph,
     private val notifier: Notifier,
     private val chime: Chime = Chime(),
-    private val spam: SpamCheck = NoSpamCheck,
+    private val spam: SpamCheck = graph.spam,
     private val appOpen: () -> Boolean = { AppForeground.isOpen },
     private val log: (String) -> Unit = { AppLog.log("receive: $it") },
 ) {

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.provider.ContactsContract
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -44,6 +45,7 @@ fun ConversationSheetHost(graph: AppGraph, conversationId: String?, onClose: () 
     val photoEditor = com.ping.sms.ui.photo.LocalPhotoEditor.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
+    val spamIds = graph.inbox.snapshot.collectAsState().value.spamIds
     var copied by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(conversationId) { if (conversationId != null) copied = null }
 
@@ -64,7 +66,7 @@ fun ConversationSheetHost(graph: AppGraph, conversationId: String?, onClose: () 
             val photo = rememberPhoto(graph.photos, conv.address)
             val otp = remember(d.last?.id) { d.last?.takeIf { !it.isMine }?.let { OtpExtractor.extract(it.text) } }
             val state = ConversationSheetState(
-                hasUnread = conv.unreadCount > 0, pinned = conv.isPinned, archived = conv.isArchived, blocked = conv.isBlocked, spam = false,
+                hasUnread = conv.unreadCount > 0, pinned = conv.isPinned, archived = conv.isArchived, blocked = conv.isBlocked, spam = conv.id in spamIds,
                 otp = otp, hasLastMessage = d.last != null,
                 canAddContact = Phone.isPhoneNumber(conv.address) && !d.isContact,
                 businessKey = Phone.businessKey(conv.address), hasPicture = d.hasPicture, copied = copied,
@@ -97,7 +99,7 @@ fun ConversationSheetHost(graph: AppGraph, conversationId: String?, onClose: () 
                         }
                         "business-photo" -> { Phone.businessKey(conv.address)?.let { k -> photoEditor?.choose(com.ping.sms.ui.photo.PhotoTarget.Business(k, k)) }; onClose() }
                         "business-photo-remove" -> close { Phone.businessKey(conv.address)?.let { graph.actions.removeBusinessPicture(it) } }
-                        "spam" -> { toast("Spam learning arrives in Phase 5"); onClose() }
+                        "spam" -> close { if (conv.id in spamIds) graph.spam.markNotSpam(conv.id) else graph.spam.reportSpam(conv.id) }
                         "delete" -> scope.launch {
                             when (val r = graph.sms.deleteConversation(conv.id)) {
                                 WriteResult.NotAvailableInTestBuild -> toast(NOT_AVAILABLE_IN_TEST_BUILD_MESSAGE)

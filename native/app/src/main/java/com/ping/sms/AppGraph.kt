@@ -48,7 +48,9 @@ class AppGraph(private val app: Context) {
     val sms: SmsRepository by lazy { SmsRepository(db, smsSource, writer, contacts) }
 
     val photos: PhotoRepository by lazy { PhotoRepository(db) }
-    val inbox: InboxStore by lazy { InboxStore(db, scope) }
+    /** On-device spam protection (model, verdicts, learned words). Created before the inbox, which asks it who is spam. */
+    val spam: com.ping.sms.data.spam.SpamEngine by lazy { com.ping.sms.data.spam.SpamEngine(db, settings, com.ping.sms.data.spam.AndroidSpamModelSource(app)) }
+    val inbox: InboxStore by lazy { InboxStore(db, scope, spam) }
     val sync: SyncController by lazy { SyncController(app, this, scope) }
     val instruments: InstrumentStore by lazy { InstrumentStore(db, scope) }
     val actions: ConversationActions by lazy { ConversationActions(db, photos) }
