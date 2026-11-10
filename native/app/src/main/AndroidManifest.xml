@@ -42,9 +42,23 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Phase 6a: Paddhu Pusthakam's "View SMS in Ping" (A5.2 item 6): explicit intent with address, date, smsId. Only moves Ping's own screen. -->
+            <intent-filter>
+                <action android:name="com.ping.sms.action.OPEN_SMS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
             <!-- Phase 4c: long-press the icon (New SMS, Search, Personal, Transactions). The list is in res/xml of each flavor. -->
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- Phase 6a: the date-range file for Paddhu Pusthakam (path 3). Authority is ${applicationId}-based so `dev` and `prod` install together (A1b). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
+        </provider>
 
         <!-- Phase 4b: delivery of the sent / delivered reports (internal) and "respond via message" (needs the system's permission). -->
         <receiver android:name=".platform.SmsStatusReceiver" android:exported="false" />

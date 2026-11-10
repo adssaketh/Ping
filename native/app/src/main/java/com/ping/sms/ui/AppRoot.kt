@@ -164,6 +164,18 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
         }
     }
 
+    // Paddhu Pusthakam's "View SMS in Ping" (A5.2 item 6): same path as a search result (open the chat, scroll to the message, highlight it).
+    // Anything unusable, or a message that no longer exists, only shows "Message not found".
+    LaunchedEffect(migrationChecked) {
+        if (!migrationChecked) return@LaunchedEffect
+        for (request in com.ping.sms.platform.OpenSmsHub.requests) {
+            val target = com.ping.sms.platform.OpenSmsRules.resolve(graph, request)
+            if (target == null) { toast = com.ping.sms.platform.OpenSmsRules.MSG_NOT_FOUND; continue }
+            newChatOpen = false; settingsOpen = false; privacyOpen = false; creditsOpen = false; logsOpen = false
+            nav.openConversation(target.conversationId, jumpTo = target.messageId)
+        }
+    }
+
     // ---- the chat pane: slide 0 (hidden) .. 1 (shown) ----
     val active = nav.activeConversationId
     var shownId by remember { mutableStateOf<String?>(null) }

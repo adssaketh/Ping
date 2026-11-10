@@ -54,6 +54,9 @@ jobs:
           node --experimental-strip-types --no-warnings native/tools/golden/gen-golden-phase5.mjs
           # the committed vectors must equal what the old code produces today
           git diff --exit-code -- native/app/src/test/resources/golden || { echo "::error::golden vectors changed: regenerate and commit them"; exit 1; }
+          # Phase 6: samples and id / content-key vectors of the Ping <-> Paddhu contract (the same folder lives in the Paddhu repo)
+          node native/tools/contract/gen-contract.mjs
+          git diff --exit-code -- contract || { echo "::error::contract/ping-paddhu changed: regenerate and commit it (and copy it to the Paddhu repo)"; exit 1; }
 
       - name: Train the spam model (Indian SMS spam dataset) and bundle it in the app
         # Runs AFTER the golden check on purpose: the tests use the fixed model copy next to the vectors; only the APK gets the fresh one.

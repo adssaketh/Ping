@@ -11,6 +11,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         com.ping.sms.platform.ShortcutHub.handle(intent) // launched from an app-icon shortcut
+        com.ping.sms.platform.OpenSmsHub.handle(intent) // launched by Paddhu Pusthakam's "View SMS in Ping"
         val graph = graph
         setContent { AppRoot(graph) }
     }
@@ -20,8 +21,9 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         com.ping.sms.platform.ShortcutHub.handle(intent)
+        com.ping.sms.platform.OpenSmsHub.handle(intent)
     }
 
-    override fun onStart() { super.onStart(); com.ping.sms.platform.AppForeground.onStart() }
+    override fun onStart() { super.onStart(); com.ping.sms.platform.AppForeground.onStart(); graph.paddhuAutoSend.kickIfEnabled(graph.scope) }
     override fun onStop() { com.ping.sms.platform.AppForeground.onStop(); super.onStop() }
 }

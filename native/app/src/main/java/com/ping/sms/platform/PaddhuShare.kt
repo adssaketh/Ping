@@ -23,15 +23,47 @@ object PaddhuShare {
         !quiet && !TransactionDetector.looksLikePhoneNumber(sender) && TransactionDetector.isTransactionSms(body)
 
     /**
-     * One SMS in the date-range export format: app, type, version 1, from = to = the SMS date, one item. Address and body are NOT altered.
-     * [createdAt] (ISO, UTC) is sent only by the long-press path, like the old app; the notification button and automatic send leave it out.
+     * One SMS item of the export. The first four fields are the contract of the old app and are sent exactly as before; the four
+     * enrichment fields are OPTIONAL (contract/ping-paddhu/SPEC.md): an older Paddhu ignores them, and they are left out when null.
+     * Never personal data: only what Ping already knows about the SENDER.
      */
-    fun exportJson(id: String, address: String, body: String, dateMs: Long, createdAt: String? = null): String {
-        val sms = JSONObject().put("id", id).put("address", address).put("body", body).put("date", dateMs)
+    data class Item(
+        val id: String, val address: String, val body: String, val date: Long,
+        val brand: String? = null, val brandKey: String? = null, val kind: String? = null, val category: String? = null,
+    )
+
+    const val KIND_TRANSACTION = "transaction"
+    const val KIND_FIXED_DEPOSIT = "fixed_deposit"
+
+    /** `kind` of a message that passes the Paddhu filter: a fixed deposit wins when both patterns match (decision of 6a, written in SPEC.md); null = not for Paddhu. */
+    fun kindOf(body: String): String? = when {
+        TransactionDetector.isFixedDepositSms(body) -> KIND_FIXED_DEPOSIT
+        TransactionDetector.isTransactionSms(body) -> KIND_TRANSACTION
+        else -> null
+    }
+
+    /**
+     * The export JSON for [items]. Field order: app, type, version, createdAt (only when given), from, to, sms; inside an item: id, address, body,
+     * date, then the optional fields. Address and body are NOT altered (Paddhu de-duplicates on them).
+     */
+    fun exportJson(items: List<Item>, from: Long, to: Long, createdAt: String? = null): String {
+        val list = JSONArray()
+        for (i in items) {
+            val o = JSONObject().put("id", i.id).put("address", i.address).put("body", i.body).put("date", i.date)
+            i.brand?.let { o.put("brand", it) }
+            i.brandKey?.let { o.put("brandKey", it) }
+            i.kind?.let { o.put("kind", it) }
+            i.category?.let { o.put("category", it) }
+            list.put(o)
+        }
         val root = JSONObject().put("app", "Ping").put("type", "paddhu-sms-export").put("version", 1)
         if (createdAt != null) root.put("createdAt", createdAt)
-        return root.put("from", dateMs).put("to", dateMs).put("sms", JSONArray().put(sms)).toString()
+        return root.put("from", from).put("to", to).put("sms", list).toString()
     }
+
+    /** One SMS in the date-range export format: app, type, version 1, from = to = the SMS date, one item. Address and body are NOT altered. */
+    fun exportJson(id: String, address: String, body: String, dateMs: Long, createdAt: String? = null, brand: String? = null, brandKey: String? = null, kind: String? = null, category: String? = null): String =
+        exportJson(listOf(Item(id, address, body, dateMs, brand, brandKey, kind, category)), dateMs, dateMs, createdAt)
 
     /** `new Date().toISOString()`: UTC with milliseconds. */
     fun isoNow(nowMs: Long): String =

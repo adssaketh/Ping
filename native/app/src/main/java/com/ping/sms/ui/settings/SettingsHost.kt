@@ -173,7 +173,7 @@ fun SettingsHost(
     val zone = remember { ZoneId.systemDefault() }
     val range = SettingsRules.range(from, to, zone)
     val paddhuCount by produceState(0, range.fromMs, range.toMs, conversations) {
-        value = if (!range.valid) 0 else withContext(Dispatchers.IO) { SettingsRules.exportCount(graph.db.messages().paddhuCandidates(range.fromMs, range.toMs)) }
+        value = if (!range.valid) 0 else withContext(Dispatchers.IO) { com.ping.sms.platform.PaddhuRange.items(graph.db.messages().paddhuRangeRows(range.fromMs, range.toMs)).size } // the same list the file is built from
     }
     val paddhuInstalled = remember(permTick) { runCatching { ctx.packageManager.getPackageInfo(PADDHU_PACKAGE, 0); true }.getOrDefault(false) }
 
@@ -233,7 +233,9 @@ fun SettingsHost(
             onBackupSection = { id -> startBackup(id) },
             onPaddhuFrom = { from = it }, onPaddhuTo = { to = it },
             onPaddhuQuick = { k -> SettingsRules.quickRange(k, LocalDate.now()).let { (f, t) -> from = f; to = t } },
-            onSendToPaddhu = { later("Phase 6") },
+            onSendToPaddhu = {
+                scope.launch { toast = com.ping.sms.platform.PaddhuRange.send(ctx, graph, range.fromMs, range.toMs).message }
+            },
             onPrivacy = onPrivacy, onLogs = onLogs, onCredits = onCredits,
         )
     }

@@ -158,6 +158,25 @@ interface MessageDao {
     )
     suspend fun paddhuCandidates(from: Long, to: Long): List<PaddhuCandidate>
 
+    /** Same rows as [paddhuCandidates] but with the phone's SMS `_id` and the category: what the date-range export sends (id = system `_id`, A5.1). */
+    @Query(
+        """SELECT m.smsId AS smsId, m.text AS text, m.timestamp AS timestamp, c.address AS address, c.category AS category FROM message m
+           JOIN conversation c ON c.id = m.conversationId
+           WHERE m.isMine = 0 AND m.smsId IS NOT NULL AND m.timestamp >= :from AND m.timestamp <= :to AND c.category != 'personal'""",
+    )
+    suspend fun paddhuRangeRows(from: Long, to: Long): List<PaddhuRangeRow>
+
+    /** "View SMS in Ping" (A5.2 item 6): the message with this phone SMS `_id`. */
+    @Query("SELECT * FROM message WHERE smsId = :smsId LIMIT 1")
+    suspend fun bySmsId(smsId: String): MessageEntity?
+
+    /** "View SMS in Ping" fallback: a received message of the conversation with this raw address and this exact date. */
+    @Query(
+        """SELECT m.* FROM message m JOIN conversation c ON c.id = m.conversationId
+           WHERE c.address = :address AND m.timestamp = :date AND m.isScheduled = 0 ORDER BY m.id LIMIT 1""",
+    )
+    suspend fun byAddressAndDate(address: String, date: Long): MessageEntity?
+
     @Query("UPDATE message SET conversationId = :to WHERE conversationId = :from")
     suspend fun reassign(from: String, to: String)
 
@@ -261,6 +280,7 @@ data class LatestIncomingRow(val conversationId: String, val timestamp: Long, va
 
 /** A received message of a bank/transaction conversation with the sender it came from (input of the account-chip index). */
 data class PaddhuCandidate(val text: String, val timestamp: Long, val address: String)
+data class PaddhuRangeRow(val smsId: String, val text: String, val timestamp: Long, val address: String, val category: String)
 data class TxnTextRow(val id: String, val text: String, val address: String)
 
 /** Numbers for the conversation details sheet (scheduled messages are not counted: they are not in the thread yet). */

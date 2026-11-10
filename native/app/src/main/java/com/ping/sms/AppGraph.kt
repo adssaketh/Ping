@@ -60,6 +60,9 @@ class AppGraph(private val app: Context) {
     val actions: ConversationActions by lazy { ConversationActions(db, photos) }
     /** The in-app heads-up banner: Phase 4's receive path calls `banner.show(...)` while the app is open. */
     val banner = com.ping.sms.ui.banner.BannerState()
+    /** Phase 6a: the Room outbox of the automatic hand-over to Paddhu Pusthakam and what triggers it (A5.2 item 3). */
+    val paddhuOutbox: com.ping.sms.platform.PaddhuOutbox by lazy { com.ping.sms.platform.PaddhuOutbox(db, settings) }
+    val paddhuAutoSend: com.ping.sms.platform.PaddhuAutoSend by lazy { com.ping.sms.platform.PaddhuAutoSend(this, app) }
     val otpCleaner by lazy { com.ping.sms.platform.OtpCleaner(this) }
     val sender: MessageSender by lazy { if (BuildConfig.READ_ONLY) ReadOnlySender() else com.ping.sms.platform.PlatformMessageSender(app, db, { if (settings.current().soundEnabled) com.ping.sms.platform.Chime().playSent() }, deliveryReports = { settings.current().smsDeliveryReports }) }
 
@@ -79,6 +82,8 @@ class PingApplication : Application() {
         com.ping.sms.platform.AppLog.start(this)
         // Phase 4c: keeps the background alarm for scheduled texts in step with the database (prod only)
         com.ping.sms.platform.ScheduleAlarm.start(this, graph, graph.scope)
+        // Phase 6a: switch on = deliver now and every 6 h; it also runs after a boot (BootReceiver starts the app) (prod only)
+        graph.paddhuAutoSend.watchSwitch(graph.scope)
     }
 
     val graph: AppGraph by lazy { AppGraph(this) }

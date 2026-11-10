@@ -14,7 +14,7 @@ import kotlinx.coroutines.withContext
  * What happens when a text arrives (old order: store in the phone, tell the app, notify, hand to Paddhu), as ONE place:
  * 1. store in the phone's SMS store (only as default SMS app; `dev` never gets here), 2. system notification at once,
  * 3. bring Ping's own database up to date, 4. in-app banner and chime when the app is open.
- * The hand-over to Paddhu Pusthakam is Phase 6 (hook [afterStored]).
+ * The hand-over to Paddhu Pusthakam is [afterStored] (Phase 6a).
  */
 open class ReceivePipeline(
     private val graph: AppGraph,
@@ -51,8 +51,16 @@ open class ReceivePipeline(
         }
     }
 
-    /** Phase 6: hand bank messages to Paddhu Pusthakam here (Room outbox + WorkManager). */
-    protected open suspend fun afterStored(sms: IncomingSms, quiet: Boolean) {}
+    /**
+     * Hands a new bank message to Paddhu Pusthakam when the switch is on (Room outbox + WorkManager, never on the receiver's thread; `dev` only logs).
+     * Spam is never sent (old rule); a blocked sender is not either.
+     */
+    protected open suspend fun afterStored(sms: IncomingSms, quiet: Boolean) {
+        if (quiet) return
+        val sender = ReceiveRules.cleanSender(sms.sender)
+        val category = runCatching { graph.db.conversations().findForSender(Phone.key(sender), sender)?.category }.getOrNull()
+        graph.paddhuAutoSend.onNewSms(sms.sender, sms.body, sms.timestamp, category)
+    }
 
     private suspend fun isBlocked(sender: String): Boolean =
         graph.db.conversations().findForSender(Phone.key(sender), sender)?.isBlocked == true

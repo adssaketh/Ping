@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FileProvider ${applicationId}.fileprovider: only the cache folder, used for the date-range file handed to Paddhu Pusthakam (path 3, A5.1). -->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <cache-path name="ping_share" path="." />
+</paths>
