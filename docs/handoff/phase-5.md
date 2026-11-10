@@ -9,7 +9,7 @@
 - CI: `native-build.yml` regenerates the Phase 5 vectors (before the diff check) and trains the model for the APK AFTER the check (`continue-on-error`; falls back to the committed `assets/spam-model.json`).
 
 ## Not done
-- **Model updates from GitHub Releases (A7)**: not built. The repo is meant to be private; Releases cannot be downloaded without a login. Needs the user's decision (ship the model in each build, or host only the model file in a small public repo).
+- **Model updates from GitHub Releases (A7)**: DECIDED 10 Nov 2026: **no model updates, by the user's choice**. The model ships inside each build (CI trains it from the junioralive data when the APK is built; the committed model is the fallback). Nothing is downloaded, nothing to host. (Original note: not built.) The repo is meant to be private; Releases cannot be downloaded without a login. Needs the user's decision (ship the model in each build, or host only the model file in a small public repo).
 - **Sender-reputation signal**: researched, nothing built (see below).
 - Renders of the spam banner; emulator run of the spam golden tests on Android's regex engine.
 
@@ -85,3 +85,6 @@ Decision by the user: the repo stays public until the whole app is built, then i
 - `native/tools/private/export-known-accounts.mjs`: LOCAL ONLY exporter (42 accounts read from the old `instrument.ts`). `docs/private-accounts.md` has the CI steps for after the repo is private (secret `PING_KNOWN_ACCOUNTS_BASE64` + one workflow step): to do together.
 - Consequence until then: the APK from CI has no account names on chips (it shows e.g. "Axis ••1234" from the message); a build compiled with the export step does.
 - NOT done: history. The old table is still in git history of `native-rewrite` (Phase 3a to 5) and in `src/utils/instrument.ts` on `main`; both public. Rewriting history and forks/caches are outside what this change can fix.
+
+## Addendum 6: model updates decision (10 Nov 2026)
+The user chose **no model updates** (A7's download is dropped, like the Indus Appstore work). Consequences: no hosting, no network code for the spam model, `INTERNET` is not needed for spam. `AndroidSpamModelSource` still checks for a file named `spam-model-downloaded.json` in the app's private folder before using the built-in model; nothing ever writes it, so it is dead code. It can be deleted in a later clean-up (low risk: delete the branch in `load()` and `SpamEngine.useModel`).
