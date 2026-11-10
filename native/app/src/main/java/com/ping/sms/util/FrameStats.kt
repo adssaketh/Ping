@@ -1,4 +1,4 @@
-package com.ping.sms.ui.phase1
+package com.ping.sms.util
 
 import android.app.Activity
 import android.os.Handler

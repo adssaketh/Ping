@@ -10,6 +10,7 @@ import com.ping.sms.data.migration.AndroidLegacyStorage
 import com.ping.sms.data.migration.LegacyImporter
 import com.ping.sms.data.migration.MigrationOutcome
 import com.ping.sms.data.settings.SettingsStore
+import kotlinx.coroutines.sync.withLock
 import com.ping.sms.data.sms.ContactRepository
 import com.ping.sms.data.sms.ConversationActions
 import com.ping.sms.data.sms.InboxStore
@@ -57,9 +58,12 @@ class AppGraph(private val app: Context) {
 
     /** The old app's data lives under package com.ping.sms only: the `dev` build (other package) has nothing to import. */
     val oldAppPackage = "com.ping.sms"
-    suspend fun migrateOldAppData(): MigrationOutcome =
+    private val migrationLock = kotlinx.coroutines.sync.Mutex()
+    /** One run at a time (AppRoot decides whether to show the setup from it, SyncController runs it again): the second call finds it done. */
+    suspend fun migrateOldAppData(): MigrationOutcome = migrationLock.withLock {
         if (app.packageName != oldAppPackage) MigrationOutcome.NothingToMigrate
         else LegacyImporter(db, settings, AndroidLegacyStorage(app)).runIfNeeded()
+    }
 }
 
 class PingApplication : Application() {

@@ -82,6 +82,7 @@ fun SettingsHost(
     onCredits: () -> Unit,
     onPhotoEdit: () -> Unit,
     onPhotoChoose: () -> Unit,
+    onSetupGuide: () -> Unit = {},
 ) {
     val progress = remember { Animatable(0f) }
     var mounted by remember { mutableStateOf(false) }
@@ -164,7 +165,7 @@ fun SettingsHost(
                 }
             },
             onSetDefault = { later("Phase 4") },
-            onSetupGuide = { toast = "The setup guide opens with the first-launch setup" },
+            onSetupGuide = onSetupGuide,
             onRequestPermissions = {
                 val list = buildList {
                     add(Manifest.permission.READ_SMS); add(Manifest.permission.READ_CONTACTS); add(Manifest.permission.POST_NOTIFICATIONS)

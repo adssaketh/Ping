@@ -1,7 +1,7 @@
 package com.ping.sms
 
-import com.ping.sms.ui.phase1.FrameReport
-import com.ping.sms.ui.phase1.FrameSample
+import com.ping.sms.util.FrameReport
+import com.ping.sms.util.FrameSample
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

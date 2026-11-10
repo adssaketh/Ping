@@ -120,3 +120,22 @@ Findings:
 Not done in 3c: **OnboardingFlow** (765 lines, steps welcome / privacy / theme / restricted settings / SMS / notifications / contacts / summary; needs the Phase 4 default-role and permission flows), removal of the throw-away `ui/phase1/` screens (best done together with onboarding), a render of the picture dialog and the banner, `docs` for the tablet empty pane render.
 
 Unknown / must be checked on the phone: Settings glass / blur / slider feel, date picker dialog, permission request flow, picture picker + crop gestures (one finger moves, two zoom), banner drag, tablet layout, system back (finding 1), the log screens' real crash / exit / logcat output, last-sent time format in other locales.
+
+## 3c (10 Nov 2026), second part: onboarding, throw-away screens removed
+
+Done (compiles for dev and prod; **273 unit tests pass on each flavor**, 0 failures; 27 new):
+- `ui/onboarding/`: `OnboardingRules` (steps, skip, back, direction, canAsk / needsSettings, summary rows, texts, launch and finish decisions; tested), `OnboardingParts` (drifting blobs, icon tile with pulse ring / logo corner / check badge, buttons, chip, step layout), `OnboardingScreen` (stateless `OnboardingContent`: top row with back / dots / skip, steps slide with "wait" mode 0.26 s), `OnboardingHost` (permission requests, re-read on resume, privacy accept, links switch, theme, restricted-settings flag, finish).
+- `platform/SetupPermissions`: port of `buildSetupStatus` / `isPermissionBlocked` (`SetupRules`, tested). Which groups were asked comes from `PingFlags.askedGroups`. In `dev` the "SMS" group is read access only (no SEND/RECEIVE declared).
+- `AppRoot`: the old first-launch permission dialog is gone. The setup opens when the stores are read, the old-app import has run (new `AppGraph.migrateOldAppData` is serialised with a mutex, so a returning user with the imported `setupDone` flag never sees it) and `setupDone` is false. Settings > Setup guide reopens it.
+- `ui/phase1/` deleted. `FrameStats` moved to `util/` (its test is kept). `PingText` got a `textAlign` parameter.
+- Renders: `build/renders/onboarding-*.png` (11, light and dark). Viewed: welcome, privacy, blocked SMS (dark), summary with missing items.
+
+Findings:
+1. Old copy kept as is, but wrong today: the privacy step says links can be changed "under SMS & Messaging", and Settings has no section of that name (it is "Standard text & carrier preferences"). Not changed (pixel-faithful); say if you want the sentence fixed.
+2. After the last step the old app also called `checkDefaultSmsApp()`. That arrives with the default-SMS role in Phase 4.
+3. The blobs use a radial gradient that matches a 64 px CSS blur instead of a blur pass (no per-frame blur cost). Compared by eye only.
+4. Tailwind colours of the chips use the same hex values as the Settings chips (v3 style), for consistency.
+
+Not done in 3c: render of the picture dialog and of the banner; the tablet empty-pane render.
+
+Unknown / must be checked on the phone: setup on a fresh `dev` install (the whole flow, system permission dialogs, "Open App Info" and back, auto-advance 900 ms after a grant, "Decline and leave Ping" moving the app to the background), back gesture in the setup (previous step; on the welcome step the app goes to the background), blobs and pulse ring smoothness, reopening from Settings > Setup guide, that "Allow restricted settings" step is shown (Android 13+ always true on minSdk 33).

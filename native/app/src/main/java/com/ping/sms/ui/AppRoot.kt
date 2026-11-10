@@ -57,9 +57,6 @@ import com.ping.sms.ui.nav.BackLayer
 import com.ping.sms.ui.nav.BackLayers
 import com.ping.sms.ui.nav.LocalBackLayers
 import com.ping.sms.ui.nav.NavState
-import com.ping.sms.ui.phase1.Body
-import com.ping.sms.ui.phase1.ToolChip
-import com.ping.sms.ui.phase1.ToolRow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -93,12 +90,17 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
     val layers = remember { BackLayers() }
     val dates = remember { DateText(AndroidIcuDates(), ZoneId.systemDefault()) }
 
-    // First launch: ask for what reading needs (the real setup flow is OnboardingFlow, 3c), then read.
-    val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { graph.sync.start() }
+    // First launch: the setup flow asks for the permissions (OnboardingFlow). It waits until the old app's data was imported, so a
+    // returning user whose setup was already finished (flag imported by the migration) never sees it again.
+    val flags by graph.settings.flags.collectAsState(null)
+    var migrationChecked by remember { mutableStateOf(false) }
+    var setupReopened by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
+        runCatching { graph.migrateOldAppData() }
+        migrationChecked = true
         if (graph.sync.canReadSms() && graph.sync.canReadContacts()) graph.sync.start()
-        else permissions.launch(arrayOf(Manifest.permission.READ_SMS, Manifest.permission.READ_CONTACTS))
     }
+    val setupOpen = setupReopened || com.ping.sms.ui.onboarding.OnboardingRules.showOnLaunch(flags != null, migrationChecked, flags?.setupDone == true)
 
     val snapshot by graph.inbox.snapshot.collectAsState()
     val syncing by graph.sync.syncing.collectAsState()
@@ -233,11 +235,14 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
                 onCredits = { creditsOpen = true },
                 onPhotoEdit = { photoEditor.edit() },
                 onPhotoChoose = { photoEditor.choose() },
+                onSetupGuide = { settingsOpen = false; setupReopened = true },
             )
             com.ping.sms.ui.photo.PhotoEditorHost(graph, photoEditor) { toast = it }
             com.ping.sms.ui.info.PrivacyHost(privacyOpen) { privacyOpen = false }
             com.ping.sms.ui.info.CreditsHost(creditsOpen) { creditsOpen = false }
             com.ping.sms.ui.info.LogsHost(logsOpen) { logsOpen = false }
+            // the first-launch setup covers everything
+            com.ping.sms.ui.onboarding.OnboardingHost(graph, setupOpen) { setupReopened = false }
         }
     }
 }

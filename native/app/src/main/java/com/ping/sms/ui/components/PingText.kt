@@ -42,6 +42,7 @@ fun PingText(
     letterSpacingEm: Float = 0f,
     tabularNums: Boolean = false,
     italic: Boolean = false,
+    textAlign: androidx.compose.ui.text.style.TextAlign = androidx.compose.ui.text.style.TextAlign.Unspecified,
 ) {
     BasicText(
         text = text,
@@ -50,6 +51,7 @@ fun PingText(
         overflow = if (maxLines == Int.MAX_VALUE) TextOverflow.Clip else TextOverflow.Ellipsis,
         style = TextStyle(
             color = color,
+            textAlign = textAlign,
             fontSize = sizeSp.sp,
             fontWeight = weight,
             fontStyle = if (italic) androidx.compose.ui.text.font.FontStyle.Italic else null,

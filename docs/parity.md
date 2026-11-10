@@ -18,7 +18,7 @@ Nothing is "verified" in Phase 1: no screen of the native app has been run on th
 | Sheet scaffold | `ConversationActionSheet.tsx:178` | `Sheet.kt` | built | Predictive back in Phase 3 |
 | Glass bars (blur, tint, saturate, rim) | `index.css:344` | `Glass.kt` | built | **Frame-time check on phone required** |
 | Edge fade / blur strip | `InboxColumn.tsx` | `ui/components/EdgeEffect.kt` | built, shared by inbox and chat; fade verified in renders, blur NOT verified (JVM cannot blur) | Phase 3a |
-| Onboarding | `OnboardingFlow.tsx` | | NOT STARTED (next chat) | Phase 3c, needs Phase 4 permission / default-role flows |
+| Onboarding (first-launch setup, also from Settings > Setup guide) | `OnboardingFlow.tsx` | `ui/onboarding/`, `platform/SetupPermissions.kt` | built; all 8 steps rendered light + dark; rules tested (steps, skip, summary, blocked-permission logic); NOT on the phone | `checkDefaultSmsApp` after finish waits for Phase 4 (default-SMS role) |
 | Inbox: latest card, list, FAB, history, pager, bars | `ConversationList.tsx`, `InboxColumn.tsx` | `ui/inbox/InboxScreen.kt` | built; light/dark/empty/loading/history/glass renders look right; pager swipe, FAB hide, glass frame times NOT yet run on a phone | Phase 3a |
 | Chat view, its overflow menu, the conversation-details dialog | `ChatView.tsx` | | REDESIGNED (Appendix E): approved 8 Nov 2026; now WIRED to Room (`ChatScreen`, `ChatController`, `ChatFeed`); the wired screen has no render yet and has not run on a phone; link, schedule and full message sheets are stand-ins until 3b | Phase 3a |
 | Search bar results (chats, messages, date banner, older hint) | `SearchResults.tsx` | `ui/search/` | built | rules tested, JVM renders; not on the phone |
