@@ -7,7 +7,7 @@
  *   C. logistic regression on words + word pairs
  *   D. logistic regression on words + word pairs + character 3-5-grams
  * Text model only (the scam rules and the "safe" shortcut are the same for all and left out).
- * Usage: node scripts/spam-experiment.mjs [--csv=file.csv]
+ * Usage: node scripts/spam-experiment.mjs [--csv=file.csv] [--extra=more-training-rows.csv]  (extra rows are added to TRAINING only; tests stay on the main dataset)
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -113,16 +113,18 @@ const seen = new Set(); const rows = [];
 for (const r of dataset) { const k = r.text.toLowerCase().replace(/\s+/g, ' '); if (!seen.has(k)) { seen.add(k); rows.push(r); } }
 let s0 = 11; const rnd0 = () => (s0 = (Math.imul(s0, 1664525) + 1013904223) >>> 0) / 4294967296;
 for (let i = rows.length - 1; i > 0; i--) { const j = Math.floor(rnd0() * (i + 1)); [rows[i], rows[j]] = [rows[j], rows[i]]; }
-const K = 5; const results = { A: [], B: [], C: [], D: [] };
+const extra = args.extra ? readLabelled(fs.readFileSync(path.resolve(args.extra), 'utf8')) : [];
+const K = 5; const results = { A: [], B: [], C: [], D: [], ...(extra.length ? { 'A+extra': [], 'B+extra': [] } : {}) };
 for (let k = 0; k < K; k++) {
   const test = rows.filter((_, i) => i % K === k); const train = rows.filter((_, i) => i % K !== k);
   for (const r of seed) for (let i = 0; i < 3; i++) train.push(r);
-  const models = { A: trainNB(train), B: trainLR(train, 1), C: trainLR(train, 2), D: trainLR(train, 3) };
+  const withExtra = [...train, ...extra];
+  const models = { A: trainNB(train), B: trainLR(train, 1), C: trainLR(train, 2), D: trainLR(train, 3), ...(extra.length ? { 'A+extra': trainNB(withExtra), 'B+extra': trainLR(withExtra, 1) } : {}) };
   for (const [name, f] of Object.entries(models)) for (const r of test) results[name].push({ s: f(r.text), y: r.spam });
   process.stderr.write(`fold ${k + 1}/${K} done\n`);
 }
 console.log(`rows: ${rows.length} (${rows.filter((r) => r.spam).length} spam), seed ${seed.length}; ${K}-fold CV, pooled`);
-const label = { A: 'A naive Bayes (current)', B: 'B LR words', C: 'C LR words+pairs', D: 'D LR words+pairs+char n-grams' };
+const label = { 'A+extra': 'A + extra data (--extra)', 'B+extra': 'B + extra data (--extra)', A: 'A naive Bayes (current)', B: 'B LR words', C: 'C LR words+pairs', D: 'D LR words+pairs+char n-grams' };
 for (const [name, sc] of Object.entries(results)) {
   const m = metrics(sc);
   console.log(`${label[name].padEnd(34)} AUC ${m.auc.toFixed(4)} | recall@1%FP ${m.r1.toFixed(3)} | recall@2%FP ${m.r2.toFixed(3)} | at app cut 0.85: recall ${m.recall85.toFixed(3)} precision ${m.prec85.toFixed(3)} FP ${m.fp85}`);

@@ -44,3 +44,13 @@ Script: `scripts/spam-experiment.mjs` (not part of the build). 5-fold cross-vali
 - Not measured: robustness to obfuscated or non-English scams, and any dataset beyond junioralive.
 - Candidate datasets found, **none approved, licences unverified**: Shade63/scam-classification-multiclass (14,000 Indian-context rows; licence "same as original"), gandharvbakshi SMS dataset (73,470 rows, MIT, gated, labels partly model-predicted), Mendeley Mishra and Soni (5,971 rows; licence not seen), OpenTextShield (MIT, 180M-parameter BERT: too heavy for the phone).
 - Decided by the user: online = **downloads only** (model files in, no SMS text out).
+
+## Addendum 2: dataset licences checked (10 Nov 2026)
+Read from the pages themselves:
+- **junioralive/india-spam-sms-classification** (in use): `LICENSE` is MIT, Copyright (c) 2024 JuniorAlive. Cleared; the README accepts contributions through a form.
+- **Mendeley "SMS Phishing Dataset" (Mishra and Soni, 5,971 rows)**: CC BY 4.0 (attribution required), downloadable without login, file hash verified. **Cleared, but not useful**: mostly English chat messages and Western smishing (only 90 of 5,971 rows use Indian-style wording). Tested as extra training data (`--extra`): naive Bayes false positives on the Indian held-out folds went from 16 to 44 (precision 0.979 -> 0.943), AUC 0.9994 -> 0.9991. **Not used.**
+- **Shade63/scam-classification-multiclass** (14,000 rows): licence says "Same as original dataset", the original is not named, no licence tag. **Not cleared.**
+- **gandharvbakshi SMS datasets**: card says MIT, but also offers commercial licensing on request, says the messages come from real-world sources (possible personal data), the labels are partly LLM-predicted, and downloads need a Hugging Face login. **Not used.**
+- **OpenTextShield**: MIT, but a 180M-parameter model and no public training data. **Not used.**
+- UCI SMS Spam Collection: licence not verified here. Not used (English, not Indian).
+Result: no cleared dataset improves the model on Indian messages. The most useful next data is the user's own Report spam / Not spam taps (already learned on the phone) and new junioralive contributions.
