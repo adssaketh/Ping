@@ -61,4 +61,45 @@ All three paths; duplicates (same SMS by notification button then automatic send
 - Old transactions (saved before this update) with an `n...` id have no stored sender, so they get no "View SMS in Ping" button. Transactions from the date-range import and long-press (system id) do.
 - Paddhu's `build-apk.yml` only runs on pushes to `main`; the new contract workflow also runs on `ping-native-integration`.
 
-## Next (6c): logos (research first, wait for approval), then Phase 7.
+## Next: 6c was done in the next chat (below), then Phase 7.
+
+---
+
+# 6c: logos (Ping, branch `native-rewrite`; Paddhu, branch `ping-native-integration`)
+
+## Decisions (yours, 10-11 Nov 2026)
+- Online source: **Logo.dev free plan** (publishable key in the GitHub secret `LOGO_DEV_KEY`, put into `BuildConfig.LOGO_DEV_KEY` by CI; empty = no Logo.dev) with **Google's favicon service** as fallback. You checked the key in a browser (Axis logo showed).
+- Bundled pack from **Simple Icons** (13) and **Wikimedia Commons** "public domain" files (12). Wide wordmarks were left out or cropped to their symbol; Kotak, LIC, DoT, NDMA, Bank of Baroda, Bajaj, IndusInd, Amazon Pay, UPI and most fund houses come only from the online lookup.
+- Online logos stay on the phone **24 hours** (what Logo.dev's cache header allows). A "no logo found" answer is remembered for 24 hours; a network failure is retried after 10 minutes.
+
+## Built (Ping)
+- `native/tools/logos/` (pack.json = sources and licences, build-pack.mjs, src/): rebuilds `assets/logos/*.webp` (25 files, 192 px, transparent). Licences in `THIRD_PARTY_NOTICES.md`.
+- `domain/BrandTable.kt`: sender core -> brand (key, name, website). About 80 brands, 200 cores. **Unverified, from general knowledge.** `INDBNK` was removed (it was listed under two banks). A duplicate core now fails the tests.
+- `data/logo/LogoRepository.kt` + `LogoUrls.kt`: memory, bundled pack, disk cache (24 h), Logo.dev, Google (accepted only when its shorter side is at least 32 px: Google returns 16 px icons for e.g. Kotak and SBI). Phone numbers and unknown senders never reach the network. Only the website name goes into a URL.
+- `AvatarCircle(logo=)`: logo on a white circle (also in dark mode); the user's own picture / contact photo always wins. Used in inbox rows, latest card, search results, the conversation sheet, and the chat header, thread start and details.
+- Settings (Message Organization): **Fetch business logos** (default on) and **Clear logo cache**. `PingSettings.fetchBusinessLogos`.
+- `platform/LogoProvider.kt`: read-only, exported, authority `${applicationId}.logos`; answers only Paddhu (package AND pinned certificate). **`LogoAccess.PADDHU_CERT_SHA256` is empty, so it refuses everybody until you give me Paddhu's digest.** Removed from `dev`.
+- `brand` / `brandKey` now filled for known senders on all three hand-over paths (from the sender header only). `contract/ping-paddhu/samples` regenerated; `legacy-minimal` still shows what an old Ping sends.
+- Privacy: in-app policy (new "Business logos" section, reworded first highlight and links paragraph), `PRIVACY.md`, `README.md` ("100% offline" removed), profile-menu line now "Your messages stay on this phone". **`PolicyInfo.Version` / Date NOT changed** (decision for you: changing it asks everyone to accept the policy again).
+
+## Built (Paddhu, not compiled here)
+- `MainActivity.kt` method `getLogo` (checks the provider belongs to `com.ping.sms` and Ping's pinned certificate; 24 h cache), `lib/struct/pingLogo.dart`, `PingImportRow.brandKey` (valid shape only), logo on the review-list rows and next to "View SMS in Ping" on a Ping-made transaction. Not in Paddhu's transaction list rows (unknown widget in the fork).
+- `contract/ping-paddhu/SPEC.md` section 10 (both repos, identical).
+
+## Verified here
+- Ping: dev 398 tests, prod 398 tests, 0 failed (includes 22 logo tests and the contract tests). `assembleDevDebug` and `assembleProdDebug` build; prod manifest has the provider `com.ping.sms.logos` (exported), dev has none; both declare INTERNET; 25 logos are in the APK.
+- Paddhu: `TZ=Asia/Kolkata dart run test/ping_contract_test.dart` = 100 checks pass; `dart run tool/check_ping_import.dart` passes. The Dart files parse (`dart format`), but there was no Flutter SDK here: Paddhu's CI is the first real compile of the Kotlin and widget code.
+- Renders (light and dark) looked at: logos, initials fallback, picture-wins case all as intended.
+
+## Not verified / unknown
+- Whether Logo.dev has good logos for the brands outside the pack (needs the phone).
+- The brand table's accuracy.
+- The logo provider on a real phone, and Paddhu's side of it.
+- Phone numbers that look like sender headers are not looked up; short codes (e.g. 56767) are not in the table.
+- A Gradle quirk: a corrupt build-cache entry broke `mergeProjectDex` in this sandbox; building with `--no-build-cache` fixed it. Not a code problem.
+
+## Next chat must verify
+1. Paddhu's CI build is green (Kotlin `getLogo`, Dart widget).
+2. On the phone (Phase 7): inbox logos, Settings switch + clear cache, airplane mode (bundled logos stay, online ones vanish after 24 h), a bank SMS reaching Paddhu with the logo shown there.
+3. Enter Paddhu's certificate digest in `LogoAccess.PADDHU_CERT_SHA256` (and in SPEC section 10), then re-test.
+
