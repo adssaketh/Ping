@@ -63,7 +63,9 @@ object PaddhuShare {
 
     /** One SMS in the date-range export format: app, type, version 1, from = to = the SMS date, one item. Address and body are NOT altered. */
     fun exportJson(id: String, address: String, body: String, dateMs: Long, createdAt: String? = null, brand: String? = null, brandKey: String? = null, kind: String? = null, category: String? = null): String =
-        exportJson(listOf(Item(id, address, body, dateMs, brand, brandKey, kind, category)), dateMs, dateMs, createdAt)
+        com.ping.sms.domain.BrandTable.forSender(address).takeIf { brand == null && brandKey == null }.let { known ->
+            exportJson(listOf(Item(id, address, body, dateMs, brand ?: known?.name, brandKey ?: known?.key, kind, category)), dateMs, dateMs, createdAt)
+        }
 
     /** `new Date().toISOString()`: UTC with milliseconds. */
     fun isoNow(nowMs: Long): String =

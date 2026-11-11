@@ -53,7 +53,7 @@ class OutboxAndSettingsTest {
         assertTrue(d.showOtpInNotifications && d.headsUpBannerEnabled && d.soundEnabled && d.vibrateEnabled && d.smsDeliveryReports)
         assertFalse(d.autoDeleteOtps24h); assertEquals("fade", d.edgeEffect.key); assertEquals("medium", d.edgeBlurLevel.key); assertEquals("medium", d.edgeFade.key)
         assertEquals("solid", d.barStyle.key); assertEquals(62, d.glassOpacity); assertEquals("strong", d.glassBlur.key); assertTrue(d.glassBorder)
-        assertEquals("balanced", d.spamSensitivity.key); assertFalse(d.paddhuAutoSend); assertTrue(d.tappableLinks && d.showCategoriesTabs && d.emergencyAlerts)
+        assertEquals("balanced", d.spamSensitivity.key); assertFalse(d.paddhuAutoSend); assertTrue(d.tappableLinks && d.showCategoriesTabs && d.emergencyAlerts && d.fetchBusinessLogos)
         assertEquals("system", d.themeMode.key); assertEquals(null, d.privacyAcceptedVersion); assertEquals("", d.profileName)
     }
 

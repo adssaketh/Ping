@@ -99,14 +99,15 @@ class PaddhuContractTest {
 
     @Test fun kotlinGeneratesTheSamples() {
         fun same(name: String, generated: String) = assertEquals(name, ContractFiles.json("samples/$name.json"), parse(generated))
-        same("legacy-minimal", PaddhuShare.exportJson(PaddhuIds.smsId(debit, D1), "AX-AXISBK-S", debit, D1))
-        same("auto-send-single", PaddhuShare.exportJson(PaddhuIds.smsId(debit, D1), "AX-AXISBK-S", debit, D1, null, null, null, PaddhuShare.kindOf(debit), "transactions"))
+        // what an OLD Ping sent (no optional fields): a new Paddhu must still read it. The new Ping adds brand and brandKey for known senders.
+        same("legacy-minimal", PaddhuShare.exportJson(listOf(PaddhuShare.Item(PaddhuIds.smsId(debit, D1), "AX-AXISBK-S", debit, D1)), D1, D1, null))
+        same("auto-send-single", PaddhuShare.exportJson(PaddhuIds.smsId(debit, D1), "AX-AXISBK-S", debit, D1, null, null, null, PaddhuShare.kindOf(debit), "transactions")) // brand comes from the sender header
         same("auto-send-fixed-deposit", PaddhuShare.exportJson(PaddhuIds.smsId(fd, D2), "AD-AXISBK-S", fd, D2, null, "Axis Bank", "axisbank", PaddhuShare.kindOf(fd), "transactions"))
         same("long-press", PaddhuShare.exportJson(PaddhuShare.longPressId(null, "m-test-1"), "VM-TESTBK", longPress, D3, "2026-11-07T10:00:00.000Z"))
         same("date-range", PaddhuShare.exportJson(
             listOf(
-                PaddhuShare.Item("1201", "AX-AXISBK-S", debit, D1, kind = PaddhuShare.kindOf(debit), category = "transactions"),
-                PaddhuShare.Item("1202", "JD-AXISBK-S", credit, D2, kind = PaddhuShare.kindOf(credit), category = "transactions"),
+                PaddhuShare.Item("1201", "AX-AXISBK-S", debit, D1, "Axis Bank", "axisbank", PaddhuShare.kindOf(debit), "transactions"),
+                PaddhuShare.Item("1202", "JD-AXISBK-S", credit, D2, "Axis Bank", "axisbank", PaddhuShare.kindOf(credit), "transactions"),
             ),
             D1 - 86_400_000L, D3, "2026-11-07T10:00:00.000Z",
         ))

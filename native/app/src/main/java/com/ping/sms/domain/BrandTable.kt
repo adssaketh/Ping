@@ -27,7 +27,7 @@ idfcfirst | IDFC FIRST Bank | idfcfirstbank.com | IDFCFB IDFCBK IDFCFR
 pnb | Punjab National Bank | pnbindia.in | PNBSMS PNBBNK PNBONE PUNBNK
 bankofbaroda | Bank of Baroda | bankofbaroda.in | BOBSMS BOBTXN BOBCRD BOBANK BOBTRN
 canara | Canara Bank | canarabank.com | CANBNK CANARA CANBKS
-indusind | IndusInd Bank | indusind.com | INDUSB INDBNK INDUSI
+indusind | IndusInd Bank | indusind.com | INDUSB INDUSI
 unionbank | Union Bank of India | unionbankofindia.co.in | UNIONB UBOIBK UNIBNK UBINBK
 boi | Bank of India | bankofindia.co.in | BOIIND BOIBNK BKOFIN
 federalbank | Federal Bank | federalbank.co.in | FEDBNK FEDSMS FEDERL
@@ -38,7 +38,7 @@ bandhanbank | Bandhan Bank | bandhanbank.com | BANDHN BNDHNB BANDHB
 centralbank | Central Bank of India | centralbankofindia.co.in | CENTBK CBOIND
 bankofmaharashtra | Bank of Maharashtra | bankofmaharashtra.in | MAHABK BOMBNK MAHBNK
 iob | Indian Overseas Bank | iob.in | IOBCHN IOBBNK IOBSMS
-indianbank | Indian Bank | indianbank.in | INDBNK INDIAN IBLBNK
+indianbank | Indian Bank | indianbank.in | INDIAN IBLBNK
 ucobank | UCO Bank | ucobank.com | UCOBNK UCOSMS
 scb | Standard Chartered | sc.com | SCBANK SCBIND STDCHR
 hsbc | HSBC | hsbc.co.in | HSBCIN HSBCBK

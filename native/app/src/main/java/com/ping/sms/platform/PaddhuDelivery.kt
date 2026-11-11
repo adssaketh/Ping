@@ -84,10 +84,10 @@ class PaddhuOutbox(
             (TransactionDetector.isTransactionSms(body) || TransactionDetector.isFixedDepositSms(body))
 
     /** The JSON of one new message: from = to = its date, id = `PaddhuIds.smsId`, raw sender and body, `kind` and `category` added (SPEC.md). */
+    /** The brand fields are filled from the sender header by [PaddhuShare.exportJson] when the caller passes none. */
     fun jsonFor(sender: String, body: String, timestamp: Long, category: String?, brand: String? = null, brandKey: String? = null): String =
         PaddhuShare.exportJson(PaddhuIds.smsId(body, timestamp), sender, body, timestamp, null, brand, brandKey, PaddhuShare.kindOf(body), category)
 
-    /** Stores the message (true = new, false = already queued or delivered). Does NOT contact Paddhu. */
     suspend fun store(sender: String, body: String, timestamp: Long, category: String?, brand: String? = null, brandKey: String? = null): Boolean {
         val id = PaddhuIds.smsId(body, timestamp)
         return db.outbox().enqueue(OutboxEntity(id, jsonFor(sender, body, timestamp, category, brand, brandKey), sender, timestamp, now()))

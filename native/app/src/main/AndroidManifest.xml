@@ -60,6 +60,12 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- Phase 6c: business logos for Paddhu Pusthakam. Exported on purpose; LogoProvider only answers Paddhu (package AND signing certificate). -->
+        <provider
+            android:name=".platform.LogoProvider"
+            android:authorities="${applicationId}.logos"
+            android:exported="true" />
+
         <!-- Phase 4b: delivery of the sent / delivered reports (internal) and "respond via message" (needs the system's permission). -->
         <receiver android:name=".platform.SmsStatusReceiver" android:exported="false" />
         <service

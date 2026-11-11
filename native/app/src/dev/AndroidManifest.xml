@@ -18,6 +18,8 @@
         <receiver android:name=".platform.ScheduledSendReceiver" tools:node="remove" />
         <receiver android:name=".platform.BootReceiver" tools:node="remove" />
         <service android:name=".platform.HeadlessSmsSendService" tools:node="remove" />
+        <!-- the test build never talks to Paddhu Pusthakam (A1b), so it does not offer logos either -->
+        <provider android:name=".platform.LogoProvider" android:authorities="${applicationId}.logos" tools:node="remove" />
         <!-- Test only: shows the notification and banner for a made-up text (nothing is written to the phone). How to send one is in docs/handoff/phase-4.md. -->
         <receiver android:name=".platform.DevTestSmsReceiver" android:exported="true">
             <intent-filter><action android:name="com.ping.sms.dev.TEST_SMS" /></intent-filter>

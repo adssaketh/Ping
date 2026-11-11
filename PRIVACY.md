@@ -7,7 +7,7 @@ Ping is an open-source SMS app for Android, developed by Saketh (adsaketh@gmail.
 ## The short version
 
 - Ping never uploads your messages, contacts or pictures anywhere.
-- Ping never connects to the internet itself. If you tap a link in a message, Ping asks first and only then hands it to your browser.
+- Ping never uploads your messages, phone numbers or contacts. It uses the internet to look up the logo of a bank or brand (see "Business logos" below). If you tap a link in a message, Ping asks first and only then hands it to your browser.
 - There is no account, no sign-in and no profile on a server.
 - There are no ads, no analytics and no tracking.
 - Spam detection runs entirely on your phone.
@@ -23,7 +23,7 @@ Ping is an open-source SMS app for Android, developed by Saketh (adsaketh@gmail.
 | Vibrate, keep awake               | To make notifications work reliably.                                                                                                  |
 | Default SMS app role (optional)   | Lets Ping receive messages and keep Android's own message store up to date, for example when you delete a message or mark it as read. |
 
-Android's standard internet permission is declared by the app framework. Ping does not use it to send your data anywhere.
+Ping declares Android's internet permission to look up business logos (see "Business logos" below). It does not use it to send your messages, phone numbers or contacts anywhere.
 
 ## What stays on your device
 
@@ -50,7 +50,7 @@ When a message looks like a one-time code, Ping finds the code on your phone and
 
 ## Links in messages
 
-Web addresses in messages can be tapped. Before opening one, Ping shows an "Open this link?" prompt with the address, and only if you choose Open does it pass the address to your phone's browser. Ping does not connect to the internet itself, and it never loads link previews or visits links in the background.
+Web addresses in messages can be tapped. Before opening one, Ping shows an "Open this link?" prompt with the address, and only if you choose Open does it pass the address to your phone's browser. Ping never loads link previews or visits links in the background.
 
 Once your browser opens a link, the website can see your phone's IP address and the address you opened, and some links contain a code that identifies you. That is between you and the website, and its own privacy policy applies. Links in text messages are a common way for scams to reach people, so only open links you expected, from senders you trust. If a chat looks like spam, the prompt warns you. You can turn tappable links off in Settings, under SMS & Messaging, or on the privacy step of the setup. Links then stay plain text.
 
@@ -98,3 +98,13 @@ If Ping's handling of data ever changes, this page will be updated and the date 
 You can write to this address with any question about privacy, to ask about or complain about how Ping handles data, or to report a problem with the app. We will acknowledge your message within 3 working days and aim to resolve it within one month.
 
 Questions that are not private can also be raised as an issue at [https://github.com/adssaketh/Ping/issues](https://github.com/adssaketh/Ping/issues). Please do not post personal information there; use the email address above for anything private.
+
+## Business logos
+
+Ping shows the logo of a bank or brand instead of its initials. Some logos are bundled with the app. For other brands Ping asks **Logo.dev** and, if that has nothing, **Google's favicon service** over the internet.
+
+- **What is sent:** only the brand's website name (for example the website of a bank), plus what any internet request carries, such as your phone's IP address. Ping's Logo.dev key is sent as well.
+- **What is never sent:** message text, phone numbers, contacts, or the sender code itself. Phone numbers are never looked up; only senders in Ping's own brand table are.
+- **How long:** a downloaded logo is kept on your phone for 24 hours (what Logo.dev's cache rules allow); a "no logo found" answer is remembered for 24 hours.
+- **Your control:** Settings > Message Organization > "Fetch business logos" turns the lookup off (bundled logos still show). "Clear logo cache" deletes the saved logos.
+- Their privacy policies apply to those requests: https://www.logo.dev/privacy and https://policies.google.com/privacy.

@@ -20,12 +20,13 @@ class PolicySection(val icon: LucideIcon, val title: String, val blocks: List<Po
 
 /**
  * The words of `PrivacyPolicyModal.tsx`, copied as they are (HTML entities written as the characters they stand for).
- * NOTE for Phase 6/7: master prompt A6/A7 requires this text to change once logos and model updates use the network
- * ("Ping does not connect to the internet itself" is no longer true then). Not changed here: the decisions are not made yet.
+ * Phase 6c: logos use the network (master prompt A6), so "Nothing leaves your phone" and "does not connect to the internet" are
+ * reworded and a "Business logos" section is added. PolicyInfo.Version / Date are NOT bumped here (that would ask everyone to
+ * accept again): the user decides.
  */
 object PolicyText {
     val Highlights = listOf(
-        Highlight(Lucide.WifiOff, "Nothing leaves your phone", "Ping never uploads your messages or contacts. Links you tap open in your browser, after Ping asks."),
+        Highlight(Lucide.WifiOff, "Your messages stay on your phone", "Ping never uploads your messages, phone numbers or contacts. The only things it fetches are logos of banks and brands (using just the brand\u2019s website name) and, later, spam-model updates. Links you tap open in your browser, after Ping asks."),
         Highlight(Lucide.Users, "No account needed", "No sign-in, no profile, nothing to create."),
         Highlight(Lucide.ShieldCheck, "No ads or tracking", "No analytics, no advertising, no data sold."),
         Highlight(Lucide.Trash2, "You are in control", "Remove your data any time from Settings."),
@@ -96,7 +97,15 @@ object PolicyText {
             Lucide.ExternalLink, "Links in messages",
             listOf(
                 PolicyBlock.Para(
-                    "Web addresses in messages can be tapped. Ping first asks \u201COpen this link?\u201D and, only if you choose Open, hands the address to your browser. Ping does not connect to the internet itself and never loads link previews or visits links in the background. Once your browser opens a link, that website can see your phone\u2019s IP address and the address you opened, and its own privacy policy applies. Links in text messages are a common way for scams to reach people, so open only links you expected from senders you trust. You can turn tappable links off in Settings, under SMS & Messaging, or on the privacy step of the setup; links then stay plain text.",
+                    "Web addresses in messages can be tapped. Ping first asks \u201COpen this link?\u201D and, only if you choose Open, hands the address to your browser. Ping never loads link previews and never visits links in the background. Once your browser opens a link, that website can see your phone\u2019s IP address and the address you opened, and its own privacy policy applies. Links in text messages are a common way for scams to reach people, so open only links you expected from senders you trust. You can turn tappable links off in Settings, under SMS & Messaging, or on the privacy step of the setup; links then stay plain text.",
+                ),
+            ),
+        ),
+        PolicySection(
+            Lucide.Sparkles, "Business logos",
+            listOf(
+                PolicyBlock.Para(
+                    "Ping shows the logo of a bank or brand instead of its initials. Some logos come with the app. For others, Ping asks a logo service (Logo.dev, and Google\u2019s favicon service as a fallback) over the internet. Only the brand\u2019s website name, for example the website of your bank, is sent, together with your phone\u2019s IP address as with any internet request. Your messages, phone numbers, contacts and the sender codes you receive are never sent. Phone numbers are never looked up. Logos are kept on your phone for 24 hours. You can turn the lookup off, or clear the saved logos, in Settings under Message Organization. The logos that come with Ping always show.",
                 ),
             ),
         ),

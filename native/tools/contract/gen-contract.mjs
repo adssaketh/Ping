@@ -28,12 +28,12 @@ const wrap = (items, from, to, createdAt) => { const o = { app: 'Ping', type: 'p
 const write = (path, obj) => writeFileSync(join(root, path), JSON.stringify(obj, null, 1) + '\n');
 
 write('samples/legacy-minimal.json', wrap([{ id: smsId(B_DEBIT, D1), address: 'AX-AXISBK-S', body: B_DEBIT, date: D1 }], D1, D1));
-write('samples/auto-send-single.json', wrap([{ id: smsId(B_DEBIT, D1), address: 'AX-AXISBK-S', body: B_DEBIT, date: D1, kind: 'transaction', category: 'transactions' }], D1, D1));
+write('samples/auto-send-single.json', wrap([{ id: smsId(B_DEBIT, D1), address: 'AX-AXISBK-S', body: B_DEBIT, date: D1, brand: 'Axis Bank', brandKey: 'axisbank', kind: 'transaction', category: 'transactions' }], D1, D1));
 write('samples/auto-send-fixed-deposit.json', wrap([{ id: smsId(B_FD, D2), address: 'AD-AXISBK-S', body: B_FD, date: D2, brand: 'Axis Bank', brandKey: 'axisbank', kind: 'fixed_deposit', category: 'transactions' }], D2, D2));
 write('samples/long-press.json', wrap([{ id: 'ping-m-test-1', address: 'VM-TESTBK', body: B_LONG, date: D3 }], D3, D3, '2026-11-07T10:00:00.000Z'));
 write('samples/date-range.json', wrap([
-  { id: '1201', address: 'AX-AXISBK-S', body: B_DEBIT, date: D1, kind: 'transaction', category: 'transactions' },
-  { id: '1202', address: 'JD-AXISBK-S', body: B_CREDIT, date: D2, kind: 'transaction', category: 'transactions' },
+  { id: '1201', address: 'AX-AXISBK-S', body: B_DEBIT, date: D1, brand: 'Axis Bank', brandKey: 'axisbank', kind: 'transaction', category: 'transactions' },
+  { id: '1202', address: 'JD-AXISBK-S', body: B_CREDIT, date: D2, brand: 'Axis Bank', brandKey: 'axisbank', kind: 'transaction', category: 'transactions' },
 ], D1 - 86400000, D3, '2026-11-07T10:00:00.000Z'));
 
 const idBodies = [B_DEBIT, B_CREDIT, B_FD, B_LONG, 'Rs.100 \u20b9 debited\nline two\t tab', 'emoji \ud83d\ude00 debited INR 5', ''];

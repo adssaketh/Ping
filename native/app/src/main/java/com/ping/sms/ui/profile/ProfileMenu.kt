@@ -162,7 +162,7 @@ fun ProfileMenu(
             MenuRow(Lucide.Code, "Open source & credits", 0, onClick = callbacks.onCredits)
             Row(Modifier.padding(top = 4.dp).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 PingIcon(Lucide.ShieldCheck, c.accent, 16.dp)
-                PingText("Your data is protected on-device", 12f, c.variant)
+                PingText("Your messages stay on this phone", 12f, c.variant)
             }
         }
     }

@@ -10,7 +10,7 @@ shortcuts, on-device spam protection and local backup and restore.
 
 
 - **Open source:** the code in this repository is everything the app does.
-- **100% offline:** Ping never sends your messages, contacts or anything else off your phone.
+- **Private:** Ping never sends your messages, phone numbers or contacts off your phone. The only internet use is looking up the logo of a bank or brand (just the brand's website name is sent, and you can turn it off in Settings) and, later, downloading spam-model updates.
 - **Spam protection:** runs on your phone, learns from your own Not spam / Report spam choices.
 
 ## Credits

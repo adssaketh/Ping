@@ -58,7 +58,7 @@ class InfoScreensTest {
 
     @Test fun policyData() {
         assertEquals("2026-10-25", PolicyInfo.Version); assertEquals("25 October 2026", PolicyInfo.Date)
-        assertEquals(4, PolicyText.Highlights.size); assertEquals(12, PolicyText.Sections.size)
+        assertEquals(4, PolicyText.Highlights.size); assertEquals(13, PolicyText.Sections.size)
         // the first list (access) has no bullets, "never" and "choices" have discs
         val lists = PolicyText.Sections.flatMap { it.blocks }.filterIsInstance<PolicyBlock.Bullets>()
         assertEquals(listOf(false, true, true), lists.map { it.disc })

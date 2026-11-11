@@ -31,7 +31,7 @@ object PaddhuRange {
     fun msgSharing(n: Int) = "Sharing $n transaction messages. Choose Paddhu Pusthakam."
 
     /** `paddhuExportRows`: what goes into the file (also what the Settings counter counts), oldest first. */
-    fun items(rows: List<PaddhuRangeRow>, includeFixedDeposits: Boolean = INCLUDE_FIXED_DEPOSITS, brand: (String) -> Pair<String, String>? = { null }): List<PaddhuShare.Item> =
+    fun items(rows: List<PaddhuRangeRow>, includeFixedDeposits: Boolean = INCLUDE_FIXED_DEPOSITS, brand: (String) -> Pair<String, String>? = { a -> com.ping.sms.domain.BrandTable.forSender(a)?.let { it.name to it.key } }): List<PaddhuShare.Item> =
         rows.asSequence()
             .filter { !TransactionDetector.looksLikePhoneNumber(it.address) }
             .filter { TransactionDetector.isTransactionSms(it.text) || (includeFixedDeposits && TransactionDetector.isFixedDepositSms(it.text)) }
