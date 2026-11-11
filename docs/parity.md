@@ -62,3 +62,7 @@ Nothing is "verified" in Phase 1: no screen of the native app has been run on th
 | Business logos in avatars (A6, new in 6c) | none in the old app | `data/logo/`, `domain/BrandTable.kt`, `AvatarCircle(logo=)`, `ui/components/LogoState.kt`, `assets/logos/` | built; rows + latest card rendered light and dark (`build/renders/logo-*.png`); NOT on the phone | order: your business picture / contact photo, then bundled logo, then Logo.dev, then Google favicon, then initials |
 | Settings: Fetch business logos + Clear logo cache | new rows in Message Organization | `SettingsScreen.kt` (`OrganizationCard`) | built; styled like the rows around them; not on the phone | switch only controls the online lookup; bundled logos always show |
 
+
+
+## Decisions by the owner (11 Nov 2026)
+- "Request Permissions" and "Sync Contacts" are NOT in Settings on purpose (the owner asked for them to be removed earlier). Not a parity gap.

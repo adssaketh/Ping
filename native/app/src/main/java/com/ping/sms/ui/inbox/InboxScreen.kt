@@ -216,7 +216,9 @@ fun InboxScreen(
     Box(modifier.fillMaxSize().background(c.screen)) {
         // ---- the list(s): source of the blur behind the bars ----
         Box(
-            Modifier.fillMaxSize().hazeSource(haze)
+            // The screen colour is painted INSIDE the blur source: with an opaque base the blur behind a glass bar is opaque too. Without it
+            // the blurred copy of the rows is mostly transparent and the sharp rows under the bar show straight through (seen on the phone, 11 Nov).
+            Modifier.fillMaxSize().hazeSource(haze).background(c.screen)
                 .onSizeChanged { pageW = it.width }
                 .then(if (pagerEnabled) Modifier.draggable(dragState, Orientation.Horizontal, onDragStarted = { neighborsOn = true }, onDragStopped = { onDragEnd(it) }) else Modifier),
         ) {

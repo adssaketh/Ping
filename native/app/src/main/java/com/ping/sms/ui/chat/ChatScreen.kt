@@ -158,7 +158,8 @@ fun ChatScreen(
     fun copy(value: String, message: String) = scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Ping", value))); controller.showToast(message) }
 
     Box(modifier.fillMaxSize().background(c.screen)) {
-        Box(Modifier.fillMaxSize().hazeSource(haze).onSizeChanged { viewportPx = it.height }) {
+        // screen colour inside the blur source, see InboxScreen
+        Box(Modifier.fillMaxSize().hazeSource(haze).background(c.screen).onSizeChanged { viewportPx = it.height }) {
             if (feed == null) ChatSkeleton(topBar)
             else LazyColumn(
                 state = list, reverseLayout = true,
