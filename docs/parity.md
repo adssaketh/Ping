@@ -12,7 +12,7 @@ Nothing is "verified" in Phase 1: no screen of the native app has been run on th
 | Skeleton + top progress | `Skeleton.tsx` | `Skeleton.kt` | built | |
 | Press feedback | `index.css:104` | `PressFeedback.kt` | built | |
 | Shadows | Tailwind | `CssShadow.kt` | built | blur->radius mapping unverified |
-| Bottom tabs (sliding pill, badges) | `BottomTabs.tsx` | `BottomTabs.kt` | built | Glow = glass blur (see design-tokens 7) |
+| Bottom tabs | `BottomTabs.tsx` | `BottomTabs.kt` | **redesigned (approved 10 Nov 2026)**: liquid pill, icons-only shrink while scrolling; built, rest/half/compact renders checked (light, dark); stretch frame and smoothness NOT checked, phone needed | Reports its full height always (tested); animates only in layout/draw |
 | Collapsing top bar + logo | `TopSearchBar.tsx`, `.topbar-*` | `TopBar.kt` | built | Real text field (clear X, focus ring, hold-open, expand-and-focus) built in 3b; look not yet checked on the phone |
 | Bar collapse thresholds | `ConversationList.tsx:258` | `BarCollapse.kt` | built | |
 | Sheet scaffold | `ConversationActionSheet.tsx:178` | `Sheet.kt` | built | Predictive back in Phase 3 |

@@ -51,6 +51,9 @@ object PingMotion {
     fun <T> standard(): SpringSpec<T> = fromFramer(420f, 36f, 0.9f)
     fun <T> bouncy(): SpringSpec<T> = fromFramer(520f, 26f, 0.85f)
     fun <T> soft(): SpringSpec<T> = fromFramer(300f, 34f, 1f)
+    /** Bottom bar liquid pill (approved redesign, 10 Nov 2026): the edge towards the new tab runs ahead with a light bounce, the other edge follows. */
+    fun <T> liquidLead(): SpringSpec<T> = spring(dampingRatio = 0.68f, stiffness = 700f)
+    fun <T> liquidTrail(): SpringSpec<T> = spring(dampingRatio = 0.82f, stiffness = 240f)
 
     fun <T> fromFramer(stiffness: Float, damping: Float, mass: Float): SpringSpec<T> = spring(
         dampingRatio = SpringConversion.dampingRatio(stiffness, damping, mass),

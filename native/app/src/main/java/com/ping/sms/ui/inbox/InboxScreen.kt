@@ -287,6 +287,7 @@ fun InboxScreen(
                     unread = snapshot.unreadByTab,
                     onSelect = { nav.selectTab(PagerFilters[it]) },
                     glass = glass, hazeState = haze,
+                    scrolling = { curState.isScrollInProgress },
                 )
             }
         }
