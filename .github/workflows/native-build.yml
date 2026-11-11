@@ -26,6 +26,12 @@ jobs:
         with:
           gradle-version: '9.9.0'
 
+      # Robolectric downloads an Android jar per SDK level (34 and 35 here) from Maven Central. Run #? on 11 Nov 2026 failed 4 SDK-34 test
+      # classes with an IOException while fetching it (a network hiccup, not a code problem). Caching the jars removes that dependency.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-jars-${{ runner.os }}-sdk34-35
       - uses: actions/setup-node@v5
         with:
           node-version: 22
