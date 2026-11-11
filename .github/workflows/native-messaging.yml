@@ -4,6 +4,8 @@ name: Native messaging test (Ping as default SMS app, on an emulator)
 # The `prod` debug build is made the default SMS app (role manager), two texts are injected through the emulator modem
 # (`adb emu sms send`, a real SMS_DELIVER broadcast) and MessagingEmulatorTest checks the results.
 # Run #7 (11 Nov 2026) failed at the role step: `cmd role add-role-holder` timed out (TimeoutException) on the emulator. The step now retries 5 times and saves the role-related logcat in the artifact. Whether the timeout is only emulator slowness or Ping not qualifying for the SMS role is UNKNOWN until the next run.
+# 11 Nov 2026: runs #7/#8 died with "Not enough space to create userdata partition" (5.4 GB free, 7.4 GB needed): the runner is freed first and
+# the emulator gets a 4 GB data disk.
 on:
   workflow_dispatch:
   push:
@@ -43,12 +45,20 @@ jobs:
           cp app/build/outputs/apk/prod/debug/app-prod-debug.apk "$RUNNER_TEMP/new.apk"
           cp app/build/outputs/apk/androidTest/prod/debug/app-prod-debug-androidTest.apk "$RUNNER_TEMP/new-test.apk"
 
+      - name: Free disk space (the emulator needs several GB; GitHub's runner image was nearly full)
+        run: |
+          df -h / | tail -1
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /usr/share/swift "$AGENT_TOOLSDIRECTORY/CodeQL" || true
+          sudo docker image prune --all --force > /dev/null 2>&1 || true
+          df -h / | tail -1
+
       - name: Emulator run
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           arch: x86_64
           target: google_apis
+          disk-size: 4096M
           disable-animations: true
           script: |
             adb install -r "$RUNNER_TEMP/new.apk"

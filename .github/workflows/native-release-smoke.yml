@@ -55,12 +55,20 @@ jobs:
           fi
           cp app/build/outputs/apk/prod/release/app-prod-release.apk "$RUNNER_TEMP/release.apk"
 
+      - name: Free disk space (the emulator needs several GB; GitHub's runner image was nearly full)
+        run: |
+          df -h / | tail -1
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /usr/share/swift "$AGENT_TOOLSDIRECTORY/CodeQL" || true
+          sudo docker image prune --all --force > /dev/null 2>&1 || true
+          df -h / | tail -1
+
       - name: Emulator run
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           arch: x86_64
           target: google_apis
+          disk-size: 4096M
           disable-animations: true
           script: |
             adb install -r "$RUNNER_TEMP/release.apk"
