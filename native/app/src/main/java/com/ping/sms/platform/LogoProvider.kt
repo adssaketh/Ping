@@ -24,10 +24,10 @@ import java.security.MessageDigest
  */
 object LogoAccess {
     /**
-     * SHA-256 of Paddhu Pusthakam's signing certificate, 64 lower-case hex digits. UNKNOWN until the user reads it from their Paddhu
-     * APK (`keytool -printcert -jarfile paddhu.apk`): while this set is empty the provider answers nobody.
+     * SHA-256 of Paddhu Pusthakam's signing certificate (read with apksigner from the user's Paddhu 5.4.15 APK, 11 Nov 2026), 64 lower-case hex
+     * digits. A Paddhu signed with another key is refused. If Paddhu is ever re-signed, change it here AND in contract/ping-paddhu/SPEC.md section 10.
      */
-    val PADDHU_CERT_SHA256: Set<String> = emptySet()
+    val PADDHU_CERT_SHA256: Set<String> = setOf("946411ac038d0610e8348489d0c61834910d558a50acc4bfe083d27cfc4b0f03")
 
     /** Pure decision, tested on the JVM. [certsOf] gives the certificate digests of a package, or null when they cannot be read. */
     fun allowed(callerPackages: List<String>?, certsOf: (String) -> Set<String>?, pinned: Set<String>): Boolean {

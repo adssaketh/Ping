@@ -32,9 +32,13 @@ class LogoUrlsAndAccessTest {
         assertFalse("unknown caller", LogoAccess.allowed(null, { setOf(good) }, setOf(good)))
     }
 
-    @Test fun nothingIsPinnedYetSoNobodyIsAllowed() {
-        assertTrue("Paddhu's digest is not known yet: fill it in LogoAccess.PADDHU_CERT_SHA256", LogoAccess.PADDHU_CERT_SHA256.isEmpty() || LogoAccess.PADDHU_CERT_SHA256.all { it.matches(Regex("^[0-9a-f]{64}$")) })
-        assertFalse(LogoAccess.allowed(listOf(PaddhuShare.PACKAGE), { setOf(good) }, emptySet()))
+    @Test fun theRealPinnedDigestIsPaddhusAndNothingElseIsAllowed() {
+        val pinned = LogoAccess.PADDHU_CERT_SHA256
+        assertEquals(setOf("946411ac038d0610e8348489d0c61834910d558a50acc4bfe083d27cfc4b0f03"), pinned)
+        assertTrue(pinned.all { it.matches(Regex("^[0-9a-f]{64}$")) })
+        assertTrue(LogoAccess.allowed(listOf(PaddhuShare.PACKAGE), { pinned }, pinned))
+        assertFalse(LogoAccess.allowed(listOf(PaddhuShare.PACKAGE), { setOf(other) }, pinned))
+        assertFalse("no pinned digest at all refuses everybody", LogoAccess.allowed(listOf(PaddhuShare.PACKAGE), { setOf(good) }, emptySet()))
     }
 
     @Test fun pathsResolveThroughTheSameBrandTable() {

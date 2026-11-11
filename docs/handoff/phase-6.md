@@ -78,7 +78,7 @@ All three paths; duplicates (same SMS by notification button then automatic send
 - `data/logo/LogoRepository.kt` + `LogoUrls.kt`: memory, bundled pack, disk cache (24 h), Logo.dev, Google (accepted only when its shorter side is at least 32 px: Google returns 16 px icons for e.g. Kotak and SBI). Phone numbers and unknown senders never reach the network. Only the website name goes into a URL.
 - `AvatarCircle(logo=)`: logo on a white circle (also in dark mode); the user's own picture / contact photo always wins. Used in inbox rows, latest card, search results, the conversation sheet, and the chat header, thread start and details.
 - Settings (Message Organization): **Fetch business logos** (default on) and **Clear logo cache**. `PingSettings.fetchBusinessLogos`.
-- `platform/LogoProvider.kt`: read-only, exported, authority `${applicationId}.logos`; answers only Paddhu (package AND pinned certificate). **`LogoAccess.PADDHU_CERT_SHA256` is empty, so it refuses everybody until you give me Paddhu's digest.** Removed from `dev`.
+- `platform/LogoProvider.kt`: read-only, exported, authority `${applicationId}.logos`; answers only Paddhu (package AND pinned certificate). `LogoAccess.PADDHU_CERT_SHA256` = `946411ac038d0610e8348489d0c61834910d558a50acc4bfe083d27cfc4b0f03` (read with apksigner from the Paddhu 5.4.15 APK you gave me; one signer). Removed from `dev`.
 - `brand` / `brandKey` now filled for known senders on all three hand-over paths (from the sender header only). `contract/ping-paddhu/samples` regenerated; `legacy-minimal` still shows what an old Ping sends.
 - Privacy: in-app policy (new "Business logos" section, reworded first highlight and links paragraph), `PRIVACY.md`, `README.md` ("100% offline" removed), profile-menu line now "Your messages stay on this phone". **`PolicyInfo.Version` / Date NOT changed** (decision for you: changing it asks everyone to accept the policy again).
 
@@ -101,5 +101,5 @@ All three paths; duplicates (same SMS by notification button then automatic send
 ## Next chat must verify
 1. Paddhu's CI build is green (Kotlin `getLogo`, Dart widget).
 2. On the phone (Phase 7): inbox logos, Settings switch + clear cache, airplane mode (bundled logos stay, online ones vanish after 24 h), a bank SMS reaching Paddhu with the logo shown there.
-3. Enter Paddhu's certificate digest in `LogoAccess.PADDHU_CERT_SHA256` (and in SPEC section 10), then re-test.
+3. Check on the phone that Paddhu really shows logos (the pinned digest comes from the APK you uploaded; if your installed Paddhu is signed differently the provider refuses it).
 
