@@ -3,7 +3,7 @@ name: Native messaging test (Ping as default SMS app, on an emulator)
 # Master prompt Phase 4: receive, notify (Copy OTP, Add to Paddhu, grouping), send with status, scheduled send, backup/restore, on a REAL Android.
 # The `prod` debug build is made the default SMS app (role manager), two texts are injected through the emulator modem
 # (`adb emu sms send`, a real SMS_DELIVER broadcast) and MessagingEmulatorTest checks the results.
-# NOT YET RUN: the first run is the first proof (Phase 4d).
+# Run #7 (11 Nov 2026) failed at the role step: `cmd role add-role-holder` timed out (TimeoutException) on the emulator. The step now retries 5 times and saves the role-related logcat in the artifact. Whether the timeout is only emulator slowness or Ping not qualifying for the SMS role is UNKNOWN until the next run.
 on:
   workflow_dispatch:
   push:
@@ -54,7 +54,8 @@ jobs:
             adb install -r "$RUNNER_TEMP/new.apk"
             adb install -r "$RUNNER_TEMP/new-test.apk"
             for p in READ_SMS SEND_SMS RECEIVE_SMS RECEIVE_MMS RECEIVE_WAP_PUSH READ_CONTACTS POST_NOTIFICATIONS; do adb shell pm grant com.ping.sms android.permission.$p; done
-            adb shell cmd role add-role-holder --user 0 android.app.role.SMS com.ping.sms
+            for i in 1 2 3 4 5; do adb shell cmd role add-role-holder --user 0 android.app.role.SMS com.ping.sms 0 && break; echo "role attempt $i failed"; sleep 10; done; true
+            adb logcat -d | grep -iE "role|com.ping.sms" | tail -80 > "$RUNNER_TEMP/role-logcat.txt" || true
             adb shell cmd role get-role-holders --user 0 android.app.role.SMS
             adb shell am start -n com.ping.sms/.MainActivity && sleep 10
             adb emu sms send AX-AXISBK-S "Your OTP is 482913. Do not share."
