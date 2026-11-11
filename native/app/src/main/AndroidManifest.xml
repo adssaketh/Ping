@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- lets Ping open Paddhu Pusthakam (Android 11+ package visibility). Same as today's manifest. -->
     <queries>
@@ -28,6 +29,9 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Ping">
+
+        <!-- Phase 7: lets `adb shell` (the benchmarks, perfetto) profile the RELEASE build. Only the shell can, no other app. -->
+        <profileable android:shell="true" tools:targetApi="q" />
 
         <!-- Phase 4: the SMS/MMS receivers, status receiver and respond-via-message service are below; the default-SMS intent filter is in
              src/prod. FileProvider (${applicationId}.fileprovider) and the logo provider (${applicationId}.logos) arrive in

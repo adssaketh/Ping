@@ -119,6 +119,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.text)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.animation)
+    implementation(libs.androidx.profileinstaller) // installs the Baseline Profile on first start (also for APKs installed outside a store)
     implementation(libs.haze)
     implementation(libs.haze.blur)
     debugImplementation(libs.androidx.compose.ui.tooling)
