@@ -88,7 +88,7 @@ val CompactBarWidth = 308.dp
 /** Bar height incl. its outer padding (top 4 + bottom 6): what the list reserves under the bar before the real height is measured. */
 const val BottomBarDefaultDp = 94
 /** Quiet time after the last scroll before the bar grows back. */
-const val BottomBarIdleMs = 220L
+const val BottomBarIdleMs = 120L
 
 @Composable
 fun PingBottomTabs(
@@ -100,6 +100,8 @@ fun PingBottomTabs(
     hazeState: HazeState? = null,
     /** True while the list scrolls. Read outside composition. */
     scrolling: () -> Boolean = { false },
+    /** True while the user is scrolling DOWN (shrink); false as soon as they scroll up (grow at once). Read outside composition. */
+    compactIntent: () -> Boolean = { true },
     /** Fixed 0..1 shrink for renders and tests; null = follow [scrolling]. */
     compactProgress: Float? = null,
 ) {
@@ -111,12 +113,15 @@ fun PingBottomTabs(
 
     val compact = remember { Animatable(compactProgress ?: 0f) }
     val scrollingNow by rememberUpdatedState(scrolling)
+    val intentNow by rememberUpdatedState(compactIntent)
     LaunchedEffect(compactProgress) {
         if (compactProgress != null) {
             compact.snapTo(compactProgress)
         } else {
-            snapshotFlow { scrollingNow() }.distinctUntilChanged().collectLatest { on ->
+            snapshotFlow { scrollingNow() && intentNow() }.distinctUntilChanged().collectLatest { on ->
                 if (on) compact.animateTo(1f, PingMotion.standard())
+                // scrolling up: grow immediately; list stopped: grow after a short pause
+                else if (scrollingNow()) compact.animateTo(0f, PingMotion.barGrow())
                 else { delay(BottomBarIdleMs); compact.animateTo(0f, PingMotion.bouncy()) }
             }
         }

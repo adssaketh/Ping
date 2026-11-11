@@ -21,7 +21,14 @@ class BarCollapseTracker {
     /** The floating button tucks away while you scroll down and returns when you scroll up (`fabHidden`, ConversationList.tsx line 267). */
     var fabHidden by mutableStateOf(false)
         private set
+    /** The bottom bar shrinks to icons while you scroll DOWN and grows the moment you scroll UP (direction, not idle time). Read outside composition. */
+    var barCompact by mutableStateOf(false)
+        private set
     private var last = 0f
+
+    fun onDirection(dyDp: Float, atTop: Boolean) {
+        if (atTop || dyDp > 1f) barCompact = false else if (dyDp < -1f) barCompact = true
+    }
 
     /** [top] = scroll offset in dp from the very top of the list. */
     fun onScroll(top: Float) {
@@ -36,7 +43,7 @@ class BarCollapseTracker {
     fun expand() { collapsed = false }
 
     /** A new tab starts at the top again: bar expanded, button back, position forgotten. */
-    fun reset() { collapsed = false; fabHidden = false; last = 0f }
+    fun reset() { collapsed = false; fabHidden = false; barCompact = false; last = 0f }
 }
 
 /**
@@ -47,6 +54,7 @@ class ScrollDistance(private val tracker: BarCollapseTracker, private val densit
     private var top = 0f
     override fun onPostScroll(consumed: androidx.compose.ui.geometry.Offset, available: androidx.compose.ui.geometry.Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): androidx.compose.ui.geometry.Offset {
         top = if (atTop()) 0f else maxOf(0f, top - consumed.y / density)
+        tracker.onDirection(consumed.y / density, atTop())
         tracker.onScroll(top)
         return androidx.compose.ui.geometry.Offset.Zero
     }

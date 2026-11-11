@@ -52,6 +52,8 @@ object PingMotion {
     fun <T> bouncy(): SpringSpec<T> = fromFramer(520f, 26f, 0.85f)
     fun <T> soft(): SpringSpec<T> = fromFramer(300f, 34f, 1f)
     /** Bottom bar liquid pill (approved redesign, 10 Nov 2026): the edge towards the new tab runs ahead with a light bounce, the other edge follows. */
+    /** Bottom bar growing back while the user scrolls up: quick, one light bounce. */
+    fun <T> barGrow(): SpringSpec<T> = spring(dampingRatio = 0.78f, stiffness = 650f)
     fun <T> liquidLead(): SpringSpec<T> = spring(dampingRatio = 0.68f, stiffness = 700f)
     fun <T> liquidTrail(): SpringSpec<T> = spring(dampingRatio = 0.82f, stiffness = 240f)
 
