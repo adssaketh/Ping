@@ -40,8 +40,10 @@ android {
 
     buildTypes {
         release {
-            // R8 and resource shrinking are switched on in Phase 7 (with the Baseline Profile).
-            isMinifyEnabled = false
+            // Phase 7: R8 shrinks and optimises (names stay readable, see proguard-rules.pro); unused resources are removed.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (!System.getenv("PING_KEYSTORE_PATH").isNullOrEmpty()) {
                 signingConfig = signingConfigs.getByName("ping")
             }

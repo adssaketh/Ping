@@ -1,0 +1,84 @@
+name: Native release smoke test (minified prod APK, on an emulator)
+
+# Phase 7: R8 and resource shrinking are on for release builds. Unit tests cannot show that the MINIFIED app starts and still handles an
+# SMS, so this job builds the signed `prodRelease` APK (the one that will be installed over the old Ping), makes it the default SMS app
+# on an emulator, starts it, injects two texts through the emulator modem and checks: the app process lives, no FATAL EXCEPTION
+# from com.ping.sms, and the OTP text produced a notification from the app.
+# It is a smoke test, not a full test: the 10 detailed messaging checks run against the debug build in native-messaging.yml.
+# NOT YET RUN (written 11 Nov 2026). If the role grant times out, see the retry in native-messaging.yml.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ native-rewrite ]
+    paths: [ 'native/**', '.github/workflows/native-release-smoke.yml' ]
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: '21' }
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '9.9.0' }
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+
+      - name: Build the signed prodRelease APK (R8 on)
+        env:
+          PING_KEYSTORE_BASE64: ${{ secrets.PING_KEYSTORE_BASE64 }}
+          PING_KEYSTORE_PASSWORD: ${{ secrets.PING_KEYSTORE_PASSWORD }}
+          PING_KEY_ALIAS: ${{ secrets.PING_KEY_ALIAS }}
+          PING_KEY_PASSWORD: ${{ secrets.PING_KEY_PASSWORD }}
+        run: |
+          R=native/app/src/main/res
+          mkdir -p $R/drawable-nodpi
+          for d in mipmap-hdpi mipmap-mdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do mkdir -p $R/$d; cp android/app/src/main/res/$d/*.png $R/$d/; done
+          cp public/ping-logo-text.png $R/drawable-nodpi/ping_logo_text.png
+          cp public/ping-logo-dot.png  $R/drawable-nodpi/ping_logo_dot.png
+          npm ci || npm install --legacy-peer-deps
+          mkdir -p native/app/src/main/java/com/ping/sms/ui/icons
+          node native/tools/icons/gen-icons.mjs
+          cd native
+          if [ -n "$PING_KEYSTORE_BASE64" ]; then
+            echo "$PING_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/ping-release.jks"
+            export PING_KEYSTORE_PATH="$RUNNER_TEMP/ping-release.jks"
+            gradle :app:assembleProdRelease --no-daemon
+          else
+            echo "No signing key: the unsigned release APK cannot be installed, so this job cannot test it." ; exit 1
+          fi
+          cp app/build/outputs/apk/prod/release/app-prod-release.apk "$RUNNER_TEMP/release.apk"
+
+      - name: Emulator run
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb install -r "$RUNNER_TEMP/release.apk"
+            for p in READ_SMS SEND_SMS RECEIVE_SMS RECEIVE_MMS RECEIVE_WAP_PUSH READ_CONTACTS POST_NOTIFICATIONS; do adb shell pm grant com.ping.sms android.permission.$p; done
+            for i in 1 2 3 4 5; do adb shell cmd role add-role-holder --user 0 android.app.role.SMS com.ping.sms 0 && break; echo "role attempt $i failed"; sleep 10; done; true
+            adb shell cmd role get-role-holders --user 0 android.app.role.SMS | tee "$RUNNER_TEMP/smoke-role.txt"
+            adb logcat -c
+            adb shell am start -n com.ping.sms/.MainActivity && sleep 15
+            adb emu sms send AX-AXISBK-S "Your OTP is 482913. Do not share."
+            adb emu sms send AX-HDFCBK-S "INR 50.00 debited A/c no. XX0000 07-11-26. UPI/P2M/242037265935/Test shop"
+            sleep 15
+            adb logcat -d > "$RUNNER_TEMP/smoke-logcat.txt" || true
+            adb shell dumpsys notification --noredact > "$RUNNER_TEMP/smoke-notifications.txt" || true
+            adb shell pidof com.ping.sms | tee "$RUNNER_TEMP/smoke-pid.txt"
+            test -s "$RUNNER_TEMP/smoke-pid.txt"
+            ! grep -E "FATAL EXCEPTION|AndroidRuntime: Process: com.ping.sms" "$RUNNER_TEMP/smoke-logcat.txt"
+            grep -q "pkg=com.ping.sms" "$RUNNER_TEMP/smoke-notifications.txt"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: release-smoke-output, path: '${{ runner.temp }}/smoke-*.txt', if-no-files-found: ignore }

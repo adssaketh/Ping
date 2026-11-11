@@ -34,12 +34,24 @@ Repo > Settings > Secrets and variables > Actions > New repository secret:
 
 ## 3. Build
 
-Run the **Build Android APK** workflow. The artifact is now `ping-sms-signed-apk` (a release build, faster and
-smaller than a debug build). Install it once (uninstall the old debug version first). After that every new build
-installs over the previous one and keeps your data.
+Run **Build native Ping (Kotlin)**. The artifacts are `ping-native-dev-release-apk` and `ping-native-prod-release-apk`, both
+signed with this key. Without the key the workflow builds debug APKs that will NOT install over the current Ping.
+After the first install every new build installs over the previous one and keeps your data. Both flavors use the same key,
+because Paddhu Pusthakam pins Ping's signing certificate (SHA-256) before it accepts anything from Ping.
 
 ## Keep the key safe
 
-- Never commit `ping-release.jks` or the passwords to the repository (this project is public).
+- Never commit `ping-release.jks` or the passwords to the repository (keep this repository private).
 - Keep a backup copy somewhere private. If the key is lost, installed apps can no longer be updated.
 - Anyone who has the key can publish updates that Android will accept as yours.
+
+## Paddhu Pusthakam pins this key
+
+Paddhu's PingInboxProvider and Ping's logo provider each check the OTHER app's signing certificate digest. If you ever change
+the Ping key, both apps must be rebuilt with the new digest. Get the digest with:
+
+```
+keytool -list -v -keystore ping-release.jks -alias ping
+```
+
+and read the `SHA256:` line.
