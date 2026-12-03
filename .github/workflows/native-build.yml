@@ -55,7 +55,10 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
 
       - name: Unit tests (golden vectors)
-        run: gradle :app:testDevDebugUnitTest --no-daemon
+        # up to 3 tries: a failed jar download must not block the APK (a real test failure still fails all 3)
+        run: |
+          for i in 1 2 3; do gradle :app:testDevDebugUnitTest --no-daemon && exit 0; echo "test attempt $i failed"; sleep 30; done
+          exit 1
 
       - name: Build signed release APKs (or debug APKs when no key is set up)
         id: build

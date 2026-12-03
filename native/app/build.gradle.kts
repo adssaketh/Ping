@@ -83,6 +83,8 @@ android {
                 listOf("java.io", "java.lang", "java.util", "java.net", "java.nio", "sun.nio.ch", "java.text", "java.lang.reflect")
                     .forEach { t.jvmArgs("--add-opens=java.base/$it=ALL-UNNAMED") }
                 t.jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED")
+                // Robolectric downloads its Android jars while testing; Maven Central often refuses GitHub's runners, so use Google's mirror of it.
+                t.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
             }
         }
     }
