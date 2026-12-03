@@ -309,7 +309,7 @@ fun InboxScreen(
                 onPhotoEdit = { callbacks.onProfilePhoto(true) }, onPhotoChange = { callbacks.onProfilePhoto(false) },
                 onFolder = { f -> menuOpen = false; nav.selectTab(f) },
                 onMarkAllRead = { menuOpen = false; callbacks.onMarkAllRead() },
-                onSettings = { later(callbacks.onProfile) }, onPrivacy = { later(callbacks.onPrivacy) }, onCredits = { later(callbacks.onCredits) },
+                onSettings = { later(callbacks.onProfile) },
             ),
         )
     }

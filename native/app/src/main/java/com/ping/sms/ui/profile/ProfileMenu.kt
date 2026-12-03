@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ping.sms.theme.PingMotion
 import com.ping.sms.theme.PingTheme
+import com.ping.sms.ui.chat.TonalCircle
 import com.ping.sms.ui.components.PingText
 import com.ping.sms.ui.components.Shadows
 import com.ping.sms.ui.components.cssShadow
@@ -85,8 +86,6 @@ class ProfileMenuCallbacks(
     val onFolder: (InboxFilter) -> Unit,
     val onMarkAllRead: () -> Unit,
     val onSettings: () -> Unit,
-    val onPrivacy: () -> Unit,
-    val onCredits: () -> Unit,
 )
 
 /**
@@ -158,12 +157,6 @@ fun ProfileMenu(
             MenuRow(Lucide.CheckCheck, "Mark all as read", counts.unread, enabled = counts.unread > 0, onClick = callbacks.onMarkAllRead)
             Box(Modifier.padding(horizontal = 8.dp, vertical = 4.dp).fillMaxWidth().height(1.dp).background(c.cardLine))
             MenuRow(Lucide.Settings, "Settings", 0, onClick = callbacks.onSettings)
-            MenuRow(Lucide.FileText, "Privacy Policy", 0, onClick = callbacks.onPrivacy)
-            MenuRow(Lucide.Code, "Open source & credits", 0, onClick = callbacks.onCredits)
-            Row(Modifier.padding(top = 4.dp).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PingIcon(Lucide.ShieldCheck, c.accent, 16.dp)
-                PingText("Your messages stay on this phone", 12f, c.variant)
-            }
         }
     }
 }
@@ -176,10 +169,10 @@ private fun MenuRow(icon: LucideIcon, label: String, count: Int, enabled: Boolea
     Row(
         Modifier.fillMaxWidth().graphicsLayer { alpha = if (enabled) 1f else 0.4f }.clip(RoundedCornerShape(16.dp))
             .background(if (pressed && enabled) (if (c.isDark) c.slots.d3 else c.slots.surfaceHi) else Color.Transparent)
-            .clickable(enabled = enabled, interactionSource = src, indication = null, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+            .clickable(enabled = enabled, interactionSource = src, indication = null, onClick = onClick).padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        PingIcon(icon, c.variant, 16.dp)
+        TonalCircle(icon, c.pill, c.onPill)
         PingText(label, 12f, c.onSurface, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
         if (count > 0) PingText(count.toString(), 11f, c.outline)
     }

@@ -90,7 +90,7 @@ class InboxScreenRenderTest {
                     if (menu) com.ping.sms.ui.profile.ProfileMenu(
                         visible = true, onDismiss = {}, name = "Asha Demo", photo = null,
                         counts = com.ping.sms.ui.profile.ProfileMenuRules.Counts(starred = 3, archived = 2, spam = 5, blocked = 0, unread = 3),
-                        callbacks = com.ping.sms.ui.profile.ProfileMenuCallbacks({}, {}, {}, {}, {}, {}, {}),
+                        callbacks = com.ping.sms.ui.profile.ProfileMenuCallbacks({}, {}, {}, {}, {}),
                     )
                 }
             }

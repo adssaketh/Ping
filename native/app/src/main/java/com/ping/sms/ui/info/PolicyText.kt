@@ -139,7 +139,7 @@ object PolicyText {
             Lucide.Code, "Open source",
             listOf(
                 PolicyBlock.Para(
-                    "Ping is open source. Its code is public at github.com/adssaketh/Ping, so anyone can check that it does what this policy says. Its spam protection is built from the Indian Telecom SMS Spam Collection by junioralive (github.com/junioralive/india-spam-sms-classification), used under the terms of that repository. Full credits are in Settings under Open source & credits.",
+                    "Ping is open source. Its code is public at github.com/adssaketh/Ping, so anyone can check that it does what this policy says. Its spam protection is built from the Indian Telecom SMS Spam Collection by junioralive (github.com/junioralive/india-spam-sms-classification), used under the terms of that repository. Full credits are in the README and THIRD_PARTY_NOTICES.md of that repository.",
                 ),
             ),
         ),

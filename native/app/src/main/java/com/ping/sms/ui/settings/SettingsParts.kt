@@ -43,6 +43,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.ping.sms.ui.chat.TonalCircle
 import com.ping.sms.theme.PingMotion
 import com.ping.sms.theme.PingTheme
 import com.ping.sms.ui.components.PingText
@@ -84,7 +85,7 @@ internal fun SectionHeader(icon: LucideIcon, title: String) {
     val c = PingTheme.colors
     Column {
         Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PingIcon(icon, c.slots.primary, 16.dp)
+            TonalCircle(icon, c.pill, c.onPill, size = 32.dp, iconSize = 16.dp)
             PingText(title.uppercase(), 12f, c.outline, weight = FontWeight.SemiBold, letterSpacingEm = 0.05f)
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.cardLine))
@@ -223,7 +224,7 @@ internal fun ProfileAvatarView(photo: ImageBitmap?, name: String, size: Dp, modi
     }
 }
 
-/** Privacy Policy / Logs / Open source rows: `rounded-[28px]` card, 44 dp tonal icon tile, title, description, chevron. */
+/** Logs row: `rounded-[28px]` card, tonal icon circle, title, description, chevron. */
 @Composable
 internal fun NavCard(icon: LucideIcon, title: String, description: String, onClick: () -> Unit, chevron: LucideIcon) {
     val c = PingTheme.colors
@@ -235,7 +236,7 @@ internal fun NavCard(icon: LucideIcon, title: String, description: String, onCli
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Box(Modifier.size(44.dp).clip(RoundedCornerShape(16.dp)).background(c.pill), contentAlignment = Alignment.Center) { PingIcon(icon, c.accent, 20.dp) }
+        TonalCircle(icon, c.pill, c.onPill)
         Column(Modifier.weight(1f)) {
             PingText(title, 14f, c.strong, weight = FontWeight.SemiBold)
             PingText(description, 12f, c.outline, modifier = Modifier.padding(top = 2.dp))

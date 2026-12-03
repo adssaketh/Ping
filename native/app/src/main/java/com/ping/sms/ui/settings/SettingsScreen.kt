@@ -172,9 +172,7 @@ fun SettingsScreen(state: SettingsUiState, cb: SettingsCallbacks, modifier: Modi
                     BackupCard(state, cb)
                 } else Box(Modifier.height(900.dp))
 
-                NavCard(Lucide.FileText, "Privacy Policy", "What Ping can access and how your data is handled", cb.onPrivacy, Lucide.ChevronRight)
                 NavCard(Lucide.Bug, "Logs", "View, copy or save crash reports and recent activity", cb.onLogs, Lucide.ChevronRight)
-                NavCard(Lucide.Code, "Open source & credits", "Ping is open source. See the code link and who made the spam dataset.", cb.onCredits, Lucide.ChevronRight)
                 Footer(state)
             }
         }
@@ -215,9 +213,10 @@ private fun ProfileCard(state: SettingsUiState, cb: SettingsCallbacks) {
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // the field keeps its own text so the cursor never jumps while the store catches up
-                var name by remember { mutableStateOf(state.settings.profileName) }
+                var typed by remember { mutableStateOf<String?>(null) }
+                val name = typed ?: state.settings.profileName // the stored name loads after the first frame
                 BasicTextField(
-                    value = name, onValueChange = { name = SettingsRules.clampName(it); cb.onNameChange(name) }, singleLine = true,
+                    value = name, onValueChange = { val next = SettingsRules.clampName(it); typed = next; cb.onNameChange(next) }, singleLine = true,
                     textStyle = TextStyle(color = c.onSurface, fontSize = 14.sp, fontFamily = PingFonts.FullStack),
                     cursorBrush = SolidColor(c.slots.primary),
                     decorationBox = { inner ->
@@ -661,7 +660,6 @@ private fun Footer(state: SettingsUiState) {
             contentScale = androidx.compose.ui.layout.ContentScale.Crop,
         )
         PingText("Ping - SMS Edition", 12f, c.strong, weight = FontWeight.SemiBold)
-        PingText("Open source · github.com/adssaketh/Ping", 11f, c.outline)
         PingText(SettingsRules.versionLine(state.versionName, state.versionCode), 11f, c.outline)
     }
 }
