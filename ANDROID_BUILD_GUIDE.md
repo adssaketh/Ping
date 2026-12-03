@@ -11,9 +11,9 @@ Ping lives in `native/` (Kotlin, Jetpack Compose, Material 3; minSdk 33, target/
 
 ## Build with GitHub Actions (normal way)
 
-1. Push to `native-rewrite`.
+1. Push to `main`.
 2. Actions > **Build native Ping (Kotlin)**. Artifacts: `ping-native-dev-release-apk` and `ping-native-prod-release-apk`.
-3. Other workflows (all start on push to `native-rewrite`): **Native migration test** (old Ping to new Ping on an emulator),
+3. Other workflows (all start on push to `main`): **Native migration test** (old Ping to new Ping on an emulator),
    **Native messaging test** (Ping as default SMS app, debug build, 10 checks), **Native release smoke test** (the minified,
    signed prod APK starts and handles an SMS).
 

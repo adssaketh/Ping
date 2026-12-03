@@ -6,7 +6,7 @@ name: Native migration test (old Ping -> new Ping, on an emulator)
 on:
   workflow_dispatch:
   push:
-    branches: [ native-rewrite ]
+    branches: [ main ]
     paths: [ 'native/**', '.github/workflows/native-migration.yml' ]
 
 jobs:

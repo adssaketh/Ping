@@ -9,7 +9,7 @@ name: Native release smoke test (minified prod APK, on an emulator)
 on:
   workflow_dispatch:
   push:
-    branches: [ native-rewrite ]
+    branches: [ main ]
     paths: [ 'native/**', '.github/workflows/native-release-smoke.yml' ]
 
 jobs:

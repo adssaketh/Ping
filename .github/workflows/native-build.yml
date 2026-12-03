@@ -1,10 +1,10 @@
 name: Build native Ping (Kotlin)
 
-# Builds the native rewrite (folder native/) on branch native-rewrite. The old web/Capacitor app keeps building from
+# Builds the native rewrite (folder native/) on branch main. The old web/Capacitor app also builds from
 # main with build-android.yml; this workflow never touches it.
 on:
   push:
-    branches: [ native-rewrite ]
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
