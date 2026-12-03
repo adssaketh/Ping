@@ -1,7 +1,6 @@
 name: Build native Ping (Kotlin)
 
-# Builds the native rewrite (folder native/) on branch main. The old web/Capacitor app also builds from
-# main with build-android.yml; this workflow never touches it.
+# Builds Ping (folder native/) on branch main.
 on:
   push:
     branches: [ main ]
@@ -36,31 +35,9 @@ jobs:
         with:
           node-version: 22
 
-      - name: Restore files that are not stored in this folder (binary assets and generated code)
+      - name: Check the Ping <-> Paddhu contract samples
         working-directory: .
         run: |
-          set -e
-          R=native/app/src/main/res
-          mkdir -p $R/drawable-nodpi
-          for d in mipmap-hdpi mipmap-mdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
-            mkdir -p $R/$d; cp android/app/src/main/res/$d/*.png $R/$d/
-          done
-          cp public/ping-logo-text.png $R/drawable-nodpi/ping_logo_text.png
-          cp public/ping-logo-dot.png  $R/drawable-nodpi/ping_logo_dot.png
-          npm ci || npm install --legacy-peer-deps
-          mkdir -p native/app/src/main/java/com/ping/sms/ui/icons
-          node native/tools/icons/gen-icons.mjs
-          node --experimental-strip-types native/tools/golden/gen-golden.mjs
-          # Phase 2 vectors come from the old TypeScript AND the old Java (needs javac + android.jar from the SDK installed below)
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" > /dev/null || true
-          ANDROID_HOME="$ANDROID_HOME" node --experimental-strip-types --no-warnings native/tools/golden/gen-golden-phase2.mjs
-          # Phase 3 vectors (instrument, linkify, segment counter), from the old TypeScript; must run after phase 2 (which clears the folder)
-          node --experimental-strip-types --no-warnings native/tools/golden/gen-golden-phase3.mjs
-          # Phase 5 vectors (spam tokenizer, scorer, learning) from the old JavaScript, scored with the model committed in public/
-          node --experimental-strip-types --no-warnings native/tools/golden/gen-golden-phase5.mjs
-          # the committed vectors must equal what the old code produces today
-          git diff --exit-code -- native/app/src/test/resources/golden || { echo "::error::golden vectors changed: regenerate and commit them"; exit 1; }
-          # Phase 6: samples and id / content-key vectors of the Ping <-> Paddhu contract (the same folder lives in the Paddhu repo)
           node native/tools/contract/gen-contract.mjs
           git diff --exit-code -- contract || { echo "::error::contract/ping-paddhu changed: regenerate and commit it (and copy it to the Paddhu repo)"; exit 1; }
 
@@ -71,14 +48,13 @@ jobs:
         continue-on-error: true
         run: |
           node scripts/train-spam-model.mjs
-          cp public/spam-model.json native/app/src/main/assets/spam-model.json
 
       - name: Install Android SDK platform 37
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
 
-      - name: Unit tests (golden vectors from the old TypeScript and JavaScript)
+      - name: Unit tests (golden vectors)
         run: gradle :app:testDevDebugUnitTest --no-daemon
 
       - name: Build signed release APKs (or debug APKs when no key is set up)

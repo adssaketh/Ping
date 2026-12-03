@@ -13,8 +13,7 @@ Ping lives in `native/` (Kotlin, Jetpack Compose, Material 3; minSdk 33, target/
 
 1. Push to `main`.
 2. Actions > **Build native Ping (Kotlin)**. Artifacts: `ping-native-dev-release-apk` and `ping-native-prod-release-apk`.
-3. Other workflows (all start on push to `main`): **Native migration test** (old Ping to new Ping on an emulator),
-   **Native messaging test** (Ping as default SMS app, debug build, 10 checks), **Native release smoke test** (the minified,
+3. Other workflows (all start on push to `main`): **Native messaging test** (Ping as default SMS app, debug build, 10 checks), **Native release smoke test** (the minified,
    signed prod APK starts and handles an SMS).
 
 The version code is `1000 + GITHUB_RUN_NUMBER`, always above the old app's 52, so the prod APK installs over it.
@@ -26,7 +25,6 @@ sudo apt-get install openjdk-21-jdk-headless          # a JDK, not only a JRE
 # Android command-line tools in ~/android-sdk, then:
 sdkmanager "platforms;android-37.0" "build-tools;37.0.0" platform-tools
 echo "sdk.dir=$HOME/android-sdk" > native/local.properties
-npm ci && node --experimental-strip-types --no-warnings native/tools/golden/gen-golden.mjs   # golden vectors, see native/tools/golden
 cd native && ./gradlew :app:testDevDebugUnitTest :app:testProdDebugUnitTest
 ./gradlew :app:assembleDevRelease :app:assembleProdRelease
 ```

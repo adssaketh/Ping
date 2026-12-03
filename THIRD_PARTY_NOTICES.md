@@ -12,7 +12,7 @@ created and shared by **junioralive**:
 - Data file used: `dataset/spam_ham_india.csv`
 
 The dataset is used under the terms in that repository's LICENSE file. Only word statistics derived from it ship
-inside the app (`public/spam-model.json`); the raw messages are not included. The model is combined with a small
+inside the app (`native/app/src/main/assets/spam-model.json`); the raw messages are not included. The model is combined with a small
 hand-written seed set (`scripts/spam-seed.csv`) and a list of scam patterns (`scripts/spam-rules.mjs`) written for
 Ping. On the phone it also adapts to the user's own "Not spam" and "Report spam" choices.
 
@@ -34,8 +34,8 @@ endorses Ping.
 
 ## Software
 
-Ping is built with open-source projects, each used under its own licence: React, Vite, Tailwind CSS, Motion,
-Lucide icons and Capacitor.
+Ping is built with open-source projects, each used under its own licence: Kotlin, Jetpack Compose and other AndroidX libraries,
+Haze and Lucide icons.
 
 ## Ping's own license
 

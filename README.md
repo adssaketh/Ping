@@ -22,8 +22,7 @@ The model is trained during the GitHub Actions build by `scripts/train-spam-mode
 
 ## Building
 
-Ping is a native Android app (Kotlin, Jetpack Compose, Material 3, Room, WorkManager) in `native/`. The old web/Capacitor
-version (`src/`, `android/`) is kept only until the switch-over is finished. See [ANDROID_BUILD_GUIDE.md](ANDROID_BUILD_GUIDE.md)
+Ping is a native Android app (Kotlin, Jetpack Compose, Material 3, Room, WorkManager) in `native/`. See [ANDROID_BUILD_GUIDE.md](ANDROID_BUILD_GUIDE.md)
 and [SIGNING.md](SIGNING.md). The GitHub Action `native-build.yml` builds the signed APKs.
 
 Ping is a private project for its owner and family: the repository is private and the app is not published anywhere.

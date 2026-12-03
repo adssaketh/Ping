@@ -1,5 +1,7 @@
 # Parity tracker
 
+> The old web app and its generator scripts were removed on 3 Dec 2026. Notes below that mention `src/` or `android/` describe history; find that code under tag `V2.2` or in git history.
+
 Status: **not started** / **built** (compiles, not compared) / **verified** (compared with the screenshot or measured on the phone).
 Nothing is "verified" in Phase 1: no screen of the native app has been run on the phone yet.
 

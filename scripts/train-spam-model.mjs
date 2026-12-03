@@ -1,22 +1,22 @@
 #!/usr/bin/env node
 /**
- * Trains Ping's on-device spam model and writes public/spam-model.json.
+ * Trains Ping's on-device spam model and writes native/app/src/main/assets/spam-model.json.
  *
  * Training data:
  *  - the Indian Telecom SMS Spam Collection (https://github.com/junioralive/india-spam-sms-classification),
  *    downloaded when this script runs (needs internet, e.g. in the GitHub Action), and
  *  - scripts/spam-seed.csv, a small hand-written set covering scams that public datasets lack.
  *
- * Usage:  node scripts/train-spam-model.mjs [--no-download] [--csv=file.csv] [--out=public/spam-model.json]
+ * Usage:  node scripts/train-spam-model.mjs [--no-download] [--csv=file.csv] [--out=native/app/src/main/assets/spam-model.json]
  *
- * If the download fails the script keeps whatever model is already in public/ and exits with an
+ * If the download fails the script keeps whatever model is already in native/app/src/main/assets/ and exits with an
  * error code, so the app still ships with the last good (or the seed-trained) model.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { tokenize } from '../src/spam/tokenize.js';
-import { compileModel, scoreMessage, isSpamResult, SPAM_THRESHOLDS } from '../src/spam/score.js';
+import { tokenize } from './spam/tokenize.js';
+import { compileModel, scoreMessage, isSpamResult, SPAM_THRESHOLDS } from './spam/score.js';
 import { RULES, SAFE } from './spam-rules.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -29,7 +29,7 @@ const args = Object.fromEntries(
     return [k, v === undefined ? true : v];
   })
 );
-const outPath = path.resolve(here, '..', args.out || 'public/spam-model.json');
+const outPath = path.resolve(here, '..', args.out || 'native/app/src/main/assets/spam-model.json');
 
 // ---- CSV (RFC 4180: quoted fields, escaped quotes, CRLF) ----
 function parseCsv(text) {

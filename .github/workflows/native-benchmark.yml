@@ -36,14 +36,6 @@ jobs:
           PING_KEY_ALIAS: ${{ secrets.PING_KEY_ALIAS }}
           PING_KEY_PASSWORD: ${{ secrets.PING_KEY_PASSWORD }}
         run: |
-          R=native/app/src/main/res
-          mkdir -p $R/drawable-nodpi
-          for d in mipmap-hdpi mipmap-mdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do mkdir -p $R/$d; cp android/app/src/main/res/$d/*.png $R/$d/; done
-          cp public/ping-logo-text.png $R/drawable-nodpi/ping_logo_text.png
-          cp public/ping-logo-dot.png  $R/drawable-nodpi/ping_logo_dot.png
-          npm ci || npm install --legacy-peer-deps
-          mkdir -p native/app/src/main/java/com/ping/sms/ui/icons
-          node native/tools/icons/gen-icons.mjs
           cd native
           test -n "$PING_KEYSTORE_BASE64" || { echo "No signing key: cannot install the release APK"; exit 1; }
           echo "$PING_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/ping-release.jks"

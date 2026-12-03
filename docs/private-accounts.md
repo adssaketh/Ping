@@ -5,14 +5,13 @@ private data, so it is **not** in the code. The app reads it at start-up from `a
 (`.gitignore`). Without the file the table is empty and chips show the plain text parsed from each message (e.g. "Axis ••1234").
 
 File format: `[{"key":"axis:account:1234","name":"My Axis Savings","closed":false}]` (`key` = `issuer:kind:last digits`, as in
-`KNOWN_ACCOUNTS` of the old `src/utils/instrument.ts`).
+as in the old web app).
 
 ## On your own machine
-`node --experimental-strip-types native/tools/private/export-known-accounts.mjs` writes the file from the old app's table, then build
-as usual. (Needs the old `src/utils/instrument.ts` to still hold the table.)
+Write the file by hand in the format above, then build as usual. (The old web app's table is still in git history, tag `V2.2`.)
 
 ## In CI, after the repository is private (to do together)
-1. Make the repository private, then run the export above and base64 the file: `base64 -w0 native/app/src/main/assets/known-accounts.json`.
+1. Make the repository private, then write the file as above and base64 it: `base64 -w0 native/app/src/main/assets/known-accounts.json`.
 2. GitHub > Settings > Secrets and variables > Actions > New secret `PING_KNOWN_ACCOUNTS_BASE64` = that text.
 3. In `.github/workflows/native-build.yml`, before the "Build signed release APKs" step, add:
    ```yaml
@@ -30,7 +29,7 @@ as usual. (Needs the old `src/utils/instrument.ts` to still hold the table.)
 4. Never print the file in a log, and keep the unit-test job free of it (tests use a synthetic table).
 
 ## Until then
-CI builds have NO account names; builds you compile yourself with the export step do. This only affects the names on chips, nothing else.
+CI builds have NO account names; builds you compile yourself with the file in place do. This only affects the names on chips, nothing else.
 
 ## What already leaked
 `KnownAccountsData.kt` (Phase 3a to Phase 5) and the old app's `src/utils/instrument.ts` on `main` were public. Removing the file from new

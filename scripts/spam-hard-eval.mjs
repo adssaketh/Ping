@@ -8,12 +8,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compileModel, scoreMessage, isSpamResult, SPAM_THRESHOLDS } from '../src/spam/score.js';
+import { compileModel, scoreMessage, isSpamResult, SPAM_THRESHOLDS } from './spam/score.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, v] = a.replace(/^--/, '').split('='); return [k, v === undefined ? true : v]; }));
 const { RULES, SAFE } = await import(path.resolve(args.rules || path.join(here, 'spam-rules.mjs')));
-const raw = JSON.parse(fs.readFileSync(path.resolve(args.model || path.join(here, '../public/spam-model.json')), 'utf8'));
+const raw = JSON.parse(fs.readFileSync(path.resolve(args.model || path.join(here, '../native/app/src/main/assets/spam-model.json')), 'utf8'));
 const model = compileModel({ ...raw, rules: RULES, safe: SAFE });
 
 const text = fs.readFileSync(path.resolve(args.set || path.join(here, 'spam-hard.csv')), 'utf8');

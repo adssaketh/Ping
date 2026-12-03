@@ -32,14 +32,6 @@ jobs:
 
       - name: Build the app (prod debug) and its test APK
         run: |
-          R=native/app/src/main/res
-          mkdir -p $R/drawable-nodpi
-          for d in mipmap-hdpi mipmap-mdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do mkdir -p $R/$d; cp android/app/src/main/res/$d/*.png $R/$d/; done
-          cp public/ping-logo-text.png $R/drawable-nodpi/ping_logo_text.png
-          cp public/ping-logo-dot.png  $R/drawable-nodpi/ping_logo_dot.png
-          npm ci || npm install --legacy-peer-deps
-          mkdir -p native/app/src/main/java/com/ping/sms/ui/icons
-          node native/tools/icons/gen-icons.mjs
           cd native
           gradle :app:assembleProdDebug :app:assembleProdDebugAndroidTest --no-daemon
           cp app/build/outputs/apk/prod/debug/app-prod-debug.apk "$RUNNER_TEMP/new.apk"
