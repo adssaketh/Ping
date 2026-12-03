@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ping launcher icon: Google-Messages-style bubbles with lavender-to-blue shading. Source geometry is 800-unit; the group scales it into the 108dp adaptive safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.08533"
+        android:scaleY="0.08533"
+        android:translateX="19.825"
+        android:translateY="17.777">
+      <path android:pathData="M262.8,108.3 H477.5 A217,217 0 0 1 477.5,541.7 H262.8 A217,217 0 0 1 262.8,108.3 Z">
+        <aapt:attr name="android:fillColor">
+          <gradient android:type="linear" android:startX="0" android:startY="108.3" android:endX="0" android:endY="541.7">
+            <item android:offset="0.000" android:color="#FF3387FF"/>
+            <item android:offset="1.000" android:color="#FF3387FF"/>
+          </gradient>
+        </aapt:attr>
+      </path>
+      <path android:pathData="M321.2,191.5 H537 A217,217 0 0 1 537,625.5 H464.4 V716.1 A24.8,24.8 0 0 1 426,736.9 L202.5,590.1 A217,217 0 0 1 321.2,191.5 Z">
+        <aapt:attr name="android:fillColor">
+          <gradient android:type="linear" android:startX="0" android:startY="330" android:endX="0" android:endY="600">
+            <item android:offset="0.000" android:color="#FF3387FF"/>
+            <item android:offset="1.000" android:color="#FF336EF3"/>
+          </gradient>
+        </aapt:attr>
+      </path>
+      <path android:pathData="M321.2,191.5 H537 A217,217 0 0 1 537,625.5 H464.4 V716.1 A24.8,24.8 0 0 1 426,736.9 L202.5,590.1 A217,217 0 0 1 321.2,191.5 Z">
+        <aapt:attr name="android:fillColor">
+          <gradient android:type="linear" android:startX="0" android:startY="191.5" android:endX="0" android:endY="625.5">
+            <item android:offset="0.000" android:color="#FFA7A8FF"/>
+            <item android:offset="0.100" android:color="#FF9EA5FF"/>
+            <item android:offset="0.200" android:color="#FF899FFF"/>
+            <item android:offset="0.300" android:color="#FF6E97FF"/>
+            <item android:offset="0.400" android:color="#FF5290FF"/>
+            <item android:offset="0.500" android:color="#FF3B89FF"/>
+            <item android:offset="0.580" android:color="#FF3387FF"/>
+            <item android:offset="0.800" android:color="#FF3387FF"/>
+            <item android:offset="0.875" android:color="#AE3387FF"/>
+            <item android:offset="0.950" android:color="#283387FF"/>
+            <item android:offset="1.000" android:color="#003387FF"/>
+          </gradient>
+        </aapt:attr>
+      </path>
+      <group>
+        <clip-path android:pathData="M0,408 H800 V800 H0 Z"/>
+        <path android:pathData="M321.2,191.5 H537 A217,217 0 0 1 537,625.5 H464.4 V716.1 A24.8,24.8 0 0 1 426,736.9 L202.5,590.1 A217,217 0 0 1 321.2,191.5 Z">
+        <aapt:attr name="android:fillColor">
+          <gradient android:type="linear" android:startX="579" android:startY="0" android:endX="754" android:endY="0">
+            <item android:offset="0.000" android:color="#00336EF3"/>
+            <item android:offset="1.000" android:color="#F7336EF3"/>
+          </gradient>
+        </aapt:attr>
+      </path>
+      </group>
+      <group>
+        <clip-path android:pathData="M0,150 H800 V408 H0 Z"/>
+        <path android:pathData="M321.2,191.5 H537 A217,217 0 0 1 537,625.5 H464.4 V716.1 A24.8,24.8 0 0 1 426,736.9 L202.5,590.1 A217,217 0 0 1 321.2,191.5 Z">
+        <aapt:attr name="android:fillColor">
+          <gradient android:type="radial" android:centerX="754" android:centerY="408" android:gradientRadius="175">
+            <item android:offset="0.0" android:color="#F7336EF3"/>
+            <item android:offset="1.0" android:color="#00336EF3"/>
+          </gradient>
+        </aapt:attr>
+      </path>
+      </group>
+    </group>
+</vector>
