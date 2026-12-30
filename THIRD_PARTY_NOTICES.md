@@ -40,3 +40,8 @@ Haze and Lucide icons.
 ## Ping's own license
 
 Ping itself is licensed under the GNU General Public License v3.0 (see the LICENSE file).
+
+## Taar
+
+Some scam signs in `native/app/src/main/java/com/ping/sms/domain/ScamSigns.kt` are adapted from Taar by Dhananjay Bhosale
+(https://github.com/DhananjayBhosale/taar), GNU General Public License 3.0.

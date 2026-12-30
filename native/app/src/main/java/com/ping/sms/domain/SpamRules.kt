@@ -38,7 +38,7 @@ object SpamRules {
             if (key in inputs.block) { out.add(conv.id); continue }
             if (key in inputs.allow || conv.id in replied || key in inputs.contactKeys) continue
             val text = latestText(conv.id) ?: continue
-            if (SpamScorer.isSpam(score(conv.id, text), conv.address, inputs.sensitivity)) out.add(conv.id)
+            if (ScamSigns.isScam(conv.address, text) || SpamScorer.isSpam(score(conv.id, text), conv.address, inputs.sensitivity)) out.add(conv.id)
         }
         return out
     }
@@ -51,6 +51,6 @@ object SpamRules {
         if (key in inputs.allow) return false
         if (key in inputs.contactKeys) return false
         if (existingReplied) return false
-        return SpamScorer.isSpam(SpamScorer.score(model, body, inputs.learned), sender, inputs.sensitivity)
+        return ScamSigns.isScam(sender, body) || SpamScorer.isSpam(SpamScorer.score(model, body, inputs.learned), sender, inputs.sensitivity)
     }
 }
