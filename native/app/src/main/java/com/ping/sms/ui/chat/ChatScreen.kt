@@ -108,6 +108,7 @@ fun ChatScreen(
     val stats by controller.stats.collectAsState()
     val toast by controller.toast.collectAsState()
     val spam by controller.isSpam.collectAsState()
+    val spamWhy by produceState(emptyList<String>(), spam) { value = if (spam) graph.spam.why(controller.conversationId) else emptyList() }
 
     var topBar by remember { mutableStateOf(88.dp) }
     var bottomBar by remember { mutableStateOf(80.dp) }
@@ -168,7 +169,7 @@ fun ChatScreen(
             ) {
                 items(items, key = { it.key }, contentType = { it.type }) { item ->
                     when (item) {
-                        SpamItem -> SpamBanner(onNotSpam = controller::notSpam, onBlock = controller::toggleBlock)
+                        SpamItem -> SpamBanner(onNotSpam = controller::notSpam, onBlock = controller::toggleBlock, why = spamWhy)
                         is ShowEarlierItem -> ShowEarlierPill(item.count, controller::showEarlier)
                         is ThreadStartItem -> conv?.let { cv ->
                             val label = com.ping.sms.ui.inbox.categoryLabel(cv.category)

@@ -8,6 +8,17 @@ package com.ping.sms.domain
  * shortcut: English/Hinglish words only; add other languages when real scams in them get through.
  */
 object ScamSigns {
+    /** [text] is what "Why was this flagged?" shows. */
+    enum class Reason(val text: String) {
+        APK_LINK("Links to an app file (.apk). Installing it can give a stranger access to your phone and bank."),
+        HIDDEN_LETTERS("Hides invisible characters inside words so filters do not recognise them."),
+        REMOTE_APP("Asks you to install a remote-control app. Scammers use these to see your screen and use your banking apps."),
+        NOT_YOU_NUMBER("Says a payment was not you and gives a private mobile number to call. Banks give their own helpline."),
+        SHORT_LINK("Uses a short link that hides where it leads, beside a bank or KYC claim."),
+        THREAT_WITH_CONTACT("A private number claims to be a bank or company, warns that something will be blocked or closed, and wants a click or a call."),
+        ASKS_CODE("A private number claims to be a bank or company and asks you to share an OTP, PIN or CVV."),
+    }
+
     private fun rx(p: String) = Regex(p, RegexOption.IGNORE_CASE)
 
     private val APK = rx("""(?:https?://|www\.)\S+\.apk\b""")
@@ -31,20 +42,25 @@ object ScamSigns {
 
     private fun isPhoneNumber(sender: String) = sender.count { it.isDigit() } >= 10 && sender.all { it.isDigit() || it in "+ -()" }
 
-    fun isScam(sender: String, body: String): Boolean {
-        if (APK.containsMatchIn(body)) return true
+    /** Every sign that applies, in a fixed order. Empty = nothing found. */
+    fun reasons(sender: String, body: String): List<Reason> {
+        val out = LinkedHashSet<Reason>()
+        if (APK.containsMatchIn(body)) out += Reason.APK_LINK
         val phone = isPhoneNumber(sender.trim())
         val link = LINK.containsMatchIn(body) || SHORT_LINK.containsMatchIn(body)
-        if (HIDDEN.containsMatchIn(body) && (phone || link)) return true
+        if (HIDDEN.containsMatchIn(body) && (phone || link)) out += Reason.HIDDEN_LETTERS
         // Everything below is a private number posing as a company.
-        if (!phone) return false
-        if (REMOTE_APP.containsMatchIn(body)) return true
+        if (!phone) return out.toList()
+        if (REMOTE_APP.containsMatchIn(body)) out += Reason.REMOTE_APP
         val helpLine = MOBILE.findAll(body).any { !TEXT_TO.containsMatchIn(body.substring(0, it.range.first)) }
-        if (DEBIT.containsMatchIn(body) && NOT_YOU.containsMatchIn(body) && helpLine) return true
-        if (!CLAIM.containsMatchIn(body)) return false
-        if (SHORT_LINK.containsMatchIn(body)) return true
-        if (THREAT.containsMatchIn(body) && (link || helpLine)) return true
+        if (DEBIT.containsMatchIn(body) && NOT_YOU.containsMatchIn(body) && helpLine) out += Reason.NOT_YOU_NUMBER
+        if (!CLAIM.containsMatchIn(body)) return out.toList()
+        if (SHORT_LINK.containsMatchIn(body)) out += Reason.SHORT_LINK
+        if (THREAT.containsMatchIn(body) && (link || helpLine)) out += Reason.THREAT_WITH_CONTACT
         // Checked per sentence, so "Do not ignore. Share OTP" is not excused by the first one.
-        return body.split('.', '!', '?', '\n').any { ASKS_CODE.containsMatchIn(it) && !NEGATED.containsMatchIn(it) }
+        if (body.split('.', '!', '?', '\n').any { ASKS_CODE.containsMatchIn(it) && !NEGATED.containsMatchIn(it) }) out += Reason.ASKS_CODE
+        return out.toList()
     }
+
+    fun isScam(sender: String, body: String): Boolean = reasons(sender, body).isNotEmpty()
 }

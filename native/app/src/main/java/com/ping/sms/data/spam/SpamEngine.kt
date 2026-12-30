@@ -10,6 +10,7 @@ import com.ping.sms.domain.SpamModel
 import com.ping.sms.domain.SpamResult
 import com.ping.sms.domain.SpamRules
 import com.ping.sms.domain.SpamScorer
+import com.ping.sms.domain.SpamWhy
 import com.ping.sms.platform.SpamCheck
 import com.ping.sms.ui.inbox.Incoming
 import kotlinx.coroutines.flow.Flow
@@ -96,6 +97,14 @@ class SpamEngine(
     }
 
     suspend fun resetLearned() = db.spam().resetLearned()
+
+    /** "Why was this flagged?": the reasons for the newest message someone else sent in this chat. Empty when there is nothing to explain. */
+    suspend fun why(conversationId: String): List<String> = runCatching {
+        val conv = db.conversations().get(conversationId) ?: return emptyList()
+        val text = db.messages().recentIncoming(conversationId, 1).firstOrNull()?.text ?: return emptyList()
+        val reported = db.spam().senders().any { it.senderKey == SpamScorer.senderKey(conv.address) && it.verdict == BLOCK }
+        SpamWhy.reasons(model(), conv.address, text, db.spam().learned().associate { it.word to it.weight }, reported)
+    }.getOrDefault(emptyList())
 
     companion object {
         const val ALLOW = "ALLOW"

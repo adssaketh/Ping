@@ -387,3 +387,31 @@ data class AgedMessage(val id: String, val text: String, val timestamp: Long)
 
 /** One message as the search reads it. */
 data class SearchRow(val id: String, val conversationId: String, val timestamp: Long, val isMine: Boolean, val text: String)
+
+@Dao
+interface TrashDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAll(items: List<TrashEntity>)
+    @Query("SELECT * FROM trash_message ORDER BY deletedAt DESC, id DESC") fun observeAll(): Flow<List<TrashEntity>>
+    @Query("SELECT * FROM trash_message WHERE id IN (:ids)") suspend fun get(ids: List<String>): List<TrashEntity>
+    @Query("DELETE FROM trash_message WHERE id IN (:ids)") suspend fun delete(ids: List<String>)
+    @Query("DELETE FROM trash_message") suspend fun deleteAll()
+    /** Called when the app opens and when the bin opens. */
+    @Query("DELETE FROM trash_message WHERE deletedAt < :cutoff") suspend fun purgeBefore(cutoff: Long): Int
+}
+
+/** One incoming message of a business chat, with what a reminder needs. */
+data class ReminderSource(val id: String, val conversationId: String, val address: String, val name: String, val text: String, val timestamp: Long)
+
+@Dao
+interface ReminderDao {
+    /** Received messages since [after] in chats that are not personal (the reader decides which of them are reminders). */
+    @Query(
+        """SELECT m.id AS id, m.conversationId AS conversationId, c.address AS address, c.displayName AS name, m.text AS text, m.timestamp AS timestamp
+           FROM message m JOIN conversation c ON c.id = m.conversationId
+           WHERE m.isMine = 0 AND m.isScheduled = 0 AND m.timestamp >= :after AND c.category != 'personal' ORDER BY m.timestamp DESC"""
+    )
+    fun observeSources(after: Long): Flow<List<ReminderSource>>
+
+    @Query("SELECT `key` FROM reminder_hidden") fun observeHidden(): Flow<List<String>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun hide(item: ReminderHiddenEntity)
+}

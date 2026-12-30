@@ -128,6 +128,9 @@ object SpamScorer {
     fun isSpam(result: SpamResult, sender: String?, sensitivityKey: String): Boolean =
         isSpam(result, sender, THRESHOLDS[sensitivityKey] ?: THRESHOLDS.getValue("balanced"))
 
+    /** "AX-EPFOHO-S": a sender registered under Indian telecom rules (a company, not a person). */
+    fun isRegisteredSender(sender: String?): Boolean = REGISTERED_SENDER.matcher(jsTrim(sender ?: "")).find()
+
     /** Last 10 digits for phone numbers (so +91 94942 02618 and 9494202618 are one sender), else the lower-cased sender ID. */
     fun senderKey(phoneNumberOrSender: String?): String {
         val raw = jsTrim(phoneNumberOrSender ?: "")

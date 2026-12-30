@@ -111,6 +111,8 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
             delay(60L * 60 * 1000)
         }
     }
+    // The recycle bin forgets what is older than its days, once when the app opens.
+    LaunchedEffect(migrationChecked) { if (migrationChecked && !BuildConfig.READ_ONLY) runCatching { graph.sms.emptyExpiredBin() } }
     // Scheduled texts: look every 2 seconds while the app is open (old `setInterval`); `dev` never sends, so it never releases.
     LaunchedEffect(migrationChecked) {
         if (!migrationChecked || BuildConfig.READ_ONLY) return@LaunchedEffect
@@ -145,6 +147,8 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
     var privacyOpen by remember { mutableStateOf(false) }
     var creditsOpen by remember { mutableStateOf(false) }
     var logsOpen by remember { mutableStateOf(false) }
+    var remindersOpen by remember { mutableStateOf(false) }
+    var binOpen by remember { mutableStateOf(false) }
     var longPressId by remember { mutableStateOf<String?>(null) }
     var newChatOpen by remember { mutableStateOf(false) }
     var historyOpen by remember { mutableStateOf(false) }
@@ -153,7 +157,7 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
     LaunchedEffect(migrationChecked) {
         if (!migrationChecked) return@LaunchedEffect
         for (target in com.ping.sms.platform.ShortcutHub.targets) {
-            newChatOpen = false; settingsOpen = false; privacyOpen = false; creditsOpen = false; logsOpen = false
+            newChatOpen = false; settingsOpen = false; privacyOpen = false; creditsOpen = false; logsOpen = false; remindersOpen = false; binOpen = false
             nav.resetForShortcut()
             when (target) {
                 com.ping.sms.platform.ShortcutTarget.NewMessage -> { nav.selectTab(InboxFilter.All); delay(com.ping.sms.platform.ShortcutRules.NEW_MESSAGE_DELAY_MS); newChatOpen = true }
@@ -171,7 +175,7 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
         for (request in com.ping.sms.platform.OpenSmsHub.requests) {
             val target = com.ping.sms.platform.OpenSmsRules.resolve(graph, request)
             if (target == null) { toast = com.ping.sms.platform.OpenSmsRules.MSG_NOT_FOUND; continue }
-            newChatOpen = false; settingsOpen = false; privacyOpen = false; creditsOpen = false; logsOpen = false
+            newChatOpen = false; settingsOpen = false; privacyOpen = false; creditsOpen = false; logsOpen = false; remindersOpen = false; binOpen = false
             nav.openConversation(target.conversationId, jumpTo = target.messageId)
         }
     }
@@ -205,6 +209,8 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
         BackLayer(privacyOpen, "privacy") { privacyOpen = false }
         BackLayer(creditsOpen, "credits") { creditsOpen = false }
         BackLayer(logsOpen, "logs") { logsOpen = false }
+        BackLayer(remindersOpen, "reminders") { remindersOpen = false }
+        BackLayer(binOpen, "bin") { binOpen = false }
         // Anything but the chat: the newest layer closes. When nothing is left Android leaves the app, like `minimizeApp()`.
         BackHandler(enabled = layers.hasLayers && (layers.topTag != "chat" || wide)) { layers.handleBack() }
         // The chat follows the finger: it slides back with the gesture and finishes on release.
@@ -240,6 +246,8 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
                         onProfilePhoto = { edit -> if (edit) photoEditor.edit() else photoEditor.choose() },
                         onMarkAllRead = { scope.launch { snapshot.conversations.filter { it.unread > 0 }.forEach { graph.sms.markConversationRead(it.id) } } },
                         onShowMore = { historyOpen = true },
+                        onReminders = { remindersOpen = true },
+                        onBin = { binOpen = true },
                     ),
                     search = searchUi,
                     starred = starredItems,
@@ -286,6 +294,8 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
                 onPhotoChoose = { photoEditor.choose() },
                 onSetupGuide = { settingsOpen = false; setupReopened = true },
             )
+            com.ping.sms.ui.reminders.RemindersHost(graph, remindersOpen, onClose = { remindersOpen = false }, onOpenMessage = { conv, msg -> remindersOpen = false; nav.openConversation(conv, jumpTo = msg) })
+            com.ping.sms.ui.bin.BinHost(graph, binOpen, onClose = { binOpen = false })
             com.ping.sms.ui.photo.PhotoEditorHost(graph, photoEditor) { toast = it }
             com.ping.sms.ui.info.PrivacyHost(privacyOpen) { privacyOpen = false }
             com.ping.sms.ui.info.CreditsHost(creditsOpen) { creditsOpen = false }

@@ -175,6 +175,19 @@ class SmsSyncTest {
         assertEquals(2, repo.restore(listOf(RestoreSms("A", "b", 1, false), RestoreSms("A", "c", 2, true))).inserted)
     }
 
+    @Test fun deletedMessagesGoToTheBinAndComeBack() = runBlocking {
+        source.all = listOf(sms(1, 10, "AX-AXISBK-S", bank, T0), sms(2, 10, "AX-AXISBK-S", "x", T0 - 1))
+        repo.syncLatest()
+        repo.deleteMessage("m-dev-2", now = 1000L)
+        assertEquals(listOf("m-dev-2"), db.trash().get(listOf("m-dev-2")).map { it.id })
+        repo.deleteMessage("m-dev-1", toBin = false) // the OTP cleaner: not kept
+        assertEquals(1, db.trash().get(listOf("m-dev-1", "m-dev-2")).size)
+        assertEquals(WriteResult.Done(), repo.restoreFromBin(listOf("m-dev-2")))
+        assertEquals(0, db.trash().get(listOf("m-dev-2")).size)
+        repo.deleteMessage("m-dev-2", now = 1000L) // restore re-read it from the phone, so it can be deleted (and binned) again
+        assertEquals(1, repo.emptyExpiredBin(now = 1000L + SmsRepository.BIN_DAYS * 86_400_000L + 1))
+    }
+
     @Test fun theTestBuildChangesNothingOnThePhoneNorInTheMirror() = runBlocking {
         val dev = SmsRepository(db, source, ReadOnlySmsWriter(), contacts, Dispatchers.Unconfined)
         source.all = listOf(sms(1, 10, "AX-AXISBK-S", bank, T0))

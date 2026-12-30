@@ -12,7 +12,7 @@ class OtpCleaner(private val graph: AppGraph) {
         val expired = graph.db.messages().olderThan(nowMs - ReceiveRules.OTP_MAX_AGE_MS).filter { ReceiveRules.isExpiredOtp(it.text, it.timestamp, nowMs) }
         var deleted = 0
         for (m in expired) {
-            val r = graph.sms.deleteMessage(m.id)
+            val r = graph.sms.deleteMessage(m.id, toBin = false)
             if (r is WriteResult.NotAvailableInTestBuild) break
             if (r !is WriteResult.Failed) deleted++
         }

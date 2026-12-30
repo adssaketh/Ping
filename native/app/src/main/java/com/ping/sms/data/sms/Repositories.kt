@@ -2,9 +2,11 @@ package com.ping.sms.data.sms
 
 import com.ping.sms.data.db.ContactEntity
 import com.ping.sms.data.db.LoadedYearEntity
+import com.ping.sms.data.db.MessageEntity
 import com.ping.sms.data.db.PictureEntity
 import com.ping.sms.data.db.PictureKind
 import com.ping.sms.data.db.PingDatabase
+import com.ping.sms.data.db.TrashEntity
 import com.ping.sms.domain.Phone
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -145,28 +147,57 @@ class SmsRepository(
 
     suspend fun markAllRead(): Int = db.conversations().markAllRead()
 
-    /** Delete one message. In the read-only build nothing changes (the phone would bring it back at the next sync). */
-    suspend fun deleteMessage(messageId: String): WriteResult {
+    /**
+     * Delete one message. In the read-only build nothing changes (the phone would bring it back at the next sync).
+     * A message that really left the phone's store goes to the recycle bin unless [toBin] is false (the OTP cleaner does not fill the bin).
+     */
+    suspend fun deleteMessage(messageId: String, toBin: Boolean = true, now: Long = System.currentTimeMillis()): WriteResult {
         val m = db.messages().get(messageId) ?: return WriteResult.Failed("message not found")
         var result: WriteResult = WriteResult.Done(0)
         if (m.smsId != null) {
             result = withContext(io) { writer.delete(m.smsId) }
             if (result is WriteResult.NotAvailableInTestBuild) return result
+            if (toBin && result is WriteResult.Done) {
+                val address = m.address ?: db.conversations().get(m.conversationId)?.address
+                if (address != null) db.trash().insertAll(listOf(binned(m, address, now)))
+            }
         }
         db.messages().delete(messageId)
         return result
     }
 
-    suspend fun deleteConversation(conversationId: String): WriteResult {
+    suspend fun deleteConversation(conversationId: String, now: Long = System.currentTimeMillis()): WriteResult {
         val msgs = db.messages().getForConversation(conversationId)
+        val address = db.conversations().get(conversationId)?.address
         var last: WriteResult = WriteResult.Done(0)
+        val binned = ArrayList<TrashEntity>()
         for (m in msgs) if (m.smsId != null) {
             last = withContext(io) { writer.delete(m.smsId) }
             if (last is WriteResult.NotAvailableInTestBuild) return last
+            val a = m.address ?: address
+            if (last is WriteResult.Done && a != null) binned.add(binned(m, a, now))
         }
+        if (binned.isNotEmpty()) db.trash().insertAll(binned)
         db.conversations().delete(conversationId) // messages go with it (cascade)
         return last
     }
+
+    private fun binned(m: MessageEntity, address: String, now: Long) = TrashEntity(m.id, address, m.text, m.timestamp, m.isMine, now)
+
+    /**
+     * Puts binned messages back into the phone's store (Ping must be the default SMS app) and drops them from the bin when that worked.
+     * shortcut: a message older than the newest 200 only shows after its year is loaded with "Show more"; load the year here if that bothers anyone.
+     */
+    suspend fun restoreFromBin(ids: List<String>): WriteResult {
+        val items = db.trash().get(ids)
+        if (items.isEmpty()) return WriteResult.Done(0)
+        val r = restore(items.map { RestoreSms(it.address, it.body, it.date, it.isSent) })
+        if (r.outcome is WriteResult.Done) db.trash().delete(items.map { it.id })
+        return r.outcome
+    }
+
+    /** Messages deleted more than [BIN_DAYS] days ago are gone for good. */
+    suspend fun emptyExpiredBin(now: Long = System.currentTimeMillis()): Int = db.trash().purgeBefore(now - BIN_DAYS * 86_400_000L)
 
     /** Put backed-up messages back into the phone's store (default SMS app only), then read them in. */
     suspend fun restore(messages: List<RestoreSms>): RestoreResult {
@@ -177,5 +208,6 @@ class SmsRepository(
 
     companion object {
         const val FIRST_READ = 200
+        const val BIN_DAYS = 30L
     }
 }

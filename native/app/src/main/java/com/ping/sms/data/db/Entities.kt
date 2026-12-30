@@ -145,3 +145,19 @@ object OutboxState {
     const val PENDING = "PENDING"
     const val DELIVERED = "DELIVERED"
 }
+
+/** A message the user deleted, kept for [com.ping.sms.data.sms.SmsRepository.BIN_DAYS] days so it can be restored. Only messages that were in the phone's SMS store. */
+@Entity(tableName = "trash_message")
+data class TrashEntity(
+    /** the message id it had (`m-dev-<smsId>`) */
+    @PrimaryKey val id: String,
+    val address: String,
+    val body: String,
+    val date: Long,
+    val isSent: Boolean,
+    val deletedAt: Long,
+)
+
+/** The user's answer to a reminder ("Mark as paid", "Ignore"). `key` is [com.ping.sms.domain.Reminder.key], so a repeated SMS about the same bill stays hidden. */
+@Entity(tableName = "reminder_hidden")
+data class ReminderHiddenEntity(@PrimaryKey val key: String, val at: Long)

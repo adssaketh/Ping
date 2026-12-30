@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -306,9 +307,10 @@ fun ScheduledCard(whenText: String, text: String, onDelete: () -> Unit = {}, onS
 }
 
 @Composable
-fun SpamBanner(onNotSpam: () -> Unit = {}, onBlock: () -> Unit = {}) {
+fun SpamBanner(onNotSpam: () -> Unit = {}, onBlock: () -> Unit = {}, why: List<String> = emptyList()) {
     val c = PingTheme.colors
     val dark = c.isDark
+    val showWhy = remember { mutableStateOf(false) }
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(28.dp)).background(Tone.errorBg(dark)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -318,6 +320,15 @@ fun SpamBanner(onNotSpam: () -> Unit = {}, onBlock: () -> Unit = {}) {
             Column {
                 PingText("Suspected spam", 14f, Tone.errorFg(dark), weight = FontWeight.Bold)
                 PingText("This looks like a scam or unwanted message.", 12f, Tone.errorFg(dark).copy(alpha = 0.85f))
+            }
+        }
+        if (why.isNotEmpty()) {
+            PingText(
+                if (showWhy.value) "Hide reasons" else "Why was this flagged?", 13f, Tone.errorFg(dark), weight = FontWeight.SemiBold,
+                modifier = Modifier.clickable { showWhy.value = !showWhy.value },
+            )
+            if (showWhy.value) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                why.forEach { PingText("\u2022 $it", 12f, Tone.errorFg(dark).copy(alpha = 0.9f)) }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

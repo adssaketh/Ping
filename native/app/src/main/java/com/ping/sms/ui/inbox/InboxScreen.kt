@@ -103,6 +103,8 @@ class InboxCallbacks(
     /** true = "Edit" the current picture, false = choose / change it (the editor itself is built in 3c) */
     val onProfilePhoto: (edit: Boolean) -> Unit = {},
     val onMarkAllRead: () -> Unit = {},
+    val onReminders: () -> Unit = {},
+    val onBin: () -> Unit = {},
 )
 
 /** What the "Show more" card needs (`olderAvailable && (hasUnloadedYears || loadingYear !== null)`). */
@@ -310,6 +312,8 @@ fun InboxScreen(
                 onFolder = { f -> menuOpen = false; nav.selectTab(f) },
                 onMarkAllRead = { menuOpen = false; callbacks.onMarkAllRead() },
                 onSettings = { later(callbacks.onProfile) },
+                onReminders = { later(callbacks.onReminders) },
+                onBin = { later(callbacks.onBin) },
             ),
         )
     }
