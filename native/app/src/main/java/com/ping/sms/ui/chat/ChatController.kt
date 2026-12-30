@@ -137,16 +137,26 @@ class ChatController(
     fun toggleStar(messageId: String) { scope.launch { graph.actions.toggleStar(messageId) } }
 
     fun deleteMessage(messageId: String) {
-        scope.launch { if (graph.sms.deleteMessage(messageId) is WriteResult.NotAvailableInTestBuild) showToast(NOT_AVAILABLE_IN_TEST_BUILD_MESSAGE) }
+        scope.launch {
+            when (graph.sms.deleteMessage(messageId)) {
+                is WriteResult.NotAvailableInTestBuild -> showToast(NOT_AVAILABLE_IN_TEST_BUILD_MESSAGE)
+                is WriteResult.Done -> graph.undo.offer("Message deleted", listOf(messageId))
+                else -> {}
+            }
+        }
     }
 
     /** @param onDeleted called when the whole conversation is gone and the chat should close */
     fun deleteConversation(onDeleted: () -> Unit) {
         scope.launch {
+            val ids = graph.db.messages().getForConversation(conversationId).map { it.id }
             when (val r = graph.sms.deleteConversation(conversationId)) {
                 WriteResult.NotAvailableInTestBuild -> showToast(NOT_AVAILABLE_IN_TEST_BUILD_MESSAGE)
                 is WriteResult.Failed -> showToast(r.reason)
-                else -> kotlinx.coroutines.withContext(Dispatchers.Main) { onDeleted() }
+                else -> {
+                    graph.undo.offer("Conversation deleted", ids)
+                    kotlinx.coroutines.withContext(Dispatchers.Main) { onDeleted() }
+                }
             }
         }
     }

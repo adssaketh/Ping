@@ -33,4 +33,11 @@ class SpamWhyTest {
         val r = SpamWhy.reasons(model, "AX-SHOPXX-S", "Claim your reward today", mapOf("today" to 1.0), reportedByYou = false)
         assertEquals(listOf("Matches a known scam pattern: \u201CClaim your\u201D.", "Uses words that are common in spam: claim, today, reward."), r)
     }
+
+    @Test fun namesTheBlockRuleThatCaughtIt() {
+        val rule = BlockRule("r", BlockKind.WORD, "cashback")
+        val r = SpamWhy.reasons(null, "AX-SHOPXX-S", "Get cashback now", emptyMap(), reportedByYou = false, rule = rule)
+        assertEquals("Matches your block rule: Word \u201Ccashback\u201D.", r.first())
+        assertTrue(r.size > 1)
+    }
 }

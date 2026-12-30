@@ -46,6 +46,8 @@ class AppGraph(private val app: Context) {
     val smsSource by lazy { TelephonySmsSource(app) }
     val contacts: ContactRepository by lazy { ContactRepository(db, PhoneContactsSource(app)) }
     val sms: SmsRepository by lazy { SmsRepository(db, smsSource, writer, contacts) }
+    /** The "Undo" banner after a delete. */
+    val undo: com.ping.sms.data.sms.UndoHub by lazy { com.ping.sms.data.sms.UndoHub(db, sms, scope) }
 
     val photos: PhotoRepository by lazy { PhotoRepository(db) }
     /** Business logos: bundled pack, then Logo.dev / Google when "Fetch business logos" is on (master prompt A6). */

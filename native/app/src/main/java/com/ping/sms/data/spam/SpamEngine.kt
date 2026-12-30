@@ -5,6 +5,10 @@ import com.ping.sms.data.db.SpamLearnedEntity
 import com.ping.sms.data.db.SpamSenderEntity
 import com.ping.sms.data.settings.PingSettings
 import com.ping.sms.data.settings.SettingsStore
+import com.ping.sms.data.db.BlockRuleEntity
+import com.ping.sms.domain.BlockKind
+import com.ping.sms.domain.BlockRule
+import com.ping.sms.domain.BlockRules
 import com.ping.sms.domain.Phone
 import com.ping.sms.domain.SpamModel
 import com.ping.sms.domain.SpamResult
@@ -43,19 +47,21 @@ class SpamEngine(
     /** Replaces the model in use (after a verified download). */
     fun useModel(m: SpamModel) { model = m; cache.clear() }
 
-    private fun rules(s: PingSettings, senders: List<SpamSenderEntity>, learned: List<SpamLearnedEntity>, contacts: List<String>) = SpamRules.Inputs(
+    private fun rules(s: PingSettings, senders: List<SpamSenderEntity>, learned: List<SpamLearnedEntity>, contacts: List<String>, blocks: List<BlockRuleEntity>) = SpamRules.Inputs(
         enabled = s.spamProtectionEnabled,
         sensitivity = s.spamSensitivity.key,
         allow = senders.filter { it.verdict == ALLOW }.mapTo(HashSet()) { it.senderKey },
         block = senders.filter { it.verdict == BLOCK }.mapTo(HashSet()) { it.senderKey },
         contactKeys = contacts.mapTo(HashSet()) { SpamScorer.senderKey(it) },
         learned = learned.associate { it.word to it.weight },
+        rules = blocks.mapNotNull { e -> BlockKind.entries.firstOrNull { it.name == e.kind }?.let { BlockRule(e.id, it, e.value, e.allow) } },
     )
 
     /** One value whenever the settings, verdicts, learned words, contacts or replies change. */
     val inputs: Flow<SpamInputs> = combine(
-        settings.settings, db.spam().observeSenders(), db.spam().observeLearned(), db.contacts().observePhoneNumbers(), db.messages().observeRepliedConversationIds(),
-    ) { s, senders, learned, contacts, replied -> SpamInputs(rules(s, senders, learned, contacts), replied.toHashSet()) }
+        settings.settings, combine(db.spam().observeSenders(), db.blocks().observeAll()) { a, b -> a to b }, db.spam().observeLearned(),
+        db.contacts().observePhoneNumbers(), db.messages().observeRepliedConversationIds(),
+    ) { s, sendersAndRules, learned, contacts, replied -> SpamInputs(rules(s, sendersAndRules.first, learned, contacts, sendersAndRules.second), replied.toHashSet()) }
 
     // Scores never change for a given text, so they are remembered until the learned words or the model change.
     private val cache = HashMap<String, SpamResult>()
@@ -75,7 +81,7 @@ class SpamEngine(
     /** Receive path: would this brand-new text be spam? Never throws (a failure means "not spam"). */
     override suspend fun isSpam(sender: String, body: String): Boolean = runCatching {
         val m = model() ?: return false
-        val i = rules(settings.current(), db.spam().senders(), db.spam().learned(), db.contacts().phoneNumbers())
+        val i = rules(settings.current(), db.spam().senders(), db.spam().learned(), db.contacts().phoneNumbers(), db.blocks().all())
         val conv = db.conversations().findForSender(Phone.key(sender), sender)
         SpamRules.incoming(m, i, sender, body, existingReplied = conv != null && db.messages().hasReply(conv.id))
     }.getOrDefault(false)
@@ -103,7 +109,8 @@ class SpamEngine(
         val conv = db.conversations().get(conversationId) ?: return emptyList()
         val text = db.messages().recentIncoming(conversationId, 1).firstOrNull()?.text ?: return emptyList()
         val reported = db.spam().senders().any { it.senderKey == SpamScorer.senderKey(conv.address) && it.verdict == BLOCK }
-        SpamWhy.reasons(model(), conv.address, text, db.spam().learned().associate { it.word to it.weight }, reported)
+        val mine = rules(settings.current(), emptyList(), emptyList(), emptyList(), db.blocks().all()).rules
+        SpamWhy.reasons(model(), conv.address, text, db.spam().learned().associate { it.word to it.weight }, reported, BlockRules.deciding(mine, conv.address, text)?.takeUnless { it.allow })
     }.getOrDefault(emptyList())
 
     companion object {

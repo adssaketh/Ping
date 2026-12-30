@@ -7,6 +7,8 @@ import com.ping.sms.data.db.PingDatabase
 import com.ping.sms.data.db.ProviderRow
 import com.ping.sms.domain.Categorizer
 import com.ping.sms.domain.Phone
+import com.ping.sms.domain.SenderId
+import com.ping.sms.domain.SmsCategory
 
 const val PROVIDER_MESSAGE_PREFIX = "m-dev-"
 const val PROVIDER_CONVERSATION_PREFIX = "conv-dev-"
@@ -162,8 +164,10 @@ class SmsSyncer(private val db: PingDatabase) {
             bodies = msgDao.receivedBodies(convId),
             isContact = key.isNotEmpty() && contactNames.containsKey(key),
         )
+        // a tab the user chose for this sender wins over the automatic one
+        val chosen = SmsCategory.fromKey(db.categoryOverrides().get(SenderId.tabKey(address)))
         convDao.updateDerived(
-            id = convId, threadId = conv.threadId, address = address, displayName = name, phoneKey = key, category = category.key,
+            id = convId, threadId = conv.threadId, address = address, displayName = name, phoneKey = key, category = (chosen ?: category).key,
             unreadCount = msgDao.unreadProviderCount(convId), lastText = last?.text, lastTs = last?.timestamp ?: conv.lastMessageTimestamp,
         )
         msgDao.lastIncomingSubscription(convId)?.let { convDao.setSubscription(convId, it) }

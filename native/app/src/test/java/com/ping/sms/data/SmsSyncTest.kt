@@ -1,6 +1,10 @@
 package com.ping.sms.data
 
 import com.ping.sms.data.sms.ContactRepository
+import com.ping.sms.data.sms.ConversationActions
+import com.ping.sms.data.sms.PhotoRepository
+import com.ping.sms.data.sms.UndoHub
+import com.ping.sms.domain.SmsCategory
 import com.ping.sms.data.sms.RawContact
 import com.ping.sms.data.sms.RestoreSms
 import com.ping.sms.data.sms.ReadOnlySmsWriter
@@ -186,6 +190,36 @@ class SmsSyncTest {
         assertEquals(0, db.trash().get(listOf("m-dev-2")).size)
         repo.deleteMessage("m-dev-2", now = 1000L) // restore re-read it from the phone, so it can be deleted (and binned) again
         assertEquals(1, repo.emptyExpiredBin(now = 1000L + SmsRepository.BIN_DAYS * 86_400_000L + 1))
+    }
+
+    @Test fun aChosenTabIsRememberedForTheSender() = runBlocking {
+        val actions = ConversationActions(db, PhotoRepository(db))
+        source.all = listOf(sms(1, 10, "VM-HDFCBK-T", bank, T0))
+        repo.syncLatest()
+        actions.moveToTab("conv-dev-10", SmsCategory.PROMOTIONS)
+        assertEquals("promotions", db.conversations().get("conv-dev-10")!!.category)
+        // a new text from the same company (other operator letters) and a full recompute: the chosen tab stays
+        source.all = listOf(sms(2, 10, "AX-HDFCBK-S", bank, T0 + 1), sms(1, 10, "VM-HDFCBK-T", bank, T0))
+        repo.syncLatest(); repo.refreshAfterContactsChanged()
+        assertEquals("promotions", db.conversations().get("conv-dev-10")!!.category)
+        actions.moveToTab("conv-dev-10", null)
+        repo.refreshAfterContactsChanged()
+        assertTrue("automatic again", db.conversations().get("conv-dev-10")!!.category != "promotions")
+    }
+
+    @Test fun undoPutsADeletedMessageBack() = runBlocking {
+        val undo = UndoHub(db, repo, kotlinx.coroutines.CoroutineScope(Dispatchers.Unconfined), showMs = 60_000)
+        source.all = listOf(sms(1, 10, "AX-AXISBK-S", bank, T0), sms(2, 10, "AX-AXISBK-S", "x", T0 - 1))
+        repo.syncLatest()
+        repo.deleteMessage("m-dev-2")
+        assertTrue(undo.offer("Message deleted", listOf("m-dev-2")))
+        assertEquals("Message deleted", undo.item.value!!.label)
+        assertEquals(WriteResult.Done(), undo.undo())
+        assertNull(undo.item.value); assertEquals(0, db.trash().get(listOf("m-dev-2")).size)
+        assertTrue("nothing to undo twice", undo.undo() == null)
+        assertTrue("an id that never reached the bin shows no banner", !undo.offer("x", listOf("m-sched-1")))
+        repo.deleteMessage("m-dev-2", now = 5L); undo.offer("again", listOf("m-dev-2")); undo.dismiss()
+        assertNull(undo.item.value); assertEquals(1, db.trash().get(listOf("m-dev-2")).size) // dismissed: still in the bin
     }
 
     @Test fun theTestBuildChangesNothingOnThePhoneNorInTheMirror() = runBlocking {

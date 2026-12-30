@@ -88,6 +88,7 @@ class ProfileMenuCallbacks(
     val onSettings: () -> Unit,
     val onReminders: () -> Unit = {},
     val onBin: () -> Unit = {},
+    val onBlockRules: () -> Unit = {},
 )
 
 /**
@@ -158,6 +159,7 @@ fun ProfileMenu(
             MenuRow(Lucide.Ban, "Blocked", counts.blocked) { callbacks.onFolder(InboxFilter.Blocked) }
             MenuRow(Lucide.Bell, "Reminders", 0, onClick = callbacks.onReminders)
             MenuRow(Lucide.Trash2, "Recycle bin", 0, onClick = callbacks.onBin)
+            MenuRow(Lucide.ShieldCheck, "Block rules", 0, onClick = callbacks.onBlockRules)
             MenuRow(Lucide.CheckCheck, "Mark all as read", counts.unread, enabled = counts.unread > 0, onClick = callbacks.onMarkAllRead)
             Box(Modifier.padding(horizontal = 8.dp, vertical = 4.dp).fillMaxWidth().height(1.dp).background(c.cardLine))
             MenuRow(Lucide.Settings, "Settings", 0, onClick = callbacks.onSettings)

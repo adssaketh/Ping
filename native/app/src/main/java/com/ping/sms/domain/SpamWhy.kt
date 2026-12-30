@@ -11,8 +11,9 @@ object SpamWhy {
     private const val WORD_MIN_WEIGHT = 0.8
     private const val RULE_MIN_WEIGHT = 1.5
 
-    fun reasons(model: SpamModel?, sender: String, body: String, learned: Map<String, Double>, reportedByYou: Boolean): List<String> {
+    fun reasons(model: SpamModel?, sender: String, body: String, learned: Map<String, Double>, reportedByYou: Boolean, rule: BlockRule? = null): List<String> {
         val out = ArrayList<String>()
+        if (rule != null) out += "Matches your block rule: ${BlockRules.describe(rule)}."
         if (reportedByYou) out += "You reported this sender as spam."
         ScamSigns.reasons(sender, body).forEach { out += it.text }
         if (model != null) {
@@ -27,7 +28,7 @@ object SpamWhy {
             }.sortedByDescending { it.second }.take(MAX_WORDS).map { it.first }
             if (words.isNotEmpty()) out += "Uses words that are common in spam: ${words.joinToString(", ")}."
         }
-        if (out.isEmpty() || out.all { it.startsWith("You reported") }) {
+        if (out.isEmpty() || out.all { it.startsWith("You reported") || it.startsWith("Matches your block rule") }) {
             if (sender.count { it.isDigit() } >= 10) out += "Sent from a personal mobile number, not a registered business sender."
             out += "The overall wording is close to spam messages seen before."
         }

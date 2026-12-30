@@ -129,4 +129,20 @@ class SpamEngineTest {
         assertTrue("reported", engine.isSpam("+919000000001", "hello"))
         assertNotNull(engine.model())
     }
+
+    @Test fun yourOwnRulesBlockAndAllowComesFirst() = runBlocking {
+        val actions = com.ping.sms.data.sms.ConversationActions(db, com.ping.sms.data.sms.PhotoRepository(db))
+        assertEquals(null, actions.addBlockRule(com.ping.sms.domain.BlockKind.WORD, "Cashback", allow = false))
+        assertEquals("You already have that rule.", actions.addBlockRule(com.ping.sms.domain.BlockKind.WORD, " cashback ", allow = false))
+        assertEquals("Use at least 3 letters, so ordinary messages are not caught.", actions.addBlockRule(com.ping.sms.domain.BlockKind.WORD, "ab", allow = false))
+        val text = "Get cashback on your next order"
+        assertTrue("a plain text that the model alone would not flag", !engine.isSpam("AX-SHOPXX-S", "Big sale this weekend"))
+        assertTrue(engine.isSpam("AX-SHOPXX-S", text))
+        seed(listOf(conv("a", "AX-SHOPXX-S")), listOf(msg("1", "a", 1000, text)))
+        assertEquals(setOf("a"), spamIds())
+        assertEquals(null, actions.addBlockRule(com.ping.sms.domain.BlockKind.SENDER_ID, "SHOPXX", allow = true))
+        assertTrue("allow wins", !engine.isSpam("AX-SHOPXX-S", text))
+        assertEquals(emptySet<String>(), spamIds())
+        assertTrue(engine.why("a").none { it.startsWith("Matches your block rule") }) // allowed: nothing to explain
+    }
 }

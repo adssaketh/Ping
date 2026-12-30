@@ -105,6 +105,7 @@ class InboxCallbacks(
     val onMarkAllRead: () -> Unit = {},
     val onReminders: () -> Unit = {},
     val onBin: () -> Unit = {},
+    val onBlockRules: () -> Unit = {},
 )
 
 /** What the "Show more" card needs (`olderAvailable && (hasUnloadedYears || loadingYear !== null)`). */
@@ -314,6 +315,7 @@ fun InboxScreen(
                 onSettings = { later(callbacks.onProfile) },
                 onReminders = { later(callbacks.onReminders) },
                 onBin = { later(callbacks.onBin) },
+                onBlockRules = { later(callbacks.onBlockRules) },
             ),
         )
     }

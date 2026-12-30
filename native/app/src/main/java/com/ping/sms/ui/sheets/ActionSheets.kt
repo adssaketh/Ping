@@ -175,7 +175,19 @@ data class ConversationSheetUi(
     val photo: ImageBitmap?,
     val lastText: String?,
     val logo: ImageBitmap? = null,
+    /** the conversation's tab key now (personal | transactions | services | promotions), "" = unknown */
+    val category: String = "",
 )
+
+/** The names the tabs show under. */
+object TabNames {
+    fun of(c: com.ping.sms.domain.SmsCategory): String = when (c) {
+        com.ping.sms.domain.SmsCategory.PERSONAL -> "Personal"
+        com.ping.sms.domain.SmsCategory.TRANSACTIONS -> "Transactions"
+        com.ping.sms.domain.SmsCategory.SERVICES -> "Services"
+        com.ping.sms.domain.SmsCategory.PROMOTIONS -> "Promotions"
+    }
+}
 
 @Composable
 fun ConversationSheetContent(
@@ -186,6 +198,7 @@ fun ConversationSheetContent(
 ) {
     val c = PingTheme.colors
     var confirm by remember(ui.seed) { mutableStateOf(false) }
+    var picking by remember(ui.seed) { mutableStateOf(false) }
     Column(modifier.padding(top = 14.dp)) {
         // drag handle
         Box(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 10.dp).height(5.dp).fillMaxWidth(0.12f).clip(CircleShape).background(c.cardLine))
@@ -203,8 +216,18 @@ fun ConversationSheetContent(
                 "All its messages are removed. When Ping is your default SMS app they are also removed from your phone.",
                 onCancel = { confirm = false }, onConfirm = { onAction("delete") },
             )
+        } else if (picking) {
+            PingText("Move to tab. Messages from this sender will go there from now on.", 12f, c.outline, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+            com.ping.sms.domain.SmsCategory.entries.forEach { cat ->
+                val here = cat.key == ui.category
+                SheetActionRow(SheetAction("move:${cat.key}", TabNames.of(cat), if (here) Lucide.Check else Lucide.Tag)) { onAction("move:${cat.key}") }
+            }
+            SheetActionRow(SheetAction("move:auto", "Let Ping decide", Lucide.RotateCcw)) { onAction("move:auto") }
+            SheetDivider()
+            SheetActionRow(SheetAction("back", "Back", Lucide.ArrowLeft)) { picking = false }
         } else {
             ConversationSheetRules.actions(state).forEach { a -> SheetActionRow(a) { onAction(a.key) } }
+            SheetActionRow(SheetAction("move", "Move to tab", Lucide.Tag)) { picking = true }
             SheetDivider()
             SheetActionRow(ConversationSheetRules.Delete) { confirm = true }
         }

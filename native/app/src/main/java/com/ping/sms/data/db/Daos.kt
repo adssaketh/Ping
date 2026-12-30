@@ -51,6 +51,7 @@ interface ConversationDao {
     @Query("UPDATE conversation SET isPinned = :value WHERE id = :id") suspend fun setPinned(id: String, value: Boolean)
     @Query("UPDATE conversation SET isArchived = :value WHERE id = :id") suspend fun setArchived(id: String, value: Boolean)
     @Query("UPDATE conversation SET isBlocked = :value WHERE id = :id") suspend fun setBlocked(id: String, value: Boolean)
+    @Query("UPDATE conversation SET category = :category WHERE id = :id") suspend fun setCategory(id: String, category: String)
     @Query("UPDATE conversation SET unreadCount = :value WHERE id = :id") suspend fun setUnread(id: String, value: Int)
     @Query("UPDATE conversation SET draftText = :text WHERE id = :id") suspend fun setDraft(id: String, text: String?)
     @Query("UPDATE conversation SET unreadCount = 0 WHERE unreadCount > 0") suspend fun markAllRead(): Int
@@ -414,4 +415,22 @@ interface ReminderDao {
 
     @Query("SELECT `key` FROM reminder_hidden") fun observeHidden(): Flow<List<String>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun hide(item: ReminderHiddenEntity)
+}
+
+@Dao
+interface BlockRuleDao {
+    @Query("SELECT * FROM block_rule ORDER BY createdAt DESC, id DESC") fun observeAll(): Flow<List<BlockRuleEntity>>
+    @Query("SELECT * FROM block_rule ORDER BY createdAt DESC, id DESC") suspend fun all(): List<BlockRuleEntity>
+    @Query("SELECT COUNT(*) FROM block_rule") suspend fun count(): Int
+    /** IGNORE: the same rule typed twice is one rule. Returns -1 when it already existed. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insert(item: BlockRuleEntity): Long
+    @Query("DELETE FROM block_rule WHERE id = :id") suspend fun delete(id: String)
+}
+
+@Dao
+interface CategoryOverrideDao {
+    @Query("SELECT category FROM category_override WHERE senderKey = :key") suspend fun get(key: String): String?
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun put(item: CategoryOverrideEntity)
+    @Query("DELETE FROM category_override WHERE senderKey = :key") suspend fun delete(key: String)
+    @Query("SELECT COUNT(*) FROM category_override") suspend fun count(): Int
 }

@@ -22,6 +22,7 @@ import com.ping.sms.data.sms.NOT_AVAILABLE_IN_TEST_BUILD_MESSAGE
 import com.ping.sms.data.sms.WriteResult
 import com.ping.sms.domain.OtpExtractor
 import com.ping.sms.domain.Phone
+import com.ping.sms.domain.SmsCategory
 import com.ping.sms.ui.components.PingBottomSheet
 import com.ping.sms.ui.inbox.rememberPhoto
 import com.ping.sms.util.AvatarColors
@@ -77,7 +78,7 @@ fun ConversationSheetHost(graph: AppGraph, conversationId: String?, onClose: () 
                 ui = ConversationSheetUi(
                     title = conv.displayName, address = conv.address.takeIf { it != conv.displayName },
                     initials = AvatarColors.initials(conv.displayName, conv.address), seed = conv.displayName.ifEmpty { conv.address },
-                    photo = photo, lastText = d.last?.text, logo = logo,
+                    photo = photo, lastText = d.last?.text, logo = logo, category = conv.category,
                 ),
                 state = state,
                 onAction = { key ->
@@ -102,12 +103,17 @@ fun ConversationSheetHost(graph: AppGraph, conversationId: String?, onClose: () 
                         "business-photo-remove" -> close { Phone.businessKey(conv.address)?.let { graph.actions.removeBusinessPicture(it) } }
                         "spam" -> close { if (conv.id in spamIds) graph.spam.markNotSpam(conv.id) else graph.spam.reportSpam(conv.id) }
                         "delete" -> scope.launch {
+                            val ids = graph.db.messages().getForConversation(conv.id).map { it.id }
                             when (val r = graph.sms.deleteConversation(conv.id)) {
                                 WriteResult.NotAvailableInTestBuild -> toast(NOT_AVAILABLE_IN_TEST_BUILD_MESSAGE)
                                 is WriteResult.Failed -> toast(r.reason)
-                                else -> {}
+                                else -> graph.undo.offer("Conversation deleted", ids)
                             }
                             onClose()
+                        }
+                        "move:auto" -> close { graph.actions.moveToTab(conv.id, null); graph.sms.refreshAfterContactsChanged(); toast("Ping will choose the tab again") }
+                        else -> if (key.startsWith("move:")) SmsCategory.fromKey(key.removePrefix("move:"))?.let { cat ->
+                            close { graph.actions.moveToTab(conv.id, cat); toast("Moved to ${TabNames.of(cat)}. Future messages from this sender go there too.") }
                         }
                     }
                 },

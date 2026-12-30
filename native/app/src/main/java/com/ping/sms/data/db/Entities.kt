@@ -161,3 +161,11 @@ data class TrashEntity(
 /** The user's answer to a reminder ("Mark as paid", "Ignore"). `key` is [com.ping.sms.domain.Reminder.key], so a repeated SMS about the same bill stays hidden. */
 @Entity(tableName = "reminder_hidden")
 data class ReminderHiddenEntity(@PrimaryKey val key: String, val at: Long)
+
+/** A block or allow rule the user wrote ([com.ping.sms.domain.BlockRules]). `kind` is a [com.ping.sms.domain.BlockKind] name; `value` is stored normalised. */
+@Entity(tableName = "block_rule", indices = [Index(value = ["kind", "value", "allow"], unique = true)])
+data class BlockRuleEntity(@PrimaryKey val id: String, val kind: String, val value: String, val allow: Boolean, val createdAt: Long)
+
+/** "Always put messages from this sender in this tab" ([com.ping.sms.domain.SenderId.tabKey] -> a [com.ping.sms.domain.SmsCategory] key). */
+@Entity(tableName = "category_override")
+data class CategoryOverrideEntity(@PrimaryKey val senderKey: String, val category: String)

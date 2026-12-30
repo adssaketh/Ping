@@ -1,10 +1,16 @@
 package com.ping.sms.data.sms
 
+import com.ping.sms.data.db.BlockRuleEntity
+import com.ping.sms.data.db.CategoryOverrideEntity
 import com.ping.sms.data.db.ConversationEntity
 import com.ping.sms.data.db.MessageEntity
 import com.ping.sms.data.db.PictureKind
 import com.ping.sms.data.db.PingDatabase
+import com.ping.sms.domain.BlockKind
+import com.ping.sms.domain.BlockRules
 import com.ping.sms.domain.Phone
+import com.ping.sms.domain.SenderId
+import com.ping.sms.domain.SmsCategory
 import com.ping.sms.ui.newchat.NewChatRules
 
 /**
@@ -18,6 +24,28 @@ class ConversationActions(private val db: PingDatabase, private val photos: Phot
     suspend fun toggleArchive(id: String): Boolean { val v = !(db.conversations().get(id)?.isArchived ?: false); db.conversations().setArchived(id, v); return v }
     suspend fun toggleBlock(id: String): Boolean { val v = !(db.conversations().get(id)?.isBlocked ?: false); db.conversations().setBlocked(id, v); return v }
     suspend fun toggleStar(messageId: String): Boolean { val v = !(db.messages().get(messageId)?.isStarred ?: false); db.messages().setStarred(messageId, v); return v }
+
+    /**
+     * "Move to tab": puts this sender's chats in [category] now and remembers it, so later messages from the same sender land there too.
+     * `null` forgets the choice; the caller then recomputes the tabs ([SmsRepository.refreshAfterContactsChanged]).
+     */
+    suspend fun moveToTab(id: String, category: SmsCategory?) {
+        val conv = db.conversations().get(id) ?: return
+        val key = SenderId.tabKey(conv.address)
+        if (category == null) { db.categoryOverrides().delete(key); return }
+        db.categoryOverrides().put(CategoryOverrideEntity(key, category.key))
+        for (c in db.conversations().getAll()) if (SenderId.tabKey(c.address) == key) db.conversations().setCategory(c.id, category.key)
+    }
+
+    /** Adds a block / allow rule. Returns null when added, or the sentence to show (invalid, a duplicate, or too many rules). */
+    suspend fun addBlockRule(kind: BlockKind, raw: String, allow: Boolean, now: Long = System.currentTimeMillis()): String? {
+        BlockRules.validate(kind, raw)?.let { return it }
+        if (db.blocks().count() >= BlockRules.MAX_RULES) return "That is the most rules Ping keeps (${BlockRules.MAX_RULES}). Remove one first."
+        val inserted = db.blocks().insert(BlockRuleEntity("rule-$now-${kind.name.lowercase()}", kind.name, BlockRules.normalize(kind, raw), allow, now))
+        return if (inserted == -1L) "You already have that rule." else null
+    }
+
+    suspend fun removeBlockRule(id: String) = db.blocks().delete(id)
 
     /** The text typed but not sent, per conversation. */
     suspend fun setDraft(id: String, text: String) = db.conversations().setDraft(id, text.ifEmpty { null })

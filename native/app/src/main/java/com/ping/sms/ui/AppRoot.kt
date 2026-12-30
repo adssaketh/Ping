@@ -149,6 +149,7 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
     var logsOpen by remember { mutableStateOf(false) }
     var remindersOpen by remember { mutableStateOf(false) }
     var binOpen by remember { mutableStateOf(false) }
+    var blockRulesOpen by remember { mutableStateOf(false) }
     var longPressId by remember { mutableStateOf<String?>(null) }
     var newChatOpen by remember { mutableStateOf(false) }
     var historyOpen by remember { mutableStateOf(false) }
@@ -157,7 +158,7 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
     LaunchedEffect(migrationChecked) {
         if (!migrationChecked) return@LaunchedEffect
         for (target in com.ping.sms.platform.ShortcutHub.targets) {
-            newChatOpen = false; settingsOpen = false; privacyOpen = false; creditsOpen = false; logsOpen = false; remindersOpen = false; binOpen = false
+            newChatOpen = false; settingsOpen = false; privacyOpen = false; creditsOpen = false; logsOpen = false; remindersOpen = false; binOpen = false; blockRulesOpen = false
             nav.resetForShortcut()
             when (target) {
                 com.ping.sms.platform.ShortcutTarget.NewMessage -> { nav.selectTab(InboxFilter.All); delay(com.ping.sms.platform.ShortcutRules.NEW_MESSAGE_DELAY_MS); newChatOpen = true }
@@ -175,7 +176,7 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
         for (request in com.ping.sms.platform.OpenSmsHub.requests) {
             val target = com.ping.sms.platform.OpenSmsRules.resolve(graph, request)
             if (target == null) { toast = com.ping.sms.platform.OpenSmsRules.MSG_NOT_FOUND; continue }
-            newChatOpen = false; settingsOpen = false; privacyOpen = false; creditsOpen = false; logsOpen = false; remindersOpen = false; binOpen = false
+            newChatOpen = false; settingsOpen = false; privacyOpen = false; creditsOpen = false; logsOpen = false; remindersOpen = false; binOpen = false; blockRulesOpen = false
             nav.openConversation(target.conversationId, jumpTo = target.messageId)
         }
     }
@@ -211,6 +212,7 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
         BackLayer(logsOpen, "logs") { logsOpen = false }
         BackLayer(remindersOpen, "reminders") { remindersOpen = false }
         BackLayer(binOpen, "bin") { binOpen = false }
+        BackLayer(blockRulesOpen, "blockRules") { blockRulesOpen = false }
         // Anything but the chat: the newest layer closes. When nothing is left Android leaves the app, like `minimizeApp()`.
         BackHandler(enabled = layers.hasLayers && (layers.topTag != "chat" || wide)) { layers.handleBack() }
         // The chat follows the finger: it slides back with the gesture and finishes on release.
@@ -248,6 +250,7 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
                         onShowMore = { historyOpen = true },
                         onReminders = { remindersOpen = true },
                         onBin = { binOpen = true },
+                        onBlockRules = { blockRulesOpen = true },
                     ),
                     search = searchUi,
                     starred = starredItems,
@@ -273,6 +276,23 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
                 }
             }
 
+            // "Message deleted  Undo": over the inbox and the chat; drag it sideways to dismiss it
+            val undoItem by graph.undo.item.collectAsState()
+            com.ping.sms.ui.undo.UndoBanner(
+                undoItem,
+                onUndo = {
+                    scope.launch {
+                        toast = when (val r = graph.undo.undo()) {
+                            null -> null
+                            is com.ping.sms.data.sms.WriteResult.Done -> "Restored"
+                            is com.ping.sms.data.sms.WriteResult.NotAvailableInTestBuild -> com.ping.sms.data.sms.NOT_AVAILABLE_IN_TEST_BUILD_MESSAGE
+                            else -> "Could not restore. Make Ping your default SMS app first."
+                        }
+                    }
+                },
+                onDismiss = { graph.undo.dismiss() },
+                modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 88.dp),
+            )
             com.ping.sms.ui.banner.NotificationBannerHost(
                 graph.banner,
                 onOpenChat = { nav.openConversation(it) },
@@ -296,6 +316,7 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
             )
             com.ping.sms.ui.reminders.RemindersHost(graph, remindersOpen, onClose = { remindersOpen = false }, onOpenMessage = { conv, msg -> remindersOpen = false; nav.openConversation(conv, jumpTo = msg) })
             com.ping.sms.ui.bin.BinHost(graph, binOpen, onClose = { binOpen = false })
+            com.ping.sms.ui.blocks.BlockRulesHost(graph, blockRulesOpen, onClose = { blockRulesOpen = false })
             com.ping.sms.ui.photo.PhotoEditorHost(graph, photoEditor) { toast = it }
             com.ping.sms.ui.info.PrivacyHost(privacyOpen) { privacyOpen = false }
             com.ping.sms.ui.info.CreditsHost(creditsOpen) { creditsOpen = false }
