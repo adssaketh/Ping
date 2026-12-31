@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NOTIFICATIONS | Red | notifications | Material Symbols Rounded, Apache-2.0 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="30dp"
+    android:height="30dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <path android:pathData="M614.4,0C735.37,0 795.86,0 842.06,23.54C882.7,44.25 915.75,77.3 936.46,117.94C960,164.14 960,224.63 960,345.6L960,614.4C960,735.37 960,795.86 936.46,842.06C915.75,882.7 882.7,915.75 842.06,936.46C795.86,960 735.37,960 614.4,960L345.6,960C224.63,960 164.14,960 117.94,936.46C77.3,915.75 44.25,882.7 23.54,842.06C0,795.86 0,735.37 0,614.4L0,345.6C0,224.63 0,164.14 23.54,117.94C44.25,77.3 77.3,44.25 117.94,23.54C164.14,0 224.63,0 345.6,0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="480" android:startY="0"
+                android:endX="480" android:endY="960"
+                android:startColor="#FFFF4F45"
+                android:endColor="#FFEB362C" />
+        </aapt:attr>
+    </path>
+    <group android:scaleX="0.75" android:scaleY="0.75" android:translateX="120" android:translateY="840">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M188.09-194.02q-14.68 0-24.37-9.7-9.7-9.69-9.7-24.37 0-14.67 9.7-24.37 9.69-9.69 24.37-9.69h43.78v-298.02q0-86.16 50.34-154.81 50.33-68.65 133.72-86.37v-20.56q0-26.92 18.7-45.61 18.7-18.7 45.37-18.7 26.67 0 45.37 18.7 18.7 18.69 18.7 45.61v20.56q83.39 17.48 133.84 86.25 50.46 68.77 50.46 154.93v298.02h43.54q14.68 0 24.49 9.69 9.82 9.7 9.82 24.37 0 14.68-9.82 24.37-9.81 9.7-24.49 9.7H188.09ZM480.24-71.87q-33.96 0-58.06-24.1-24.09-24.1-24.09-58.05h164.06q0 33.95-24.1 58.05-24.09 24.1-57.81 24.1Z" />
+    </group>
+</vector>

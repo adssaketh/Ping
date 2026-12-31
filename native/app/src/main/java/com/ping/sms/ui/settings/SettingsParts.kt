@@ -79,13 +79,13 @@ internal fun SettingsCard(modifier: Modifier = Modifier, content: @Composable Co
     )
 }
 
-/** Section title: icon 16 dp in the accent, 12 sp semibold uppercase with 0.05 em tracking, a line under it (`pb-2 border-b`). */
+/** Section title: Taar's coloured tile (moves once when the page opens), 12 sp semibold uppercase, a line under it (`pb-2 border-b`). */
 @Composable
-internal fun SectionHeader(icon: LucideIcon, title: String) {
+internal fun SectionHeader(tile: SettingsTile, title: String) {
     val c = PingTheme.colors
     Column {
         Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            TonalCircle(icon, c.pill, c.onPill, size = 32.dp, iconSize = 16.dp)
+            TileImage(tile, 32.dp)
             PingText(title.uppercase(), 12f, c.outline, weight = FontWeight.SemiBold, letterSpacingEm = 0.05f)
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.cardLine))
@@ -226,7 +226,7 @@ internal fun ProfileAvatarView(photo: ImageBitmap?, name: String, size: Dp, modi
 
 /** Logs row: `rounded-[28px]` card, tonal icon circle, title, description, chevron. */
 @Composable
-internal fun NavCard(icon: LucideIcon, title: String, description: String, onClick: () -> Unit, chevron: LucideIcon) {
+internal fun NavCard(tile: SettingsTile, title: String, description: String, onClick: () -> Unit, chevron: LucideIcon) {
     val c = PingTheme.colors
     val shape = RoundedCornerShape(28.dp)
     val source = remember { MutableInteractionSource() }
@@ -236,7 +236,7 @@ internal fun NavCard(icon: LucideIcon, title: String, description: String, onCli
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        TonalCircle(icon, c.pill, c.onPill)
+        TileImage(tile, 36.dp)
         Column(Modifier.weight(1f)) {
             PingText(title, 14f, c.strong, weight = FontWeight.SemiBold)
             PingText(description, 12f, c.outline, modifier = Modifier.padding(top = 2.dp))

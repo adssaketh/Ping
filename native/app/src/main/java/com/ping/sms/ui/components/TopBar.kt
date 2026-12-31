@@ -1,5 +1,7 @@
 package com.ping.sms.ui.components
 
+import com.ping.sms.ui.icons.LineIcons
+import androidx.compose.foundation.Image
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -152,7 +154,7 @@ fun PingTopBar(
                     .clickable(interactionSource = source, indication = null) { if (editable && !collapsed) fieldFocus.requestFocus() else onSearchClick() },
             ) {
                 Box(Modifier.align(Alignment.CenterStart).padding(start = 14.dp)) {
-                    PingIcon(Lucide.Search, colors.outline, 20.dp)
+                    Image(LineIcons.Search, null, Modifier.size(20.dp), colorFilter = ColorFilter.tint(colors.outline))
                 }
                 if (editable) {
                     // icon (14 + 20) + gap 8 on the left, the 48 dp picture slot on the right

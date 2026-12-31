@@ -1,5 +1,6 @@
 package com.ping.sms.ui.settings
 
+import com.ping.sms.data.settings.HapticLevel
 import android.app.DatePickerDialog
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -166,13 +167,14 @@ fun SettingsScreen(state: SettingsUiState, cb: SettingsCallbacks, modifier: Modi
                 ThemeCard(state, cb)
                 if (sectionsReady) {
                     OrganizationCard(s, cb)
+                    GesturesCard(s, cb)
                     NotificationsCard(state, cb)
                     CarrierCard(s, cb)
                     SpamCard(state, cb)
                     BackupCard(state, cb)
                 } else Box(Modifier.height(900.dp))
 
-                NavCard(Lucide.Bug, "Logs", "View, copy or save crash reports and recent activity", cb.onLogs, Lucide.ChevronRight)
+                NavCard(SettingsTile.Logs, "Logs", "View, copy or save crash reports and recent activity", cb.onLogs, Lucide.ChevronRight)
                 Footer(state)
             }
         }
@@ -330,11 +332,35 @@ private fun PermissionChip(label: String, granted: Boolean, modifier: Modifier) 
 private fun ThemeCard(state: SettingsUiState, cb: SettingsCallbacks) {
     val c = PingTheme.colors
     SettingsCard {
-        SectionHeader(Lucide.Sun, "Theme")
+        SectionHeader(SettingsTile.Theme, "Theme")
         Column {
             PingText("Choose theme", 14f, c.strong, weight = FontWeight.Medium, modifier = Modifier.padding(bottom = 4.dp))
             PingText("Adjust light and dark mode for standard SMS", 12f, c.outline, modifier = Modifier.padding(bottom = 12.dp))
             ThemePicker(state.settings.themeMode, state.resolvedDark, { m -> cb.onUpdate { it.copy(themeMode = m) } })
+        }
+    }
+}
+
+// ---------------------------------------------------------------- swipe and haptics
+
+@Composable
+private fun GesturesCard(s: PingSettings, cb: SettingsCallbacks) {
+    val c = PingTheme.colors
+    SettingsCard {
+        SectionHeader(SettingsTile.Gestures, "Gestures")
+        Column {
+            PingText("Swipe on a message", 14f, c.strong, weight = FontWeight.Medium, modifier = Modifier.padding(bottom = 4.dp))
+            PingText("Row action: right marks read or unread, left archives.", 12f, c.outline, modifier = Modifier.padding(bottom = 12.dp))
+            ChoiceChips(s.rowSwipeActions, listOf(false to "Change tab", true to "Row action"), { v -> cb.onUpdate { it.copy(rowSwipeActions = v) } })
+        }
+        DividedRow {
+            Column {
+                PingText("Haptics", 14f, c.strong, weight = FontWeight.Medium, modifier = Modifier.padding(bottom = 8.dp))
+                ChoiceChips(
+                    s.haptics, listOf(HapticLevel.OFF to "Off", HapticLevel.LIGHT to "Light", HapticLevel.NORMAL to "Normal", HapticLevel.STRONG to "Strong"),
+                    { v -> cb.onUpdate { it.copy(haptics = v) } },
+                )
+            }
         }
     }
 }
@@ -345,7 +371,7 @@ private fun ThemeCard(state: SettingsUiState, cb: SettingsCallbacks) {
 private fun OrganizationCard(s: PingSettings, cb: SettingsCallbacks) {
     val c = PingTheme.colors
     SettingsCard {
-        SectionHeader(Lucide.Layers, "Message Organization")
+        SectionHeader(SettingsTile.Organization, "Message Organization")
         ToggleRow(
             "Message Category Tabs", "Organize standard SMS into All, Personal, Transactions, and Promotions tabs",
             s.showCategoriesTabs, { v -> cb.onUpdate { it.copy(showCategoriesTabs = v) } },
@@ -446,7 +472,7 @@ private fun NotificationsCard(state: SettingsUiState, cb: SettingsCallbacks) {
     val c = PingTheme.colors
     val s = state.settings
     SettingsCard {
-        SectionHeader(Lucide.ShieldCheck, "Notifications & Copy OTP")
+        SectionHeader(SettingsTile.Notifications, "Notifications & Copy OTP")
         ToggleRow(
             "Show \"Copy OTP\" in Notification Bar & Banner", "Provides 1-click clipboard button in Android notifications whenever a bank or login code arrives",
             s.showOtpInNotifications, { v -> cb.onUpdate { it.copy(showOtpInNotifications = v) } },
@@ -462,7 +488,7 @@ private fun NotificationsCard(state: SettingsUiState, cb: SettingsCallbacks) {
 private fun CarrierCard(s: PingSettings, cb: SettingsCallbacks) {
     val c = PingTheme.colors
     SettingsCard {
-        SectionHeader(Lucide.Clock, "Standard Text & Carrier Preferences")
+        SectionHeader(SettingsTile.Carrier, "Standard Text & Carrier Preferences")
         ToggleRow(
             "Auto-delete OTPs after 24 hours", "Automatically delete one-time verification passwords after 24 hours to keep inbox clean",
             s.autoDeleteOtps24h, { v -> cb.onUpdate { it.copy(autoDeleteOtps24h = v) } },
@@ -493,7 +519,7 @@ private fun SpamCard(state: SettingsUiState, cb: SettingsCallbacks) {
     val c = PingTheme.colors
     val s = state.settings
     SettingsCard {
-        SectionHeader(Lucide.ShieldAlert, "Spam & Blocked Numbers")
+        SectionHeader(SettingsTile.Spam, "Spam & Blocked Numbers")
         ToggleRow(
             "Spam Protection", "Identify and warn about suspected phishing, spam texts, and untrusted senders",
             s.spamProtectionEnabled, { v -> cb.onUpdate { it.copy(spamProtectionEnabled = v) } },
@@ -564,7 +590,7 @@ private fun BackupCard(state: SettingsUiState, cb: SettingsCallbacks) {
     val zone = remember { java.time.ZoneId.systemDefault() }
     val range = SettingsRules.range(state.paddhuFrom, state.paddhuTo, zone)
     SettingsCard {
-        SectionHeader(Lucide.FolderSync, "SMS Backup & Data")
+        SectionHeader(SettingsTile.Backup, "SMS Backup & Data")
         PingText(
             "Save all your messages to a file you choose (for example in Downloads) and restore them later. The file is not encrypted, so keep it somewhere safe. Putting messages back into your phone needs Ping to be the default SMS app.",
             12f, c.outline,

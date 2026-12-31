@@ -1,5 +1,19 @@
 package com.ping.sms.ui.inbox
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
+import androidx.compose.ui.graphics.Color
+import com.ping.sms.ui.components.ComposeFab
+import com.ping.sms.ui.components.composeExpandsOn
+import com.ping.sms.ui.components.sky
+import com.ping.sms.ui.components.SwipeRow
+import com.ping.sms.ui.components.SwipeAction
+import com.ping.sms.ui.components.OtpLifeMs
+import com.ping.sms.ui.motion.LocalSharedScope
+import com.ping.sms.ui.motion.LocalHaptics
 import android.content.ClipData
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -106,7 +120,16 @@ class InboxCallbacks(
     val onReminders: () -> Unit = {},
     val onBin: () -> Unit = {},
     val onBlockRules: () -> Unit = {},
+    val onToggleRead: (InboxConv) -> Unit = {},
+    val onArchive: (String) -> Unit = {},
 )
+
+/** One tap on a bottom-bar tab: the old list leaves while the new one comes from the side of its tab. */
+private class TabTrip(val from: InboxFilter, val side: Int) {
+    val enter = Animatable(0f)
+    val fade = Animatable(0f)
+    var done by mutableStateOf(false)
+}
 
 /** What the "Show more" card needs (`olderAvailable && (hasUnloadedYears || loadingYear !== null)`). */
 data class HistoryState(val visible: Boolean, val loadingYear: Int?)
@@ -152,7 +175,9 @@ fun InboxScreen(
     val holdOpen = searchFocused || searching || menuOpen
     val pagerEnabled = tabsOn && pagerIndex >= 0 && !searching
 
-    val curState = rememberLazyListState()
+    // one list state per tab, so the list that leaves keeps its place
+    val lists = remember { HashMap<InboxFilter, LazyListState>() }
+    val curState = lists.getOrPut(filter) { LazyListState() }
     val tracker = remember { BarCollapseTracker() }
     // The "Search" app-icon shortcut: open the bar, then focus the field and show the keyboard (App.tsx: 350 ms)
     LaunchedEffect(nav.searchFocusTick) {
@@ -162,7 +187,7 @@ fun InboxScreen(
         runCatching { searchField.requestFocus() }
         keyboard?.show()
     }
-    val scrollDistance = remember(tracker, density) { ScrollDistance(tracker, density.density) { !curState.canScrollBackward } }
+    val scrollDistance = remember(tracker, density, curState) { ScrollDistance(tracker, density.density) { !curState.canScrollBackward } }
 
     // ---- the swipe pager (ConversationList.tsx 150-258): three panes side by side, dragged with a finger ----
     var pageW by remember { mutableIntStateOf(0) }
@@ -170,7 +195,19 @@ fun InboxScreen(
     var anim by remember { mutableStateOf<Job?>(null) }
     var neighborsOn by remember { mutableStateOf(false) }
     var swipeCommitted by remember { mutableStateOf(false) }
-    var prevIndex by remember { mutableIntStateOf(pagerIndex) }
+    val lastFilter = remember { arrayOf(filter) }
+    val trip = remember(filter) {
+        val from = lastFilter[0]
+        lastFilter[0] = filter
+        val a = PagerFilters.indexOf(from)
+        if (swipeCommitted || a < 0 || pagerIndex < 0 || a == pagerIndex) null else TabTrip(from, if (pagerIndex > a) 1 else -1)
+    }
+    LaunchedEffect(trip) {
+        if (trip == null) return@LaunchedEffect
+        launch { trip.fade.animateTo(1f, tween(PingMotion.QuickMs, easing = LinearEasing)) }
+        trip.enter.animateTo(1f, tween(PingMotion.SlowMs, easing = PingMotion.House))
+        trip.done = true
+    }
 
     fun animateX(target: Float, spec: androidx.compose.animation.core.AnimationSpec<Float>, velocity: Float = 0f, then: () -> Unit = {}) {
         anim?.cancel()
@@ -180,19 +217,12 @@ fun InboxScreen(
         }
     }
 
-    // New tab: starts at the top, and slides in a little (30 % of the width) after a tap on the bottom bar.
+    // a new tab starts at the top
     LaunchedEffect(filter) {
         curState.scrollToItem(0)
         tracker.reset()
         scrollDistance.reset()
-        val previous = prevIndex
-        prevIndex = pagerIndex
-        if (swipeCommitted) { swipeCommitted = false; return@LaunchedEffect }
-        if (pagerEnabled && previous >= 0 && pagerIndex >= 0 && previous != pagerIndex && pageW > 0) {
-            val dir = if (pagerIndex > previous) 1 else -1
-            x.floatValue = dir * pageW * 0.3f
-            animateX(0f, PingMotion.soft())
-        }
+        swipeCommitted = false
     }
     LaunchedEffect(neighborsOn, filter) { if (neighborsOn) { delay(2500); neighborsOn = false } }
 
@@ -216,27 +246,53 @@ fun InboxScreen(
         }
     }
 
+    val hue by animateColorAsState(tabHue(nav.shownTab), tween(PingMotion.SkyMs, easing = LinearEasing), label = "sky")
     Box(modifier.fillMaxSize().background(c.screen)) {
         // ---- the list(s): source of the blur behind the bars ----
         Box(
             // The screen colour is painted INSIDE the blur source: with an opaque base the blur behind a glass bar is opaque too. Without it
             // the blurred copy of the rows is mostly transparent and the sharp rows under the bar show straight through (seen on the phone, 11 Nov).
-            Modifier.fillMaxSize().hazeSource(haze).background(c.screen)
+            Modifier.fillMaxSize().hazeSource(haze).sky(c.screen, c.isDark) { hue }
                 .onSizeChanged { pageW = it.width }
                 .then(if (pagerEnabled) Modifier.draggable(dragState, Orientation.Horizontal, onDragStarted = { neighborsOn = true }, onDragStopped = { onDragEnd(it) }) else Modifier),
         ) {
             val query = nav.searchQuery
             if (pagerEnabled) {
-                for (slot in -1..1) {
-                    val f = PagerFilters.getOrNull(pagerIndex + slot) ?: continue
-                    if (slot != 0 && !neighborsOn) continue
-                    Box(Modifier.fillMaxSize().graphicsLayer { translationX = x.floatValue + slot * pageW }) {
-                        InboxPane(
-                            f, query, current = slot == 0, state = if (slot == 0) curState else rememberLazyListState(),
-                            snapshot, settings, syncing, history, photos, dates, nav.activeConversationId, callbacks, topBar, bottomBar, edge,
-                            nested = if (slot == 0) Modifier.nestedScroll(scrollDistance) else Modifier,
-                            rowLimit = if (slot == 0) Int.MAX_VALUE else 12,
-                        )
+                val leaving = trip?.takeIf { !it.done }
+                val panes = buildList {
+                    if (leaving != null) add(leaving.from to 2)
+                    for (slot in -1..1) {
+                        val f = PagerFilters.getOrNull(pagerIndex + slot) ?: continue
+                        if ((slot == 0 || neighborsOn) && f != leaving?.from) add(f to slot)
+                    }
+                }
+                for ((f, slot) in panes) key(f) {
+                    val old = slot == 2
+                    Box(
+                        Modifier.fillMaxSize().graphicsLayer {
+                            val t = trip
+                            when {
+                                old && t != null -> { translationX = -t.side * size.width * PingMotion.TabShift * t.enter.value; alpha = 1f - t.fade.value }
+                                slot == 0 && t != null && !t.done -> {
+                                    val p = t.enter.value
+                                    translationX = t.side * size.width * PingMotion.TabShift * (1f - p)
+                                    scaleX = PingMotion.TabScaleFrom + (1f - PingMotion.TabScaleFrom) * p
+                                    scaleY = scaleX
+                                    alpha = p
+                                }
+                                else -> translationX = x.floatValue + slot * pageW
+                            }
+                        },
+                    ) {
+                        // only the page you are on lends its avatars to the chat
+                        CompositionLocalProvider(LocalSharedScope provides if (slot == 0) LocalSharedScope.current else null) {
+                            InboxPane(
+                                f, query, current = slot == 0, state = if (slot == 0 || old) lists.getOrPut(f) { LazyListState() } else rememberLazyListState(),
+                                snapshot, settings, syncing, history, photos, dates, nav.activeConversationId, callbacks, topBar, bottomBar, edge,
+                                nested = if (slot == 0) Modifier.nestedScroll(scrollDistance) else Modifier,
+                                rowLimit = if (slot == 0 || old) Int.MAX_VALUE else 12,
+                            )
+                        }
                     }
                 }
             } else if (filter == InboxFilter.Starred && !searching) {
@@ -300,8 +356,19 @@ fun InboxScreen(
 
         if (history.loadingYear != null || (syncing && snapshot.conversations.isEmpty())) TopProgress(Modifier.align(Alignment.TopCenter))
 
-        // ---- floating button: tucks away while you scroll down (ConversationList.tsx 548-578) ----
-        NewChatFab(hidden = tracker.fabHidden, bottom = bottomBar + 16.dp, onClick = callbacks.onNewChat, modifier = Modifier.align(Alignment.BottomEnd))
+        // ---- floating button: a slim edge tab while you scroll down ----
+        val expanded by composeExpandsOn(curState)
+        val enter = remember { Animatable(0f) }
+        LaunchedEffect(Unit) { enter.animateTo(1f, PingMotion.settle()) }
+        ComposeFab(
+            expanded, "New message", callbacks.onNewChat,
+            Modifier.align(Alignment.BottomEnd).padding(bottom = bottomBar + 16.dp).graphicsLayer {
+                val s = enter.value
+                alpha = s.coerceIn(0f, 1f)
+                scaleX = 0.5f + 0.5f * s
+                scaleY = scaleX
+            },
+        )
 
         // ---- the profile menu (TopSearchBar.tsx): above everything; Settings / Privacy / Credits open after the menu has closed (110 ms) ----
         val counts = remember(snapshot, starred.size) { ProfileMenuRules.counts(snapshot.conversations, snapshot.spamIds, starred.size) }
@@ -366,6 +433,7 @@ private fun InboxPane(
         } else {
             sections.featured?.let { (conv, msg) ->
                 item(key = "latest-${conv.id}", contentType = "latest") {
+                    Box(Modifier.animateItem()) {
                     val photo = rememberPhoto(photos, conv.phone)
                     val logo = com.ping.sms.ui.components.rememberLogo(conv.phone)
                     val otp = remember(msg.text) { OtpExtractor.extract(msg.text) }
@@ -383,15 +451,26 @@ private fun InboxPane(
                         },
                         onClick = { callbacks.onOpenChat(conv.id) }, onLongClick = { callbacks.onLongPress(conv.id) },
                     )
+                    }
                 }
             }
             if (sections.pinned.isNotEmpty()) {
                 item(key = "pinned-label", contentType = "label") { SectionLabel("Pinned", pinIcon = true) }
-                items(sections.pinned.take(rowLimit), key = { it.id }, contentType = { "row" }) { conv -> ConvRowItem(conv, photos, dates, snapshot, activeId, callbacks) }
+                items(sections.pinned.take(rowLimit), key = { it.id }, contentType = { "row" }) { conv ->
+                    Box(Modifier.animateItem()) { ConvRowItem(conv, photos, dates, snapshot, activeId, callbacks, settings, slice = null) }
+                }
             }
             if (sections.others.isNotEmpty()) {
-                if (sections.pinned.isNotEmpty()) item(key = "others-label", contentType = "label") { SectionLabel("Conversations") }
-                items(sections.others.take(rowLimit), key = { it.id }, contentType = { "row" }) { conv -> ConvRowItem(conv, photos, dates, snapshot, activeId, callbacks) }
+                val now = System.currentTimeMillis()
+                val zone = java.time.ZoneId.systemDefault()
+                val groups = sections.others.take(rowLimit).groupBy { DateGroups.label(it.lastTimestamp, now, zone) }
+                groups.forEach { (label, rows) ->
+                    itemsIndexed(rows, key = { _, it -> it.id }, contentType = { _, _ -> "row" }) { i, conv ->
+                        Box(Modifier.animateItem()) {
+                            ConvRowItem(conv, photos, dates, snapshot, activeId, callbacks, settings, CardSlice(label.takeIf { i == 0 }, last = i == rows.lastIndex))
+                        }
+                    }
+                }
             }
         }
         if (current && history.visible) item(key = "history", contentType = "history") { HistoryCard(history.loadingYear, callbacks.onShowMore) }
@@ -399,15 +478,69 @@ private fun InboxPane(
 }
 
 @Composable
-private fun ConvRowItem(conv: InboxConv, photos: PhotoRepository, dates: DateText, snapshot: InboxSnapshot, activeId: String?, callbacks: InboxCallbacks) {
+private fun ConvRowItem(
+    conv: InboxConv, photos: PhotoRepository, dates: DateText, snapshot: InboxSnapshot, activeId: String?, callbacks: InboxCallbacks,
+    settings: PingSettings, slice: CardSlice?,
+) {
+    val c = PingTheme.colors
     val photo = rememberPhoto(photos, conv.phone)
     val logo = com.ping.sms.ui.components.rememberLogo(conv.phone)
     val time = remember(conv.lastTimestamp) { dates.formatConversationTime(conv.lastTimestamp) }
     val initials = remember(conv.name, conv.phone) { AvatarColors.initials(conv.name, conv.phone) }
-    ConversationRow(
-        RowModel(conv, time, initials, isSpam = conv.id in snapshot.spamIds, isSelected = activeId == conv.id),
-        photo = photo, logo = logo, onClick = { callbacks.onOpenChat(conv.id) }, onLongClick = { callbacks.onLongPress(conv.id) },
-    )
+    val otp = remember(conv.lastText, conv.category) { if (conv.category == "personal") null else conv.lastText?.let { OtpExtractor.extract(it) } }
+    var copied by remember(otp) { mutableStateOf(false) }
+    val clipboard = LocalClipboard.current
+    val haptics = LocalHaptics.current
+    val scope = rememberCoroutineScope()
+    val row: @Composable () -> Unit = {
+        ConversationRow(
+            RowModel(conv, time, initials, isSpam = conv.id in snapshot.spamIds, isSelected = activeId == conv.id, otp = otp,
+                otpExpired = System.currentTimeMillis() - conv.lastTimestamp > OtpLifeMs),
+            photo = photo, logo = logo, onClick = { callbacks.onOpenChat(conv.id) }, onLongClick = { callbacks.onLongPress(conv.id) },
+            inCard = slice != null, otpCopied = copied,
+            onCopyOtp = {
+                scope.launch {
+                    clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("OTP", otp.orEmpty())))
+                    haptics.confirm()
+                    copied = true
+                    delay(2000)
+                    copied = false
+                }
+            },
+        )
+    }
+    val swipeable: @Composable () -> Unit = {
+        if (!settings.rowSwipeActions) row()
+        else {
+            val read = conv.unread > 0
+            SwipeRow(
+                right = SwipeAction(if (read) "Read" else "Unread", Lucide.MessageSquare, Color(0xFF2F62A8)) { callbacks.onToggleRead(conv) },
+                left = SwipeAction(if (conv.isArchived) "Unarchive" else "Archive", Lucide.Archive, Color(0xFF7A5A2E), removes = true) { callbacks.onArchive(conv.id) },
+            ) { row() }
+        }
+    }
+    if (slice == null) { swipeable(); return }
+    val top = if (slice.header != null) 24.dp else 0.dp
+    val bottom = if (slice.last) 24.dp else 0.dp
+    Column(
+        Modifier.padding(start = 12.dp, end = 12.dp, bottom = if (slice.last) 10.dp else 0.dp)
+            .clip(RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom))
+            .background(if (c.isDark) c.slots.d1 else Color.White),
+    ) {
+        if (slice.header != null) Box(Modifier.fillMaxWidth().background(if (c.isDark) c.slots.d3 else c.slots.surfaceHi).padding(horizontal = 16.dp, vertical = 8.dp)) {
+            PingText(slice.header, 12f, c.onSurface, weight = FontWeight.SemiBold)
+        } else Box(Modifier.fillMaxWidth().padding(start = 78.dp, end = 16.dp).height(1.dp).background(c.cardLine))
+        swipeable()
+    }
+}
+
+/** The glow behind the page follows the tab. */
+private fun tabHue(f: InboxFilter): Color = when (f) {
+    InboxFilter.Personal -> Color(0xFF3B82F6)
+    InboxFilter.Transactions -> Color(0xFF22A55A)
+    InboxFilter.Services -> Color(0xFFD08A1E)
+    InboxFilter.Promotions -> Color(0xFFD9468F)
+    else -> Color(0xFF7C5CE0)
 }
 
 /** The picture of an address: what is already decoded shows at once (no flicker while scrolling), the rest is loaded off the main thread. */
@@ -467,38 +600,3 @@ private fun HistoryCard(loadingYear: Int?, onShowMore: () -> Unit) {
     }
 }
 
-/**
- * The floating "new chat" button (`motion.div` + `motion.button`): enters with scale 0 -> 1, rotate -90 -> 0 and opacity (bouncy spring);
- * while scrolling down it shrinks to 0.5, drops 28 dp and fades; pressing it scales to 0.9 and rounds the corners from 24 to 36.
- */
-@Composable
-private fun NewChatFab(hidden: Boolean, bottom: Dp, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val c = PingTheme.colors
-    val enter = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { enter.animateTo(1f, PingMotion.bouncy()) }
-    val show = remember { Animatable(1f) }
-    LaunchedEffect(hidden) { show.animateTo(if (hidden) 0f else 1f, PingMotion.bouncy()) }
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val press = remember { Animatable(0f) }
-    LaunchedEffect(pressed) { press.animateTo(if (pressed) 1f else 0f, PingMotion.bouncy()) }
-    val radius = 24.dp + 12.dp * press.value
-    val shape = RoundedCornerShape(radius)
-    Box(
-        modifier.padding(end = 20.dp, bottom = bottom).graphicsLayer {
-            val s = (0.5f + 0.5f * show.value) * enter.value * (1f - 0.1f * press.value)
-            scaleX = s; scaleY = s
-            rotationZ = -90f * (1f - enter.value)
-            alpha = (show.value * enter.value).coerceIn(0f, 1f)
-            translationY = 28.dp.toPx() * (1f - show.value)
-        },
-    ) {
-        Box(
-            Modifier.size(64.dp)
-                .cssShadow(shape, Shadows.withAlpha(Shadows.Lg, if (c.isDark) 0.45f else 0.30f)) // CSS tints it with the primary colour; black here (see parity.md)
-                .clip(shape).background(c.accent)
-                .clickable(interactionSource = source, indication = null, enabled = !hidden, onClick = onClick),
-            contentAlignment = Alignment.Center,
-        ) { PingIcon(Lucide.MessageSquarePlus, c.onAccent, 28.dp) }
-    }
-}

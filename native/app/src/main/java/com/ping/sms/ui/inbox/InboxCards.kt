@@ -1,5 +1,8 @@
 package com.ping.sms.ui.inbox
 
+import com.ping.sms.ui.components.CategoryArt
+import com.ping.sms.ui.components.OtpChip
+import com.ping.sms.ui.motion.travels
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -78,28 +81,36 @@ data class RowModel(
     val initials: String,
     val isSpam: Boolean = false,
     val isSelected: Boolean = false,
+    val otp: String? = null,
+    val otpExpired: Boolean = false,
 )
+
+/** Where a row sits in its date card. [header] is set on the first row. */
+data class CardSlice(val header: String?, val last: Boolean)
 
 /** One conversation row (ConversationRow in ConversationList.tsx), without the hover buttons (no hover on a phone). */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ConversationRow(model: RowModel, photo: ImageBitmap?, onClick: () -> Unit, onLongClick: () -> Unit, modifier: Modifier = Modifier, logo: ImageBitmap? = null) {
+fun ConversationRow(
+    model: RowModel, photo: ImageBitmap?, onClick: () -> Unit, onLongClick: () -> Unit, modifier: Modifier = Modifier, logo: ImageBitmap? = null,
+    inCard: Boolean = false, otpCopied: Boolean = false, onCopyOtp: () -> Unit = {},
+) {
     val c = PingTheme.colors
     val dark = c.isDark
     val conv = model.conv
     val unread = conv.unread > 0
-    val shape = RoundedCornerShape(28.dp)
+    val shape = if (inCard) RoundedCornerShape(0.dp) else RoundedCornerShape(28.dp)
     val source = remember { MutableInteractionSource() }
     val bg = when {
         model.isSelected -> (if (dark) c.slots.primaryDeep.copy(alpha = 0.4f) else c.slots.primaryContainer.copy(alpha = 0.6f))
-        unread -> (if (dark) c.slots.d1 else Color.White)
+        unread && !inCard -> (if (dark) c.slots.d1 else Color.White)
         else -> Color.Transparent
     }
     Row(
         modifier = modifier
-            .padding(start = 8.dp, end = 8.dp, bottom = 2.dp) // mx-2, and space-y-0.5 between rows
+            .then(if (inCard) Modifier else Modifier.padding(start = 8.dp, end = 8.dp, bottom = 2.dp)) // mx-2, and space-y-0.5 between rows
             .rowPressScale(source)
-            .then(if (unread && !model.isSelected) Modifier.cssShadow(shape, Shadows.Xs) else Modifier)
+            .then(if (unread && !model.isSelected && !inCard) Modifier.cssShadow(shape, Shadows.Xs) else Modifier)
             .clip(shape)
             .background(bg)
             .combinedClickable(interactionSource = source, indication = null, onClick = onClick, onLongClick = onLongClick)
@@ -108,7 +119,11 @@ fun ConversationRow(model: RowModel, photo: ImageBitmap?, onClick: () -> Unit, o
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box {
-            AvatarCircle(seed = conv.name.ifEmpty { conv.phone }, initials = model.initials, photo = photo, logo = logo)
+            AvatarCircle(
+                seed = conv.name.ifEmpty { conv.phone }, initials = model.initials, photo = photo, logo = logo,
+                modifier = Modifier.travels("avatar", conv.id, inChat = false),
+                art = CategoryArt.of(conv.category, conv.name, conv.lastText, model.otp != null),
+            )
             if (conv.isPinned) {
                 Box(
                     Modifier.align(Alignment.BottomEnd).offset(4.dp, 4.dp)
@@ -125,7 +140,7 @@ fun ConversationRow(model: RowModel, photo: ImageBitmap?, onClick: () -> Unit, o
                 Row(Modifier.weight(1f).padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     PingText(
                         conv.name, 14f, if (unread) c.strong else c.onSurface,
-                        weight = if (unread) FontWeight.Bold else FontWeight.Medium, maxLines = 1, modifier = Modifier.weight(1f, fill = false),
+                        weight = if (unread) FontWeight.Bold else FontWeight.Medium, maxLines = 1, modifier = Modifier.weight(1f, fill = false).travels("name", conv.id, inChat = false),
                     )
                     when (conv.category) {
                         "transactions" -> CategoryChip("Bank / Alert", "transactions")
@@ -145,6 +160,7 @@ fun ConversationRow(model: RowModel, photo: ImageBitmap?, onClick: () -> Unit, o
                     if (unread) c.onSurface else (if (dark) Color(0xFF9EA2A8) else c.variant),
                     weight = if (unread) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, modifier = Modifier.weight(1f),
                 )
+                if (model.otp != null) OtpChip(model.otp, otpCopied, model.otpExpired, onCopyOtp)
                 if (unread) Box(Modifier.size(10.dp).clip(CircleShape).background(c.accent))
             }
         }
@@ -194,10 +210,14 @@ fun LatestMessageCard(
             .padding(20.dp), // p-5
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            AvatarCircle(seed = conv.name.ifEmpty { conv.phone }, initials = model.initials, size = 56.dp, textSizeSp = 16f, weight = FontWeight.Bold, photo = photo, logo = logo)
+            AvatarCircle(
+                seed = conv.name.ifEmpty { conv.phone }, initials = model.initials, size = 56.dp, textSizeSp = 16f, weight = FontWeight.Bold, photo = photo, logo = logo,
+                modifier = Modifier.travels("avatar", conv.id, inChat = false),
+                art = CategoryArt.of(conv.category, conv.name, model.text, model.otp != null),
+            )
             Column(Modifier.weight(1f)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    PingText(conv.name, 16f, c.strong, weight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                    PingText(conv.name, 16f, c.strong, weight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f, fill = false).travels("name", conv.id, inChat = false))
                     if (conv.unread > 0) Box(Modifier.size(10.dp).clip(CircleShape).background(c.accent))
                 }
                 if (showNumber) PingText(conv.phone, 11f, c.variant, mono = true, maxLines = 1)

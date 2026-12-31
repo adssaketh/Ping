@@ -1,5 +1,6 @@
 package com.ping.sms.ui.settings
 
+import androidx.compose.animation.core.tween
 import android.Manifest
 import android.content.pm.PackageManager
 import android.provider.Telephony
@@ -87,8 +88,8 @@ fun SettingsHost(
     val progress = remember { Animatable(0f) }
     var mounted by remember { mutableStateOf(false) }
     LaunchedEffect(visible) {
-        if (visible) { mounted = true; progress.animateTo(1f, PingMotion.standard()) }
-        else if (mounted) { progress.animateTo(0f, PingMotion.standard()); mounted = false }
+        if (visible) { mounted = true; progress.animateTo(1f, tween(PingMotion.StandardMs, easing = PingMotion.House)) }
+        else if (mounted) { progress.animateTo(0f, tween(PingMotion.StandardMs, easing = PingMotion.House)); mounted = false }
     }
     if (!mounted) return
 
@@ -267,7 +268,7 @@ fun SettingsHost(
             }
         } else {
             Box(
-                Modifier.fillMaxSize().graphicsLayer { translationY = size.height * (1f - progress.value) }.background(c.screen)
+                Modifier.fillMaxSize().graphicsLayer { alpha = progress.value.coerceIn(0f, 1f); translationY = PingMotion.PageRiseDp.dp.toPx() * (1f - progress.value) }.background(c.screen)
                     .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.navigationBars)),
             ) { SettingsScreen(state, cb) }
         }

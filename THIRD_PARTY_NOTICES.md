@@ -45,3 +45,14 @@ Ping itself is licensed under the GNU General Public License v3.0 (see the LICEN
 
 Some scam signs in `native/app/src/main/java/com/ping/sms/domain/ScamSigns.kt` are adapted from Taar by Dhananjay Bhosale
 (https://github.com/DhananjayBhosale/taar), GNU General Public License 3.0.
+
+## Taar (motion, icons and pictures)
+
+Ping ports behaviour, values, line icons, category pictures and settings tiles from **Taar** by **Dhananjay Bhosale**
+(https://github.com/DhananjayBhosale/taar, version 0.3.6, commit 6a4a9ec), used under the **GNU GPL 3.0**, the same licence as Ping.
+Ported Kotlin files name their Taar source in a header. Changed for Ping; Taar's name, launcher and shortcut icons are not used.
+
+- `native/app/src/main/res/drawable-nodpi/ic_cat_*.webp`: from `core/design/src/main/res/drawable-nodpi` (in Taar's words,
+  from Dhananjay Tech's app SpendSense, under the GPL there).
+- `native/app/src/main/res/drawable/ic_tile_*.xml`: from `core/design/src/main/res/drawable`. Their symbols are
+  **Material Symbols** by Google, **Apache License 2.0** (https://www.apache.org/licenses/LICENSE-2.0).

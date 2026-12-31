@@ -37,16 +37,24 @@ fun AvatarCircle(
     /** A business logo (bundled or online). Shown when there is no photo: the user's own picture and the contact photo always win. */
     logo: ImageBitmap? = null,
     shadow: Boolean = true,
+    /** The category picture, shown when there is neither a photo nor a logo. */
+    art: CategoryArt? = null,
 ) {
     val colors = PingTheme.colors
     val palette = AvatarColors.paletteFor(seed)
     val bg = if (colors.isDark) palette.darkBg else palette.lightBg
     val fg = if (colors.isDark) palette.darkText else palette.lightText
+    // pictures and logos stay round; initials and category pictures sit on a rounded square
+    val shape = if (photo != null || logo != null) CircleShape else tileShape(size)
+    if (photo == null && logo == null && art != null) {
+        CategoryTile(art, size, modifier)
+        return
+    }
     Box(
         modifier = modifier
-            .then(if (shadow) Modifier.cssShadow(CircleShape, Shadows.Xs) else Modifier)
+            .then(if (shadow) Modifier.cssShadow(shape, Shadows.Xs) else Modifier)
             .size(size)
-            .clip(CircleShape)
+            .clip(shape)
             .background(if (photo == null && logo != null) LogoBackground else bg),
         contentAlignment = Alignment.Center,
     ) {

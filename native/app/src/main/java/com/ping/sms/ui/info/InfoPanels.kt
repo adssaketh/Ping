@@ -1,5 +1,6 @@
 package com.ping.sms.ui.info
 
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -76,8 +77,8 @@ fun InfoPanel(visible: Boolean, title: String, onClose: () -> Unit, modifier: Mo
     val progress = remember { Animatable(0f) }
     var mounted by remember { mutableStateOf(false) }
     LaunchedEffect(visible) {
-        if (visible) { mounted = true; progress.animateTo(1f, PingMotion.standard()) }
-        else if (mounted) { progress.animateTo(0f, PingMotion.standard()); mounted = false }
+        if (visible) { mounted = true; progress.animateTo(1f, tween(PingMotion.StandardMs, easing = PingMotion.House)) }
+        else if (mounted) { progress.animateTo(0f, tween(PingMotion.StandardMs, easing = PingMotion.House)); mounted = false }
     }
     if (!mounted) return
     val c = PingTheme.colors
@@ -90,10 +91,7 @@ fun InfoPanel(visible: Boolean, title: String, onClose: () -> Unit, modifier: Mo
         val shape = if (wide) RoundedCornerShape(32.dp) else RoundedCornerShape(0.dp)
         val panel = Modifier.graphicsLayer {
             val p = progress.value
-            val rise = if (visible) 64.dp.toPx() else 40.dp.toPx()
-            alpha = p.coerceIn(0f, 1f); translationY = rise * (1f - p)
-            val sc = (if (visible) 0.97f else 0.98f) + (1f - (if (visible) 0.97f else 0.98f)) * p
-            scaleX = sc; scaleY = sc
+            alpha = p.coerceIn(0f, 1f); translationY = PingMotion.PageRiseDp.dp.toPx() * (1f - p)
         }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(

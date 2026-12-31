@@ -21,6 +21,8 @@ enum class BarStyle(val key: String) { SOLID("solid"), GLASS("glass") }
 enum class GlassBlur(val key: String) { SOFT("soft"), MEDIUM("medium"), STRONG("strong") }
 enum class SpamSensitivity(val key: String) { RELAXED("relaxed"), BALANCED("balanced"), STRICT("strict") }
 
+enum class HapticLevel(val key: String) { OFF("off"), LIGHT("light"), NORMAL("normal"), STRONG("strong") }
+
 private inline fun <reified E : Enum<E>> enumByKey(key: String?, default: E, keyOf: (E) -> String): E =
     enumValues<E>().firstOrNull { keyOf(it) == key } ?: default
 
@@ -56,6 +58,9 @@ data class PingSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     /** Look up business logos online (only the brand's website name is sent). Bundled logos show either way. */
     val fetchBusinessLogos: Boolean = true,
+    /** A sideways swipe on a message runs a row action instead of changing tab. */
+    val rowSwipeActions: Boolean = false,
+    val haptics: HapticLevel = HapticLevel.NORMAL,
 )
 
 /** Small flags and the state of the Paddhu automatic hand-over (old `ping_setup_done_v1`, `ping_restricted_ack_v1`, `ping_paddhu`, `ping_setup`). */
@@ -69,6 +74,8 @@ data class PingFlags(
 )
 
 object SettingsKeys {
+    val rowSwipeActions = booleanPreferencesKey("rowSwipeActions")
+    val haptics = stringPreferencesKey("haptics")
     val showOtpInNotifications = booleanPreferencesKey("showOtpInNotifications")
     val headsUpBannerEnabled = booleanPreferencesKey("headsUpBannerEnabled")
     val soundEnabled = booleanPreferencesKey("soundEnabled")
@@ -163,6 +170,8 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             showCategoriesTabs = this[SettingsKeys.showCategoriesTabs] ?: d.showCategoriesTabs,
             themeMode = enumByKey(this[SettingsKeys.themeMode], d.themeMode) { it.key },
             fetchBusinessLogos = this[SettingsKeys.fetchBusinessLogos] ?: d.fetchBusinessLogos,
+            rowSwipeActions = this[SettingsKeys.rowSwipeActions] ?: d.rowSwipeActions,
+            haptics = enumByKey(this[SettingsKeys.haptics], d.haptics) { it.key },
         )
     }
 
@@ -193,6 +202,8 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         this[SettingsKeys.showCategoriesTabs] = s.showCategoriesTabs
         this[SettingsKeys.themeMode] = s.themeMode.key
         this[SettingsKeys.fetchBusinessLogos] = s.fetchBusinessLogos
+        this[SettingsKeys.rowSwipeActions] = s.rowSwipeActions
+        this[SettingsKeys.haptics] = s.haptics.key
     }
 
     private fun Preferences.toFlags(): PingFlags {

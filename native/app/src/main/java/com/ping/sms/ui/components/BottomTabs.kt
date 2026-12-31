@@ -1,5 +1,28 @@
 package com.ping.sms.ui.components
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.input.pointer.pointerInput
+import com.ping.sms.ui.icons.LineIcons
+import com.ping.sms.ui.motion.LocalHaptics
+import com.ping.sms.ui.motion.RollingText
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.sin
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -57,16 +80,32 @@ import com.ping.sms.ui.icons.LucideIcon
 import com.ping.sms.ui.icons.PingIcon
 import dev.chrisbanes.haze.HazeState
 
-class TabSpec(val id: String, val label: String, val icon: LucideIcon)
+class TabSpec(val id: String, val label: String, val icon: ImageVector, val act: IconAct)
+
+/** The one movement of a tab's icon when it is picked. */
+enum class IconAct { Squeeze, Hop, Turn }
 
 /** BottomTabs.tsx lines 10-16 */
 val PingTabs = listOf(
-    TabSpec("all", "All", Lucide.MessageSquare),
-    TabSpec("personal", "Personal", Lucide.User),
-    TabSpec("transactions", "Transactions", Lucide.CreditCard),
-    TabSpec("services", "Services", Lucide.Wrench),
-    TabSpec("promotions", "Promotions", Lucide.Tag),
+    TabSpec("all", "All", LineIcons.Message, IconAct.Squeeze),
+    TabSpec("personal", "Personal", LineIcons.User, IconAct.Squeeze),
+    TabSpec("transactions", "Transactions", LineIcons.Wallet, IconAct.Hop),
+    TabSpec("services", "Services", LineIcons.Gear, IconAct.Turn),
+    TabSpec("promotions", "Promotions", LineIcons.Tag, IconAct.Squeeze),
 )
+
+/** `iconAct` of Taar's LiquidGlassBar.kt (GPL-3.0, Dhananjay Bhosale): plays once, [progress] 0..1 over 420 ms. */
+private fun GraphicsLayerScope.iconAct(act: IconAct, progress: Float) {
+    if (progress >= 1f) return
+    val ms = progress * PingMotion.IconActMs
+    // down in 70 ms, then back like the spring Flick
+    val push = if (ms < 70f) PingMotion.Beat.transform(ms / 70f) else ((ms - 70f) / 1000f).let { s -> exp(-12.6f * s) * (cos(9.4f * s) + 1.33f * sin(9.4f * s)) }
+    when (act) {
+        IconAct.Turn -> rotationZ = 60f * PingMotion.House.transform((ms / 260f).coerceAtMost(1f))
+        IconAct.Hop -> translationY = -3.dp.toPx() * push
+        IconAct.Squeeze -> { scaleX = 1f - 0.12f * push; scaleY = scaleX }
+    }
+}
 
 /**
  * Floating glass bar, REDESIGNED (user approval 10 Nov 2026, replaces the pixel-faithful `BottomTabs.tsx` look and motion; same tabs,
@@ -127,17 +166,23 @@ fun PingBottomTabs(
         }
     }
 
-    // the liquid pill: two edges (tab index units) with different springs
+    // the pill is a lens with two edges (tab index units): the leading one is quicker
     val left = remember { Animatable(selected.toFloat()) }
     val right = remember { Animatable(selected.toFloat()) }
-    LaunchedEffect(selected) {
-        val target = selected.toFloat()
-        val forward = target >= (left.value + right.value) / 2f
-        val lead = if (forward) right else left
-        val trail = if (forward) left else right
-        launch { lead.animateTo(target, PingMotion.liquidLead()) }
-        launch { trail.animateTo(target, PingMotion.liquidTrail()) }
+    var held by remember { mutableStateOf(false) }
+    var landings by remember { mutableIntStateOf(0) }
+    val lift by animateFloatAsState(if (held) 1f else 0f, PingMotion.lensLift(), label = "lift")
+    val haptics = LocalHaptics.current
+    val scope = rememberCoroutineScope()
+    val selectNow by rememberUpdatedState(onSelect)
+    val selectedNow by rememberUpdatedState(selected)
+
+    fun travel(to: Float, lead: SpringSpec<Float>, trail: SpringSpec<Float>) {
+        val forward = to >= (left.value + right.value) / 2f
+        scope.launch { (if (forward) right else left).animateTo(to, lead) }
+        scope.launch { (if (forward) left else right).animateTo(to, trail) }
     }
+    LaunchedEffect(selected, landings) { travel(selected.toFloat(), PingMotion.lensLandLead(), PingMotion.lensLandTrail()) }
 
     val labelNatural = remember { IntArray(1) } // natural label height in px, written while measuring, read by the wrapper below
 
@@ -171,6 +216,32 @@ fun PingBottomTabs(
                     if (glass != null && hazeState != null) m.pingGlass(hazeState, shape, glass)
                     else m.cssShadow(shape, Shadows.withAlpha(Shadows.Md, if (colors.isDark) 0.30f else 0.05f)).clip(shape).background(colors.bar)
                 }
+                .pointerInput(haptics) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        var over = selectedNow
+                        fun follow(x: Float) {
+                            val pad = 6.dp.toPx()
+                            val gap = 4.dp.toPx()
+                            val item = (size.width - 2 * pad - 4 * gap) / 5f
+                            val place = ((x - pad - item / 2) / (item + gap)).coerceIn(0f, 4f)
+                            travel(place, PingMotion.lensFollowLead(), PingMotion.lensFollowTrail())
+                            val now = place.roundToInt()
+                            if (now != over) { over = now; haptics.tick() }
+                        }
+                        // below the slop a tap stays a tap; past it the finger owns the pill
+                        val start = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() } ?: return@awaitEachGesture
+                        held = true
+                        var lifted = false
+                        try {
+                            follow(start.position.x)
+                            lifted = horizontalDrag(start.id) { change -> change.consume(); follow(change.position.x) }
+                        } finally {
+                            held = false
+                            if (lifted && over != selectedNow) selectNow(over) else landings++
+                        }
+                    }
+                }
                 .drawBehind {
                     val c = compact.value.coerceIn(0f, 1f)
                     val pad = 6.dp.toPx()
@@ -181,7 +252,10 @@ fun PingBottomTabs(
                     val x0 = centre(min(left.value, right.value)) - half
                     val x1 = centre(max(left.value, right.value)) + half
                     val top = pad + lerp(TabVPad.toPx(), TabVPadCompact.toPx(), c)
-                    drawRoundRect(colors.pill, Offset(x0, top), Size(x1 - x0, 32.dp.toPx()), CornerRadius(16.dp.toPx()))
+                    val growX = PingMotion.PillLiftX.dp.toPx() * lift
+                    val growY = PingMotion.PillLiftY.dp.toPx() * lift
+                    val h = 32.dp.toPx() + 2 * growY
+                    drawRoundRect(colors.pill, Offset(x0 - growX, top - growY), Size(x1 - x0 + 2 * growX, h), CornerRadius(h / 2))
                 }
             Box(barModifier) {
                 Row(Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -207,6 +281,13 @@ private fun RowScope.TabCell(
     val source = remember { MutableInteractionSource() }
     val iconColor by animateColorAsState(if (active) colors.onPill else colors.variant, tween(PingMotion.ControlMs), label = "tabIcon")
     val labelColor by animateColorAsState(if (active) colors.strong else colors.variant, tween(PingMotion.ControlMs), label = "tabLabel")
+    // plays once when this tab is picked, by tap or by drag; never on the first draw
+    val play = remember { Animatable(1f) }
+    val wasActive = remember { booleanArrayOf(active) }
+    LaunchedEffect(active) {
+        if (active && !wasActive[0]) { wasActive[0] = true; play.snapTo(0f); play.animateTo(1f, tween(PingMotion.IconActMs, easing = LinearEasing)) }
+        else wasActive[0] = active
+    }
     Column(
         Modifier
             .weight(1f)
@@ -221,7 +302,10 @@ private fun RowScope.TabCell(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.size(width = 56.dp, height = 32.dp), contentAlignment = Alignment.Center) {
-            PingIcon(tab.icon, iconColor, 22.dp)
+            Image(
+                rememberVectorPainter(if (active) LineIcons.strong(tab.icon) else tab.icon), null,
+                Modifier.size(22.dp).graphicsLayer { iconAct(tab.act, play.value) }, colorFilter = ColorFilter.tint(iconColor),
+            )
             if (count > 0) {
                 Box(
                     Modifier
@@ -234,8 +318,8 @@ private fun RowScope.TabCell(
                         .padding(horizontal = 4.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    BasicText(
-                        if (count > 99) "99+" else count.toString(),
+                    RollingText(
+                        if (count > 99) "99+" else count.toString(), count.toDouble(),
                         style = TextStyle(color = colors.onAccent, fontSize = 10.sp, fontWeight = FontWeight.Bold, fontFamily = PingFonts.FullStack),
                     )
                 }

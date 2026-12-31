@@ -1,5 +1,26 @@
 package com.ping.sms.theme
 
+import android.animation.ValueAnimator
+import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
+import android.view.PixelCopy
+import android.view.Window
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
@@ -44,18 +65,49 @@ fun PingTheme(
     val slots = remember(useWallpaperColors, configuration, systemDark) {
         if (useWallpaperColors) DynamicColor.resolve(DynamicColor.readSystemPalettes(context)) else PingSlots.Baseline
     }
-    val colors = remember(slots, isDark) { PingColors(slots, isDark) }
+    val target = remember(slots, isDark) { PingColors(slots, isDark) }
+
+    // Theme change: photograph the old screen, switch at once, fade the photo away (260 ms). Nothing recomposes per frame.
+    val view = LocalView.current
+    var colors by remember { mutableStateOf(target) }
+    var old by remember { mutableStateOf<ImageBitmap?>(null) }
+    val fade = remember { Animatable(0f) }
+    LaunchedEffect(target) {
+        if (colors !== target) {
+            val window = (view.context as? Activity)?.window
+            old = if (window != null && ValueAnimator.areAnimatorsEnabled()) snapshot(window) else null
+            fade.snapTo(1f)
+            colors = target
+        }
+        if (old != null) {
+            fade.animateTo(0f, tween(PingMotion.ThemeMs, easing = PingMotion.Beat))
+            old = null
+        }
+    }
 
     // Old app: smsBridge.setSystemBarsTheme(isDark, surface). Edge-to-edge here: transparent bars, icon colour follows theme.
-    val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as? Activity)?.window ?: return@SideEffect
             val controller = WindowCompat.getInsetsController(window, view)
-            controller.isAppearanceLightStatusBars = !isDark
-            controller.isAppearanceLightNavigationBars = !isDark
+            controller.isAppearanceLightStatusBars = !colors.isDark
+            controller.isAppearanceLightNavigationBars = !colors.isDark
             window.decorView.setBackgroundColor(colors.screen.toArgb())
         }
     }
-    CompositionLocalProvider(LocalPingColors provides colors) { content() }
+    CompositionLocalProvider(LocalPingColors provides colors) {
+        Box(propagateMinConstraints = true) {
+            content()
+            old?.let { Image(it, null, Modifier.matchParentSize().graphicsLayer { alpha = fade.value }, contentScale = ContentScale.FillBounds) }
+        }
+    }
+}
+
+private suspend fun snapshot(window: Window): ImageBitmap? = suspendCancellableCoroutine { result ->
+    val root = window.decorView
+    if (root.width <= 0 || root.height <= 0) { result.resume(null); return@suspendCancellableCoroutine }
+    val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+    runCatching {
+        PixelCopy.request(window, bitmap, { code -> result.resume(if (code == PixelCopy.SUCCESS) bitmap.asImageBitmap() else null) }, Handler(Looper.getMainLooper()))
+    }.onFailure { result.resume(null) }
 }

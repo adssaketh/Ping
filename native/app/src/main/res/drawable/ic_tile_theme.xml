@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- THEME | Purple | contrast | Material Symbols Rounded, Apache-2.0 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="30dp"
+    android:height="30dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <path android:pathData="M614.4,0C735.37,0 795.86,0 842.06,23.54C882.7,44.25 915.75,77.3 936.46,117.94C960,164.14 960,224.63 960,345.6L960,614.4C960,735.37 960,795.86 936.46,842.06C915.75,882.7 882.7,915.75 842.06,936.46C795.86,960 735.37,960 614.4,960L345.6,960C224.63,960 164.14,960 117.94,936.46C77.3,915.75 44.25,882.7 23.54,842.06C0,795.86 0,735.37 0,614.4L0,345.6C0,224.63 0,164.14 23.54,117.94C44.25,77.3 77.3,44.25 117.94,23.54C164.14,0 224.63,0 345.6,0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="480" android:startY="0"
+                android:endX="480" android:endY="960"
+                android:startColor="#FFB763E1"
+                android:endColor="#FFA14BCC" />
+        </aapt:attr>
+    </path>
+    <group android:scaleX="0.75" android:scaleY="0.75" android:translateX="120" android:translateY="840">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M321.76-105.95q-74.05-31.92-128.96-86.83-54.92-54.9-86.85-128.93-31.93-74.04-31.93-158.26 0-84.23 31.98-158.3 31.98-74.08 86.82-128.91 54.83-54.84 128.89-86.94 74.05-32.1 158.29-32.1t158.29 32.1q74.06 32.1 128.89 86.94 54.84 54.83 86.94 128.89 32.1 74.05 32.1 158.29t-32.1 158.29q-32.1 74.06-86.94 128.89Q712.35-137.98 638.3-106q-74.04 31.98-158.27 31.98t-158.27-31.93Zm180.39-36.68q135.33-10.48 225.51-105.28 90.19-94.8 90.19-232.08 0-136.58-90.19-231.62-90.18-95.04-225.51-105.76v674.74Z" />
+    </group>
+</vector>

@@ -1,5 +1,10 @@
 package com.ping.sms.ui.chat
 
+import com.ping.sms.ui.icons.LineIcons
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.Image
+import com.ping.sms.ui.motion.travels
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -93,12 +98,27 @@ internal object Tone {
 @Composable
 internal fun RoundButton(icon: LucideIcon, size: Dp = 40.dp, tonal: Boolean = false, onClick: () -> Unit = {}, tint: Color? = null) {
     val c = PingTheme.colors
+    RoundBox(size, tonal, onClick) { PingIcon(icon, tint ?: (if (tonal) c.onPill else c.onSurface), size = 22.dp) }
+}
+
+/** Same button with one of Taar's line icons. */
+@Composable
+internal fun RoundButton(icon: ImageVector, label: String, tonal: Boolean = false, onClick: () -> Unit) {
+    val c = PingTheme.colors
+    RoundBox(40.dp, tonal, onClick) {
+        Image(icon, label, Modifier.size(22.dp), colorFilter = ColorFilter.tint(if (tonal) c.onPill else c.onSurface))
+    }
+}
+
+@Composable
+private fun RoundBox(size: Dp, tonal: Boolean, onClick: () -> Unit, content: @Composable () -> Unit) {
+    val c = PingTheme.colors
     val src = remember { MutableInteractionSource() }
     Box(
         Modifier.size(size).pressScale(src).clip(CircleShape).background(if (tonal) c.pill else Color.Transparent)
             .clickable(interactionSource = src, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { PingIcon(icon, tint ?: (if (tonal) c.onPill else c.onSurface), size = 22.dp) }
+    ) { content() }
 }
 
 @Composable
@@ -114,6 +134,7 @@ fun ChatHeaderPill(
     onBack: () -> Unit = {}, onDetails: () -> Unit = {}, onCall: () -> Unit = {}, onMore: () -> Unit = {},
     scrolled: Boolean = false, glass: GlassConfig? = null, hazeState: HazeState? = null,
     photo: androidx.compose.ui.graphics.ImageBitmap? = null, logo: androidx.compose.ui.graphics.ImageBitmap? = null,
+    chatId: String = "", art: com.ping.sms.ui.components.CategoryArt? = null,
 ) {
     val c = PingTheme.colors
     val shape = CircleShape
@@ -124,19 +145,19 @@ fun ChatHeaderPill(
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RoundButton(Lucide.ArrowLeft, onClick = onBack)
+        RoundButton(LineIcons.Back, "Back", onClick = onBack)
         Row(
             Modifier.weight(1f).clip(RoundedCornerShape(28.dp)).clickable(onClick = onDetails).padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            AvatarCircle(seed = seed, initials = initials, size = 40.dp, textSizeSp = 14f, shadow = false, photo = photo, logo = logo)
+            AvatarCircle(seed = seed, initials = initials, size = 40.dp, textSizeSp = 14f, shadow = false, photo = photo, logo = logo, modifier = Modifier.travels("avatar", chatId, inChat = true), art = art)
             Column(Modifier.weight(1f)) {
-                PingText(title, 16f, c.strong, weight = FontWeight.SemiBold, maxLines = 1)
+                PingText(title, 16f, c.strong, weight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.travels("name", chatId, inChat = true))
                 PingText(subtitle, 12f, c.outline, maxLines = 1)
             }
         }
-        if (showCall) { RoundButton(Lucide.Phone, tonal = true, onClick = onCall); Box(Modifier.width(4.dp)) }
-        RoundButton(Lucide.MoreVertical, onClick = onMore)
+        if (showCall) { RoundButton(LineIcons.Phone, "Call", tonal = true, onClick = onCall); Box(Modifier.width(4.dp)) }
+        RoundButton(LineIcons.More, "More options", onClick = onMore)
     }
 }
 

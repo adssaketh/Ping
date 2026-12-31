@@ -1,5 +1,15 @@
 package com.ping.sms.ui.reminders
 
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.sp
+import com.ping.sms.theme.PingFonts
+import com.ping.sms.theme.PingMotion
+import com.ping.sms.ui.components.CategoryArt
+import com.ping.sms.ui.components.CategoryTile
+import com.ping.sms.ui.motion.LocalHaptics
+import com.ping.sms.ui.motion.RollingText
+import com.ping.sms.ui.motion.Stamp
+import com.ping.sms.ui.motion.switchNudge
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -118,7 +128,7 @@ fun RemindersHost(graph: AppGraph, visible: Boolean, onClose: () -> Unit, onOpen
                 Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) { PingText("No reminders right now.", 14f, c.outline) }
             }
         } else LazyColumn(
-            Modifier.fillMaxSize(),
+            Modifier.fillMaxSize().switchNudge(filter?.ordinal ?: -1),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -149,13 +159,13 @@ fun RemindersHost(graph: AppGraph, visible: Boolean, onClose: () -> Unit, onOpen
                         )
                     }
                     items(rows, key = { "a:${it.key}" }) { r ->
-                        ReminderCard(
+                        Box(Modifier.animateItem()) { ReminderCard(
                             r, g, Reminders.dueLabel(r, today),
                             onDone = { mark(Reminders.doneKey(r.key), if (r.kind == ReminderKind.BILL) "Marked as paid" else "Marked as done") },
                             onIgnore = { mark(r.key, "Ignored") },
                             onOpen = { onOpenMessage(r.conversationId, r.messageId) },
                             onCopy = if (Reminders.plainAmount(r) != null) ({ copyAmount(r) }) else null,
-                        )
+                        ) }
                     }
                 }
             }
@@ -202,7 +212,10 @@ private fun SummaryCard(bills: List<Reminder>, today: LocalDate) {
         TonalCircle(Lucide.CreditCard, c.accent, c.onAccent, size = 44.dp, iconSize = 22.dp)
         Column(Modifier.weight(1f)) {
             PingText("BILLS TO PAY", 11f, c.onPill, weight = FontWeight.SemiBold, letterSpacingEm = 0.06f)
-            PingText(Reminders.rupees(total), 24f, c.onPill, weight = FontWeight.SemiBold, tabularNums = true)
+            RollingText(
+                Reminders.rupees(total), Reminders.rupees(total).filter { it.isDigit() || it == '.' }.toDoubleOrNull() ?: 0.0,
+                style = TextStyle(color = c.onPill, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, fontFamily = PingFonts.FullStack, fontFeatureSettings = "tnum"),
+            )
             val line = buildString {
                 append(if (bills.size == 1) "1 bill" else "${bills.size} bills")
                 if (overdue > 0) append(" \u00B7 $overdue overdue")
@@ -221,9 +234,19 @@ private fun ReminderCard(r: Reminder, group: ReminderGroup, due: String, onDone:
     val today = group == ReminderGroup.TODAY
     val bg = when { overdue -> Tone.errorBg(dark); today -> Tone.amberBg(dark); else -> if (dark) c.slots.d2 else c.slots.surfaceHi }
     val accent = when { overdue -> Tone.errorFg(dark); today -> Tone.amberFg(dark); else -> c.accent }
+    // the stamp lands first, then the card moves to Done
+    var stamped by remember(r.key) { mutableStateOf(false) }
+    val haptics = LocalHaptics.current
+    LaunchedEffect(stamped) {
+        if (!stamped) return@LaunchedEffect
+        delay((PingMotion.StampFallMs + PingMotion.StampRestMs + PingMotion.QuickMs).toLong())
+        onDone()
+        delay(PingMotion.LeaveWaitMs) // still here: the write failed
+        stamped = false
+    }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(bg).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            TonalCircle(kindIcon(r.kind), if (overdue || today) accent.copy(alpha = 0.18f) else c.pill, if (overdue || today) accent else c.onPill)
+            CategoryTile(when (r.kind) { ReminderKind.BILL -> CategoryArt.Bills; ReminderKind.PARCEL -> CategoryArt.Shopping; ReminderKind.TRIP -> CategoryArt.Trip }, 36.dp)
             Column(Modifier.weight(1f)) {
                 PingText(r.title, 14f, c.strong, weight = FontWeight.SemiBold, maxLines = 1)
                 PingText(r.sender, 12f, c.outline, maxLines = 1)
@@ -237,8 +260,9 @@ private fun ReminderCard(r: Reminder, group: ReminderGroup, due: String, onDone:
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip(
                 when (r.kind) { ReminderKind.BILL -> "Mark as paid"; ReminderKind.PARCEL -> "Received"; ReminderKind.TRIP -> "Done" },
-                filled = true, onClick = onDone,
+                filled = true, onClick = { if (!stamped) { haptics.confirm(); stamped = true } },
             )
+            if (stamped) Stamp(if (r.kind == ReminderKind.BILL) "PAID" else "DONE", Color(0xFF2F8F4E))
             Chip("View SMS", onClick = onOpen)
             if (onCopy != null) IconChip(Lucide.Copy, onCopy)
             Box(Modifier.weight(1f))

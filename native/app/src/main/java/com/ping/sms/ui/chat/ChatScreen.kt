@@ -209,6 +209,8 @@ fun ChatScreen(
                     showCall = phoneThread, onBack = onBack, onDetails = { detailsOpen = true }, onCall = ::dial, onMore = { menuOpen = !menuOpen },
                     scrolled = list.canScrollForward, glass = glass, hazeState = haze,
                     photo = avatarPhoto, logo = avatarLogo,
+                    chatId = controller.conversationId,
+                    art = com.ping.sms.ui.components.CategoryArt.of(cv.category, cv.displayName, cv.lastMessageText, hasCode = false),
                 )
             }
         }

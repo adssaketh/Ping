@@ -1,5 +1,14 @@
 package com.ping.sms.ui
 
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.ui.platform.LocalView
+import com.ping.sms.data.sms.UndoItem
+import com.ping.sms.ui.motion.LocalHaptics
+import com.ping.sms.ui.motion.LocalOpenChatId
+import com.ping.sms.ui.motion.LocalSharedScope
+import com.ping.sms.ui.motion.PingHaptics
 import android.Manifest
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
@@ -81,6 +90,7 @@ fun AppRoot(graph: AppGraph) {
     PingTheme(mode, true) { Shell(graph, settings) }
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun Shell(graph: AppGraph, settings: PingSettings) {
     val c = PingTheme.colors
@@ -186,21 +196,32 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
     val active = nav.activeConversationId
     var shownId by remember { mutableStateOf<String?>(null) }
     val slide = remember { Animatable(0f) }
+    val backDrag = remember { Animatable(0f) } // the predictive back gesture, 0..1
     var inboxHidden by remember { mutableStateOf(false) }
     LaunchedEffect(active) {
         if (active != null) {
             shownId = active
-            if (!wide) launch { delay(PingMotion.SlideMs + 60L); inboxHidden = true } // the inbox underneath is no longer painted once the chat covers it
-            slide.animateTo(1f, tween(PingMotion.SlideMs, easing = PingMotion.Emphasized))
+            if (!wide) launch { delay(PingMotion.StandardMs + 60L); inboxHidden = true } // the inbox underneath is no longer painted once the chat covers it
+            backDrag.snapTo(0f)
+            slide.animateTo(1f, tween(PingMotion.StandardMs, easing = LinearEasing))
         } else {
             inboxHidden = false
-            slide.animateTo(0f, tween(PingMotion.SlideMs, easing = PingMotion.Emphasized))
-            delay(40)
+            slide.animateTo(0f, tween(PingMotion.StandardMs, easing = LinearEasing))
+            delay(PingMotion.SlowMs - PingMotion.StandardMs + 40L) // the avatar finishes its way home
             shownId = null
+            backDrag.snapTo(0f)
         }
     }
 
+    val view = LocalView.current
+    val haptics = remember(view, settings.haptics) { PingHaptics(view, settings.haptics) }
+    // "Conversation archived - Undo" for the swipe action
+    var archived by remember { mutableStateOf<Pair<UndoItem, String>?>(null) }
+    LaunchedEffect(archived) { if (archived != null) { delay(com.ping.sms.data.sms.UndoHub.SHOW_MS); archived = null } }
+
     CompositionLocalProvider(
+        LocalHaptics provides haptics,
+        LocalOpenChatId provides active,
         LocalBackLayers provides layers, com.ping.sms.ui.photo.LocalPhotoEditor provides photoEditor,
         com.ping.sms.ui.components.LocalLogos provides graph.logos,
     ) {
@@ -220,10 +241,10 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
         PredictiveBackHandler(enabled = layers.topTag == "chat" && !wide) { progress ->
             try {
                 inboxHidden = false
-                progress.collect { slide.snapTo(1f - it.progress * 0.25f) }
+                progress.collect { backDrag.snapTo(it.progress) }
                 nav.leaveChat()
             } catch (e: CancellationException) {
-                slide.animateTo(1f, tween(PingMotion.SlideMs, easing = PingMotion.Emphasized))
+                backDrag.animateTo(0f, tween(PingMotion.QuickMs, easing = PingMotion.House))
                 inboxHidden = true
                 throw e
             }
@@ -232,11 +253,13 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
         val haze = dev.chrisbanes.haze.rememberHazeState()
         Box(Modifier.fillMaxSize().background(c.screen)) {
             // the blur source for the undo banner: inbox and chat, but not the banner itself
-            Box(Modifier.fillMaxSize().hazeSource(haze)) {
+            SharedTransitionLayout(Modifier.fillMaxSize().hazeSource(haze)) {
+            CompositionLocalProvider(LocalSharedScope provides if (wide) null else this@SharedTransitionLayout) {
+            Box(Modifier.fillMaxSize()) {
             // inbox: stays underneath the chat on a phone
             Box(
                 (if (wide) Modifier.fillMaxHeight().width(listWidth).drawBehind { drawRect(c.cardLine, Offset(size.width - 1.dp.toPx(), 0f), Size(1.dp.toPx(), size.height)) }
-                else Modifier.fillMaxSize().graphicsLayer { translationX = -32.dp.toPx() * slide.value; alpha = if (inboxHidden) 0f else 1f })
+                else Modifier.fillMaxSize().graphicsLayer { alpha = if (inboxHidden) 0f else 1f })
                     .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.navigationBars)),
             ) {
                 InboxScreen(
@@ -255,6 +278,17 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
                         onReminders = { remindersOpen = true },
                         onBin = { binOpen = true },
                         onBlockRules = { blockRulesOpen = true },
+                        onToggleRead = { conv ->
+                            haptics.confirm()
+                            scope.launch { if (conv.unread > 0) graph.sms.markConversationRead(conv.id) else graph.actions.markUnread(conv.id) }
+                        },
+                        onArchive = { id ->
+                            haptics.confirm()
+                            scope.launch {
+                                val now = graph.actions.toggleArchive(id)
+                                archived = UndoItem(System.nanoTime(), if (now) "Conversation archived" else "Conversation unarchived", emptyList()) to id
+                            }
+                        },
                     ),
                     search = searchUi,
                     starred = starredItems,
@@ -274,20 +308,33 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
                 DisposableEffect(controller) { onDispose { controller.close() } }
                 Box(
                     (if (wide) Modifier.fillMaxSize().padding(start = listWidth).graphicsLayer { translationX = com.ping.sms.ui.tablet.TabletRules.TabletEnterOffsetDp.dp.toPx() * (1f - slide.value); alpha = (slide.value * 1.6f).coerceIn(0f, 1f) }
-                    else Modifier.fillMaxSize().graphicsLayer { translationX = size.width * (1f - slide.value) }).background(c.screen).then(if (wide) Modifier.windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.navigationBars)) else Modifier),
+                    else Modifier.fillMaxSize().graphicsLayer {
+                        // fades in over 180 ms and rises 12 dp over 240 ms; the page underneath stays whole
+                        val t = slide.value
+                        val drag = backDrag.value
+                        alpha = (t * PingMotion.StandardMs / PingMotion.QuickMs).coerceIn(0f, 1f)
+                        translationY = PingMotion.PageRiseDp.dp.toPx() * (1f - PingMotion.House.transform(t) + drag)
+                        scaleX = 1f - PingMotion.BackDragShrink * drag
+                        scaleY = scaleX
+                    }).background(c.screen).then(if (wide) Modifier.windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.navigationBars)) else Modifier),
                 ) {
                     ChatScreen(graph, controller, settings, nav.jumpToMessageId, onJumpDone = { nav.jumpToMessageId = null }, onBack = { nav.leaveChat() })
                 }
             }
 
             }
+            }
+            }
 
             // "Message deleted  Undo": over the inbox and the chat; drag it sideways to dismiss it
             val undoItem by graph.undo.item.collectAsState()
             com.ping.sms.ui.undo.UndoBanner(
-                undoItem,
+                undoItem ?: archived?.first,
                 onUndo = {
-                    scope.launch {
+                    val back = archived?.second.takeIf { undoItem == null }
+                    archived = null
+                    if (back != null) scope.launch { graph.actions.toggleArchive(back) }
+                    else scope.launch {
                         toast = when (val r = graph.undo.undo()) {
                             null -> null
                             is com.ping.sms.data.sms.WriteResult.Done -> "Restored"
@@ -296,7 +343,7 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
                         }
                     }
                 },
-                onDismiss = { graph.undo.dismiss() },
+                onDismiss = { if (undoItem == null) archived = null else graph.undo.dismiss() },
                 modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 88.dp),
                 glass = settings.glassConfig(), hazeState = haze,
             )

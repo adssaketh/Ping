@@ -51,11 +51,66 @@ object PingMotion {
     fun <T> standard(): SpringSpec<T> = fromFramer(420f, 36f, 0.9f)
     fun <T> bouncy(): SpringSpec<T> = fromFramer(520f, 26f, 0.85f)
     fun <T> soft(): SpringSpec<T> = fromFramer(300f, 34f, 1f)
-    /** Bottom bar liquid pill (approved redesign, 10 Nov 2026): the edge towards the new tab runs ahead with a light bounce, the other edge follows. */
     /** Bottom bar growing back while the user scrolls up: quick, one light bounce. */
     fun <T> barGrow(): SpringSpec<T> = spring(dampingRatio = 0.78f, stiffness = 650f)
-    fun <T> liquidLead(): SpringSpec<T> = spring(dampingRatio = 0.68f, stiffness = 700f)
-    fun <T> liquidTrail(): SpringSpec<T> = spring(dampingRatio = 0.82f, stiffness = 240f)
+
+    // ---- Taar's motion tokens (core/design/.../motion/AppMotion.kt, GPL-3.0, Dhananjay Bhosale) ----
+    val House = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
+    val Morph = CubicBezierEasing(0.20f, 0.80f, 0.20f, 1f)
+    val Beat = CubicBezierEasing(0.40f, 0f, 0.20f, 1f)
+    val Pocket = CubicBezierEasing(0.50f, 0f, 0.30f, 1f)
+    val Fill = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
+    const val QuickMs = 180
+    const val StandardMs = 240
+    const val SlowMs = 300
+
+    fun <T> press(): SpringSpec<T> = spring(1f, 503.55f)
+    fun <T> settle(): SpringSpec<T> = spring(1f, 246.74f)
+    fun <T> flick(): SpringSpec<T> = spring(0.80f, 246.74f)
+    fun <T> returnHome(): SpringSpec<T> = spring(1f, 1100f)
+    fun <T> sheet(): SpringSpec<T> = spring(0.80f, 438.65f)
+    fun <T> card(): SpringSpec<T> = spring(0.90f, 170f)
+    fun <T> pop(): SpringSpec<T> = spring(0.70f, 157.9f)
+    fun <T> lensFollowLead(): SpringSpec<T> = spring(1f, 1800f)
+    fun <T> lensFollowTrail(): SpringSpec<T> = spring(1f, 900f)
+    fun <T> lensLandLead(): SpringSpec<T> = spring(0.90f, 520f)
+    fun <T> lensLandTrail(): SpringSpec<T> = spring(0.95f, 340f)
+    fun <T> lensLift(): SpringSpec<T> = spring(0.90f, 380f)
+
+    // page travel
+    const val TabShift = 1f / 10f
+    const val TabScaleFrom = 0.985f
+    const val SwitchShift = 1f / 24f
+    const val SwitchMs = 200
+    const val PageRiseDp = 12f
+    const val BackDragShrink = 0.04f
+
+    // bottom bar
+    const val IconActMs = 420
+    const val PillLiftX = 6f
+    const val PillLiftY = 4f
+
+    // floating button
+    const val FabPressScale = 0.94f
+    const val FabScrollDp = 12f
+
+    // rows and small effects
+    const val LeaveMinMs = 80
+    const val LeaveMaxMs = 160
+    const val LeaveWaitMs = 1000L
+    const val DashMs = 180
+    const val StrikeMs = 340
+    const val UnstrikeMs = 140
+    const val BracketMs = 200
+    const val RollMs = 240
+    const val RollFadeOutMs = 120
+    const val StampFallMs = 100
+    const val StampRestMs = 80
+    const val TileMoveMs = 480
+    const val TileMoveDelayMs = 160
+    const val TileMoveStepMs = 40
+    const val SkyMs = 300
+    const val ThemeMs = 260
 
     fun <T> fromFramer(stiffness: Float, damping: Float, mass: Float): SpringSpec<T> = spring(
         dampingRatio = SpringConversion.dampingRatio(stiffness, damping, mass),
