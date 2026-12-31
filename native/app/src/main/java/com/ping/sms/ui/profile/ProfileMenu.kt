@@ -45,7 +45,11 @@ import com.ping.sms.ui.chat.TonalCircle
 import com.ping.sms.ui.components.GlassConfig
 import com.ping.sms.ui.components.PingText
 import com.ping.sms.ui.components.pingGlass
+import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 import com.ping.sms.ui.components.Shadows
 import com.ping.sms.ui.components.cssShadow
 import com.ping.sms.ui.icons.Lucide
@@ -123,6 +127,18 @@ fun ProfileMenu(
     val maxH = LocalConfiguration.current.screenHeightDp.dp * 0.74f
 
     Box(modifier.fillMaxSize().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onDismiss() }) {
+        // Everything behind the menu is blurred and dimmed, so the rows under the panel stop competing with it.
+        // Works for both Bar styles: the inbox list is always a blur source. Dim only if no source is given (previews).
+        val dim = Color.Black.copy(alpha = if (c.isDark) 0.45f else 0.28f)
+        Box(
+            Modifier.matchParentSize().graphicsLayer { alpha = p.value.coerceIn(0f, 1f) }
+                .then(
+                    if (hazeState != null) Modifier.hazeBlur(
+                        HazeInput.Sources(hazeState),
+                        HazeBlurStyle { blurRadius(24.dp); noiseFactor(0f); colorEffects(listOf(HazeColorEffect.tint(dim))) },
+                    ) else Modifier.background(dim),
+                ),
+        )
         // right edge: row px-4 (16) + wrapper right-2 (8); top: row pt-2.5 (10) + 6 to the picture button + top-12 (48)
         Column(
             Modifier.align(Alignment.TopEnd).padding(top = MENU_TOP, end = 24.dp).width(288.dp)
@@ -137,7 +153,7 @@ fun ProfileMenu(
                 .heightIn(max = maxH)
                 .then(
                     // Bar style Glass: the same frosted panel as the tabs and the search bar
-                    if (glass != null && hazeState != null) Modifier.pingGlass(hazeState, RoundedCornerShape(28.dp), glass)
+                    if (glass != null && hazeState != null) Modifier.pingGlass(hazeState, RoundedCornerShape(28.dp), GlassConfig(maxOf(glass.opacityPercent, 88), glass.blurPx, glass.border))
                     else Modifier.cssShadow(RoundedCornerShape(28.dp), Shadows.X2l)
                         .clip(RoundedCornerShape(28.dp)).background(c.card).border(1.dp, c.cardLine, RoundedCornerShape(28.dp)),
                 )
