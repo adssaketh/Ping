@@ -415,6 +415,7 @@ interface ReminderDao {
 
     @Query("SELECT `key` FROM reminder_hidden") fun observeHidden(): Flow<List<String>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun hide(item: ReminderHiddenEntity)
+    @Query("DELETE FROM reminder_hidden WHERE `key` = :key") suspend fun unhide(key: String)
 }
 
 @Dao

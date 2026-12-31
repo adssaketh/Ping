@@ -1,5 +1,8 @@
 package com.ping.sms.ui.reminders
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -16,105 +19,293 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ping.sms.AppGraph
 import com.ping.sms.data.db.ReminderHiddenEntity
 import com.ping.sms.domain.Reminder
+import com.ping.sms.domain.ReminderGroup
 import com.ping.sms.domain.ReminderKind
+import com.ping.sms.domain.ReminderSplit
 import com.ping.sms.domain.Reminders
 import com.ping.sms.theme.PingTheme
+import com.ping.sms.ui.chat.Tone
 import com.ping.sms.ui.chat.TonalCircle
 import com.ping.sms.ui.components.PingText
 import com.ping.sms.ui.components.pressScale
 import com.ping.sms.ui.icons.Lucide
+import com.ping.sms.ui.icons.LucideIcon
+import com.ping.sms.ui.icons.PingIcon
 import com.ping.sms.ui.info.InfoPanel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 private const val LOOK_BACK_MS = 90L * 86_400_000L
 
-/** Profile menu > Reminders: bills, parcels and trips found in messages of registered senders, earliest day first. Computed from the messages each time, so nothing goes stale. */
+/**
+ * Profile menu > Reminders: bills, parcels and trips found in messages of registered senders.
+ * Computed from the messages each time, so nothing goes stale. "Done" and "Ignore" are kept in the same small table
+ * (done ones under a "~done|" key) so both can be undone from the lists at the bottom.
+ */
 @Composable
 fun RemindersHost(graph: AppGraph, visible: Boolean, onClose: () -> Unit, onOpenMessage: (conversationId: String, messageId: String) -> Unit) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val zone = remember { ZoneId.systemDefault() }
     val snapshot by graph.inbox.snapshot.collectAsState()
-    val hidden by graph.db.reminders().observeHidden().collectAsState(emptyList())
+    val stored by graph.db.reminders().observeHidden().collectAsState(emptyList())
     val sources by remember(visible) {
         if (visible) graph.db.reminders().observeSources(System.currentTimeMillis() - LOOK_BACK_MS) else flowOf(emptyList())
     }.collectAsState(emptyList())
 
-    val list by produceState(emptyList<Reminder>(), sources, hidden, snapshot.spamIds) {
+    var filter by remember { mutableStateOf<ReminderKind?>(null) }
+    var showDone by remember { mutableStateOf(false) }
+    var showIgnored by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf("") }
+    fun flash(msg: String) { note = msg; scope.launch { delay(2600); if (note == msg) note = "" } }
+    LaunchedEffect(visible) { if (visible) { note = ""; filter = null } }
+
+    val split by produceState(ReminderSplit.EMPTY, sources, stored, snapshot.spamIds) {
         value = withContext(Dispatchers.Default) {
             val found = sources.mapNotNull { Reminders.read(it.id, it.conversationId, it.address, it.name, it.text, it.timestamp, zone) }
-            Reminders.build(found, hidden.toSet(), snapshot.spamIds, LocalDate.now(zone))
+            Reminders.split(found, stored.toSet(), snapshot.spamIds, LocalDate.now(zone))
         }
     }
+    val today = LocalDate.now(zone)
 
-    InfoPanel(visible, "Reminders", onClose) {
+    fun mark(key: String, msg: String) = scope.launch { graph.db.reminders().hide(ReminderHiddenEntity(key, System.currentTimeMillis())); flash(msg) }
+    fun undo(r: Reminder, msg: String) = scope.launch {
+        graph.db.reminders().unhide(Reminders.doneKey(r.key)); graph.db.reminders().unhide(r.key); flash(msg)
+    }
+    fun copyAmount(r: Reminder) {
+        val plain = Reminders.plainAmount(r) ?: return
+        val ok = runCatching { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Amount", plain)) }.isSuccess
+        flash(if (ok) "Amount copied" else "Could not copy")
+    }
+
+    InfoPanel(visible, "Reminders", onClose, note = note.ifEmpty { null }) {
         val c = PingTheme.colors
-        Column(Modifier.fillMaxSize()) {
-            PingText(
-                "Bills, parcels and trips found in messages from banks and companies. Ping can miss some, so open the message for the details.",
-                12f, c.outline, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
-            if (list.isEmpty()) {
+        fun shown(l: List<Reminder>) = if (filter == null) l else l.filter { it.kind == filter }
+        val active = shown(split.active)
+        val done = shown(split.done)
+        val ignored = shown(split.ignored)
+        val billsDue = split.active.filter { it.kind == ReminderKind.BILL }
+        val everything = split.active.size + split.done.size + split.ignored.size
+
+        if (everything == 0) {
+            Column(Modifier.fillMaxSize()) {
+                Intro()
                 Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) { PingText("No reminders right now.", 14f, c.outline) }
-            } else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(list, key = { it.key }) { r ->
-                    ReminderCard(
-                        r, Reminders.dueLabel(r, LocalDate.now(zone)),
-                        onDone = { scope.launch { graph.db.reminders().hide(ReminderHiddenEntity(r.key, System.currentTimeMillis())) } },
-                        onOpen = { onOpenMessage(r.conversationId, r.messageId) },
-                    )
+            }
+        } else LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            item("intro") { Intro(horizontal = 0.dp) }
+            if (billsDue.isNotEmpty()) item("summary") { SummaryCard(billsDue, today) }
+            item("filters") {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterPill("All ${split.active.size}", filter == null) { filter = null }
+                    ReminderKind.values().forEach { k ->
+                        val n = split.active.count { it.kind == k }
+                        if (n > 0 || filter == k) FilterPill("${kindPlural(k)} $n", filter == k) { filter = if (filter == k) null else k }
+                    }
+                }
+            }
+            if (active.isEmpty()) item("empty") {
+                Box(Modifier.fillMaxWidth().padding(vertical = 28.dp), contentAlignment = Alignment.Center) {
+                    PingText(if (split.active.isEmpty()) "All caught up" else "Nothing here. Try another filter.", 14f, c.outline)
+                }
+            }
+            ReminderGroup.values().forEach { g ->
+                val rows = active.filter { Reminders.group(it, today) == g }
+                if (rows.isNotEmpty()) {
+                    item("h:${g.name}") {
+                        PingText(
+                            "${g.title.uppercase(Locale.ROOT)} \u00B7 ${rows.size}", 11f,
+                            if (g == ReminderGroup.OVERDUE) Tone.errorFg(c.isDark) else c.outline,
+                            weight = FontWeight.SemiBold, letterSpacingEm = 0.06f, modifier = Modifier.padding(top = 6.dp, start = 4.dp),
+                        )
+                    }
+                    items(rows, key = { "a:${it.key}" }) { r ->
+                        ReminderCard(
+                            r, g, Reminders.dueLabel(r, today),
+                            onDone = { mark(Reminders.doneKey(r.key), if (r.kind == ReminderKind.BILL) "Marked as paid" else "Marked as done") },
+                            onIgnore = { mark(r.key, "Ignored") },
+                            onOpen = { onOpenMessage(r.conversationId, r.messageId) },
+                            onCopy = if (Reminders.plainAmount(r) != null) ({ copyAmount(r) }) else null,
+                        )
+                    }
+                }
+            }
+            if (done.isNotEmpty()) {
+                item("done:h") { FoldHeader("Done", done.size, showDone) { showDone = !showDone } }
+                if (showDone) items(done, key = { "d:${it.key}" }) { r ->
+                    QuietRow(r, "Undo", Reminders.dueLabel(r, today), onAction = { undo(r, "Moved back") }, onOpen = { onOpenMessage(r.conversationId, r.messageId) })
+                }
+            }
+            if (ignored.isNotEmpty()) {
+                item("ign:h") { FoldHeader("Ignored", ignored.size, showIgnored) { showIgnored = !showIgnored } }
+                if (showIgnored) items(ignored, key = { "i:${it.key}" }) { r ->
+                    QuietRow(r, "Bring back", Reminders.dueLabel(r, today), onAction = { undo(r, "Brought back") }, onOpen = { onOpenMessage(r.conversationId, r.messageId) })
                 }
             }
         }
     }
 }
 
+private fun kindPlural(k: ReminderKind) = when (k) { ReminderKind.BILL -> "Bills"; ReminderKind.PARCEL -> "Parcels"; ReminderKind.TRIP -> "Trips" }
+
+private fun kindIcon(k: ReminderKind): LucideIcon = when (k) { ReminderKind.BILL -> Lucide.CreditCard; ReminderKind.PARCEL -> Lucide.Clock; ReminderKind.TRIP -> Lucide.CalendarDays }
+
+private val DATE_FMT: DateTimeFormatter get() = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.getDefault())
+
 @Composable
-private fun ReminderCard(r: Reminder, due: String, onDone: () -> Unit, onOpen: () -> Unit) {
+private fun Intro(horizontal: androidx.compose.ui.unit.Dp = 16.dp) {
+    PingText(
+        "Bills, parcels and trips found in messages from banks and companies. Ping can miss some, so open the message for the details.",
+        12f, PingTheme.colors.outline, modifier = Modifier.padding(horizontal = horizontal, vertical = 4.dp),
+    )
+}
+
+@Composable
+private fun SummaryCard(bills: List<Reminder>, today: LocalDate) {
     val c = PingTheme.colors
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(if (c.isDark) c.slots.d2 else c.slots.surfaceHi).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+    val total = Reminders.amountDue(bills)
+    val overdue = bills.count { it.due.isBefore(today) }
+    val unknown = bills.count { Reminders.amountValue(it) == null }
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(c.pill).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            TonalCircle(if (r.kind == ReminderKind.BILL) Lucide.Bell else Lucide.Calendar, c.pill, c.onPill)
-            Column(Modifier.weight(1f)) {
-                PingText(r.title, 14f, c.strong, weight = FontWeight.SemiBold, maxLines = 1)
-                PingText(r.sender, 12f, c.outline, maxLines = 1)
+        TonalCircle(Lucide.CreditCard, c.accent, c.onAccent, size = 44.dp, iconSize = 22.dp)
+        Column(Modifier.weight(1f)) {
+            PingText("BILLS TO PAY", 11f, c.onPill, weight = FontWeight.SemiBold, letterSpacingEm = 0.06f)
+            PingText(Reminders.rupees(total), 24f, c.onPill, weight = FontWeight.SemiBold, tabularNums = true)
+            val line = buildString {
+                append(if (bills.size == 1) "1 bill" else "${bills.size} bills")
+                if (overdue > 0) append(" \u00B7 $overdue overdue")
+                if (unknown > 0) append(" \u00B7 $unknown without an amount")
             }
-            PingText(due, 12f, c.accent, weight = FontWeight.SemiBold)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip(if (r.kind == ReminderKind.BILL) "Mark as paid" else "Done", onDone)
-            Chip("Ignore", onDone)
-            Chip("View SMS", onOpen)
+            PingText(line, 12f, c.onPill)
         }
     }
 }
 
 @Composable
-private fun Chip(label: String, onClick: () -> Unit) {
+private fun ReminderCard(r: Reminder, group: ReminderGroup, due: String, onDone: () -> Unit, onIgnore: () -> Unit, onOpen: () -> Unit, onCopy: (() -> Unit)?) {
+    val c = PingTheme.colors
+    val dark = c.isDark
+    val overdue = group == ReminderGroup.OVERDUE
+    val today = group == ReminderGroup.TODAY
+    val bg = when { overdue -> Tone.errorBg(dark); today -> Tone.amberBg(dark); else -> if (dark) c.slots.d2 else c.slots.surfaceHi }
+    val accent = when { overdue -> Tone.errorFg(dark); today -> Tone.amberFg(dark); else -> c.accent }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(bg).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            TonalCircle(kindIcon(r.kind), if (overdue || today) accent.copy(alpha = 0.18f) else c.pill, if (overdue || today) accent else c.onPill)
+            Column(Modifier.weight(1f)) {
+                PingText(r.title, 14f, c.strong, weight = FontWeight.SemiBold, maxLines = 1)
+                PingText(r.sender, 12f, c.outline, maxLines = 1)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                if (r.amount != null) PingText(r.amount, 14f, c.strong, weight = FontWeight.SemiBold, tabularNums = true, maxLines = 1)
+                PingText(due, 12f, accent, weight = FontWeight.SemiBold, maxLines = 1)
+            }
+        }
+        PingText(r.due.format(DATE_FMT), 11f, c.outline)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip(
+                when (r.kind) { ReminderKind.BILL -> "Mark as paid"; ReminderKind.PARCEL -> "Received"; ReminderKind.TRIP -> "Done" },
+                filled = true, onClick = onDone,
+            )
+            Chip("View SMS", onClick = onOpen)
+            if (onCopy != null) IconChip(Lucide.Copy, onCopy)
+            Box(Modifier.weight(1f))
+            val source = remember { MutableInteractionSource() }
+            Box(Modifier.pressScale(source).clip(CircleShape).clickable(interactionSource = source, indication = null, onClick = onIgnore).padding(horizontal = 10.dp, vertical = 8.dp)) {
+                PingText("Ignore", 12f, c.outline, weight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuietRow(r: Reminder, action: String, due: String, onAction: () -> Unit, onOpen: () -> Unit) {
+    val c = PingTheme.colors
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (c.isDark) c.slots.d2 else c.slots.surfaceHi)
+            .clickable(onClick = onOpen).padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        PingIcon(kindIcon(r.kind), c.outline, 18.dp)
+        Column(Modifier.weight(1f)) {
+            PingText(r.title, 13f, c.onSurface, maxLines = 1)
+            PingText("${r.sender} \u00B7 $due", 11f, c.outline, maxLines = 1)
+        }
+        Chip(action, onClick = onAction)
+    }
+}
+
+@Composable
+private fun FoldHeader(label: String, count: Int, open: Boolean, onToggle: () -> Unit) {
+    val c = PingTheme.colors
+    Row(
+        Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = onToggle).padding(horizontal = 4.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        PingText("${label.uppercase(Locale.ROOT)} \u00B7 $count", 11f, c.outline, weight = FontWeight.SemiBold, letterSpacingEm = 0.06f, modifier = Modifier.weight(1f))
+        PingIcon(if (open) Lucide.ChevronDown else Lucide.ChevronRight, c.outline, 16.dp)
+    }
+}
+
+@Composable
+private fun FilterPill(label: String, selected: Boolean, onClick: () -> Unit) {
+    val c = PingTheme.colors
+    val source = remember { MutableInteractionSource() }
+    Box(
+        Modifier.pressScale(source).clip(CircleShape).background(if (selected) c.accent else if (c.isDark) c.slots.d3 else c.pill)
+            .clickable(interactionSource = source, indication = null, onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
+    ) { PingText(label, 12f, if (selected) c.onAccent else c.accent, weight = FontWeight.SemiBold, maxLines = 1) }
+}
+
+@Composable
+private fun Chip(label: String, filled: Boolean = false, onClick: () -> Unit) {
+    val c = PingTheme.colors
+    val source = remember { MutableInteractionSource() }
+    val bg: Color = if (filled) c.accent else if (c.isDark) c.slots.d3 else c.pill
+    Box(
+        Modifier.pressScale(source).clip(CircleShape).background(bg)
+            .clickable(interactionSource = source, indication = null, onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
+    ) { PingText(label, 12f, if (filled) c.onAccent else c.accent, weight = FontWeight.SemiBold, maxLines = 1) }
+}
+
+@Composable
+private fun IconChip(icon: LucideIcon, onClick: () -> Unit) {
     val c = PingTheme.colors
     val source = remember { MutableInteractionSource() }
     Box(
         Modifier.pressScale(source).clip(CircleShape).background(if (c.isDark) c.slots.d3 else c.pill)
-            .clickable(interactionSource = source, indication = null, onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
-    ) { PingText(label, 12f, c.accent, weight = FontWeight.SemiBold) }
+            .clickable(interactionSource = source, indication = null, onClick = onClick).padding(horizontal = 10.dp, vertical = 8.dp),
+    ) { PingIcon(icon, c.accent, 14.dp) }
 }

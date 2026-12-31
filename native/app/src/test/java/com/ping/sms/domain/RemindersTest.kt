@@ -66,4 +66,50 @@ class RemindersTest {
         assertEquals("Overdue by 1 day", Reminders.dueLabel(bill, LocalDate.of(2027, 1, 6), en))
         assertEquals("Overdue by 3 days", Reminders.dueLabel(bill, LocalDate.of(2027, 1, 8), en))
     }
+
+    @Test fun splitSeparatesWhatIsDoneFromWhatIsIgnored() {
+        val bill = read("Your HDFC Bank credit card bill of Rs 500 is due on 05-01-2027.")!!
+        val parcel = read("Your order is out for delivery today.", sender = "VM-AMZNIN-S")!!.copy(conversationId = "c2")
+        val trip = read("Your train ticket is confirmed. PNR 1234567890. Date of journey 12-01-2027.", sender = "AD-IRCTCI-S")!!.copy(conversationId = "c3")
+        val today = LocalDate.of(2026, 12, 30)
+        val all = listOf(bill, parcel, trip)
+
+        val s = Reminders.split(all, setOf(Reminders.doneKey(bill.key), parcel.key), emptySet(), today)
+        assertEquals(listOf(trip.key), s.active.map { it.key })
+        assertEquals(listOf(bill.key), s.done.map { it.key })
+        assertEquals(listOf(parcel.key), s.ignored.map { it.key })
+
+        // both stored for one reminder: done wins; nothing is listed twice
+        val both = Reminders.split(all, setOf(Reminders.doneKey(bill.key), bill.key), emptySet(), today)
+        assertEquals(listOf(bill.key), both.done.map { it.key }); assertEquals(0, both.ignored.size)
+        assertEquals(2, both.active.size)
+
+        // a spam chat shows nowhere, and a reminder that is no longer worth showing is not in "done" either
+        assertEquals(2, Reminders.split(all, emptySet(), setOf("c2"), today).active.size)
+        assertEquals(0, Reminders.split(listOf(bill), setOf(Reminders.doneKey(bill.key)), emptySet(), LocalDate.of(2027, 2, 1)).done.size)
+    }
+
+    @Test fun groupsByHowSoonTheDayIs() {
+        val bill = read("Your HDFC Bank credit card bill of Rs 500 is due on 05-01-2027.")!!
+        assertEquals(ReminderGroup.OVERDUE, Reminders.group(bill, LocalDate.of(2027, 1, 6)))
+        assertEquals(ReminderGroup.TODAY, Reminders.group(bill, LocalDate.of(2027, 1, 5)))
+        assertEquals(ReminderGroup.WEEK, Reminders.group(bill, LocalDate.of(2026, 12, 29))) // 7 days away
+        assertEquals(ReminderGroup.LATER, Reminders.group(bill, LocalDate.of(2026, 12, 20)))
+    }
+
+    @Test fun billsAddUpAndAreWrittenInRupees() {
+        val a = read("Your HDFC Bank credit card bill of Rs 12,450.00 is due on 05-01-2027.")!!
+        val b = read("Your electricity bill of Rs 840 is due on 5 Jan.")!!
+        val none = a.copy(amount = null)
+        assertEquals(12450.0, Reminders.amountValue(a)!!, 0.001)
+        assertEquals("12450.00", Reminders.plainAmount(a))
+        assertEquals(null, Reminders.amountValue(none))
+        assertEquals(13290.0, Reminders.amountDue(listOf(a, b, none)), 0.001)
+        assertEquals("\u20B90", Reminders.rupees(0.0))
+        assertEquals("\u20B9999", Reminders.rupees(999.0))
+        assertEquals("\u20B912,450", Reminders.rupees(12450.0))
+        assertEquals("\u20B91,00,000", Reminders.rupees(100000.0))
+        assertEquals("\u20B912,45,000", Reminders.rupees(1245000.0))
+        assertEquals("\u20B9840.50", Reminders.rupees(840.5))
+    }
 }

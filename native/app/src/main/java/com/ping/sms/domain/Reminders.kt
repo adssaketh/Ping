@@ -150,4 +150,62 @@ object Reminders {
             else -> "$verb on ${r.due.format(DateTimeFormatter.ofPattern("d MMM yyyy", locale))}"
         }
     }
+
+    /** The key under which "done" is stored next to the ignored ones. A sender key never starts with "~", so the two never meet. */
+    fun doneKey(key: String) = "~done|$key"
+
+    /**
+     * What the screen shows: [ReminderSplit.active] still needs the user, [ReminderSplit.done] was ticked off ("Mark as paid"),
+     * [ReminderSplit.ignored] was wrong or unwanted. A done entry wins over an ignored one. Every list: earliest day first.
+     * shortcut: done and ignored share the `reminder_hidden` table (done ones carry the "~done|" prefix), so no database migration is needed.
+     */
+    fun split(candidates: List<Reminder>, stored: Set<String>, spamConversations: Set<String>, today: LocalDate): ReminderSplit {
+        val live = candidates.asSequence()
+            .filter { it.conversationId !in spamConversations && isShown(it, today) }
+            .distinctBy { it.key }
+            .sortedWith(compareBy({ it.due }, { it.kind }))
+            .toList()
+        val done = live.filter { doneKey(it.key) in stored }
+        val ignored = live.filter { it.key in stored && doneKey(it.key) !in stored }
+        val settled = (done + ignored).map { it.key }.toSet()
+        return ReminderSplit(live.filter { it.key !in settled }, done, ignored)
+    }
+
+    /** The block of the screen it is listed under: a day in the past is overdue, then today, the next 7 days, later. */
+    fun group(r: Reminder, today: LocalDate): ReminderGroup {
+        val days = ChronoUnit.DAYS.between(today, r.due)
+        return when {
+            days < 0 -> ReminderGroup.OVERDUE
+            days == 0L -> ReminderGroup.TODAY
+            days <= 7 -> ReminderGroup.WEEK
+            else -> ReminderGroup.LATER
+        }
+    }
+
+    /** The amount of a bill as a number, or null when the message names none. */
+    fun amountValue(r: Reminder): Double? = r.amount?.removePrefix("\u20B9")?.replace(",", "")?.toDoubleOrNull()
+
+    /** The amount as a bank app wants it typed: "12450.00". */
+    fun plainAmount(r: Reminder): String? = r.amount?.removePrefix("\u20B9")?.replace(",", "")
+
+    /** What the bills add up to; bills without an amount count nothing. */
+    fun amountDue(bills: List<Reminder>): Double = bills.sumOf { amountValue(it) ?: 0.0 }
+
+    /** "12450" gives "\u20B912,450", "1245000" gives "\u20B912,45,000" (Indian grouping), paise only when there are some. */
+    fun rupees(value: Double): String {
+        val paise = Math.round(value * 100)
+        val whole = (paise / 100).toString()
+        val fraction = (paise % 100).toInt()
+        val head = whole.dropLast(3).reversed().chunked(2).joinToString(",").reversed()
+        val grouped = if (head.isEmpty()) whole else "$head,${whole.takeLast(3)}"
+        return "\u20B9" + grouped + if (fraction != 0) ".%02d".format(Locale.ROOT, fraction) else ""
+    }
+}
+
+/** The blocks of the Reminders screen, in order. */
+enum class ReminderGroup(val title: String) { OVERDUE("Overdue"), TODAY("Today"), WEEK("Next 7 days"), LATER("Later") }
+
+/** See [Reminders.split]. */
+class ReminderSplit(val active: List<Reminder>, val done: List<Reminder>, val ignored: List<Reminder>) {
+    companion object { val EMPTY = ReminderSplit(emptyList(), emptyList(), emptyList()) }
 }

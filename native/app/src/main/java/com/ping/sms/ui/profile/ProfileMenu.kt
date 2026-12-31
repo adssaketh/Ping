@@ -80,6 +80,9 @@ object ProfileMenuRules {
     fun editLabel(hasPhoto: Boolean): String = if (hasPhoto) "Edit" else "Add profile picture"
 }
 
+/** Space above the card: it used to touch the bottom edge of the search bar (64 dp), now it floats 16 dp clear of it. */
+private val MENU_TOP = 80.dp
+
 class ProfileMenuCallbacks(
     val onPhotoEdit: () -> Unit,
     val onPhotoChange: () -> Unit,
@@ -111,12 +114,13 @@ fun ProfileMenu(
     val t = updateTransition(state, label = "profileMenu")
     val p = t.animateFloat({ if (targetState) PingMotion.bouncy() else tween(100) }, label = "p") { if (it) 1f else 0f }
     val c = PingTheme.colors
-    val maxH = LocalConfiguration.current.screenHeightDp.dp * 0.78f
+    // 0.74: the card starts lower now (MENU_TOP) and the menu has more rows, so it must stop above the bottom tabs and scroll instead
+    val maxH = LocalConfiguration.current.screenHeightDp.dp * 0.74f
 
     Box(modifier.fillMaxSize().clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onDismiss() }) {
         // right edge: row px-4 (16) + wrapper right-2 (8); top: row pt-2.5 (10) + 6 to the picture button + top-12 (48)
         Column(
-            Modifier.align(Alignment.TopEnd).padding(top = 64.dp, end = 24.dp).width(288.dp)
+            Modifier.align(Alignment.TopEnd).padding(top = MENU_TOP, end = 24.dp).width(288.dp)
                 .graphicsLayer {
                     val v = p.value
                     transformOrigin = TransformOrigin(1f, 0f)
