@@ -51,6 +51,7 @@ import com.ping.sms.ui.chat.ChatController
 import com.ping.sms.ui.chat.ChatScreen
 import com.ping.sms.ui.chat.ToastPill
 import com.ping.sms.ui.components.PingBottomSheet
+import dev.chrisbanes.haze.hazeSource
 import com.ping.sms.ui.inbox.HistoryState
 import com.ping.sms.ui.inbox.InboxCallbacks
 import com.ping.sms.ui.inbox.InboxFilter
@@ -228,7 +229,10 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
             }
         }
 
+        val haze = dev.chrisbanes.haze.rememberHazeState()
         Box(Modifier.fillMaxSize().background(c.screen)) {
+            // the blur source for the undo banner: inbox and chat, but not the banner itself
+            Box(Modifier.fillMaxSize().hazeSource(haze)) {
             // inbox: stays underneath the chat on a phone
             Box(
                 (if (wide) Modifier.fillMaxHeight().width(listWidth).drawBehind { drawRect(c.cardLine, Offset(size.width - 1.dp.toPx(), 0f), Size(1.dp.toPx(), size.height)) }
@@ -276,6 +280,8 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
                 }
             }
 
+            }
+
             // "Message deleted  Undo": over the inbox and the chat; drag it sideways to dismiss it
             val undoItem by graph.undo.item.collectAsState()
             com.ping.sms.ui.undo.UndoBanner(
@@ -292,6 +298,7 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
                 },
                 onDismiss = { graph.undo.dismiss() },
                 modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 88.dp),
+                glass = settings.glassConfig(), hazeState = haze,
             )
             com.ping.sms.ui.banner.NotificationBannerHost(
                 graph.banner,

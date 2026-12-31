@@ -317,6 +317,7 @@ fun InboxScreen(
                 onBin = { later(callbacks.onBin) },
                 onBlockRules = { later(callbacks.onBlockRules) },
             ),
+            glass = glass, hazeState = haze,
         )
     }
 }

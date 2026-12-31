@@ -42,7 +42,10 @@ import androidx.compose.ui.unit.dp
 import com.ping.sms.theme.PingMotion
 import com.ping.sms.theme.PingTheme
 import com.ping.sms.ui.chat.TonalCircle
+import com.ping.sms.ui.components.GlassConfig
 import com.ping.sms.ui.components.PingText
+import com.ping.sms.ui.components.pingGlass
+import dev.chrisbanes.haze.HazeState
 import com.ping.sms.ui.components.Shadows
 import com.ping.sms.ui.components.cssShadow
 import com.ping.sms.ui.icons.Lucide
@@ -107,6 +110,8 @@ fun ProfileMenu(
     counts: ProfileMenuRules.Counts,
     callbacks: ProfileMenuCallbacks,
     modifier: Modifier = Modifier,
+    glass: GlassConfig? = null,
+    hazeState: HazeState? = null,
 ) {
     val state = remember { MutableTransitionState(false) }
     state.targetState = visible
@@ -129,8 +134,13 @@ fun ProfileMenu(
                     scaleX = s; scaleY = s
                     translationY = (if (visible) -8.dp else -4.dp).toPx() * (1f - v)
                 }
-                .heightIn(max = maxH).cssShadow(RoundedCornerShape(28.dp), Shadows.X2l)
-                .clip(RoundedCornerShape(28.dp)).background(c.card).border(1.dp, c.cardLine, RoundedCornerShape(28.dp))
+                .heightIn(max = maxH)
+                .then(
+                    // Bar style Glass: the same frosted panel as the tabs and the search bar
+                    if (glass != null && hazeState != null) Modifier.pingGlass(hazeState, RoundedCornerShape(28.dp), glass)
+                    else Modifier.cssShadow(RoundedCornerShape(28.dp), Shadows.X2l)
+                        .clip(RoundedCornerShape(28.dp)).background(c.card).border(1.dp, c.cardLine, RoundedCornerShape(28.dp)),
+                )
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }
                 .verticalScroll(rememberScrollState()).padding(8.dp),
         ) {
