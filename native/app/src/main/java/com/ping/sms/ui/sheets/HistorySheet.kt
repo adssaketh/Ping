@@ -87,7 +87,7 @@ fun HistorySheetContent(years: List<YearCount>?, findingYears: Boolean, loaded: 
     Column(modifier.padding(top = 12.dp)) {
         Box(Modifier.align(Alignment.CenterHorizontally).height(5.dp).fillMaxWidth(0.12f).clip(CircleShape).background(c.cardLine))
         Row(Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(c.pill), contentAlignment = Alignment.Center) { PingIcon(Lucide.History, c.accent, 24.dp) }
+            Box(Modifier.size(48.dp).clip(CircleShape).background(c.pill), contentAlignment = Alignment.Center) { PingIcon(Lucide.History, c.accent, 24.dp) }
             Column {
                 PingText("Older messages", 18f, c.strong, weight = FontWeight.Bold)
                 PingText("Pick a year to load. Loaded years come back every time you open Ping.", 12f, c.variant)
@@ -116,7 +116,7 @@ private fun YearRow(index: Int, y: YearCount, state: YearRowState, enabled: Bool
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(tile), contentAlignment = Alignment.Center) { PingIcon(Lucide.CalendarDays, c.accent, 20.dp) }
+        Box(Modifier.size(48.dp).clip(CircleShape).background(tile), contentAlignment = Alignment.Center) { PingIcon(Lucide.CalendarDays, c.accent, 20.dp) }
         Column(Modifier.weight(1f)) {
             PingText(y.year.toString(), 16f, c.strong, weight = FontWeight.Bold)
             PingText(HistoryRules.messagesLabel(y.count), 12f, c.variant)

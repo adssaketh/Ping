@@ -182,7 +182,7 @@ private fun StepView(step: StepId, ui: OnboardingUi, cb: OnboardingCallbacks, sh
                     val linksOn = ui.settings.tappableLinks
                     StepCard {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Box(Modifier.size(40.dp).clip(RoundedCornerShape(16.dp)).background(c.pill), contentAlignment = Alignment.Center) { PingIcon(Lucide.ExternalLink, c.accent, 20.dp) }
+                            Box(Modifier.size(40.dp).clip(CircleShape).background(c.pill), contentAlignment = Alignment.Center) { PingIcon(Lucide.ExternalLink, c.accent, 20.dp) }
                             Column(Modifier.weight(1f)) {
                                 PingText("Tappable links in messages", 14f, c.onSurface, weight = FontWeight.SemiBold)
                                 PingText(OnboardingRules.linksText(linksOn), 12f, c.variant, lineHeightSp = 19.5f, modifier = Modifier.padding(top = 2.dp))

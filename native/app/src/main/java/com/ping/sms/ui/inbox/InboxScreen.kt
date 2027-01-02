@@ -33,6 +33,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -324,7 +328,7 @@ fun InboxScreen(
 
         // ---- fade + blur strips and the bars (z order of InboxColumn.tsx) ----
         EdgeBlurStrip(haze, edge, topBar, fromTop = true, modifier = Modifier.align(Alignment.TopCenter))
-        Column(Modifier.align(Alignment.TopStart).onSizeChanged { topBar = with(density) { it.height.toDp() } }) {
+        Column(Modifier.align(Alignment.TopStart).onSizeChanged { topBar = with(density) { it.height.toDp() } }.windowInsetsPadding(WindowInsets.statusBars)) {
             PingTopBar(
                 collapsed = tracker.collapsed && !holdOpen,
                 onSearchClick = {
@@ -341,7 +345,7 @@ fun InboxScreen(
         }
         if (tabsOn) {
             EdgeBlurStrip(haze, edge, bottomBar, fromTop = false, modifier = Modifier.align(Alignment.BottomCenter))
-            Box(Modifier.align(Alignment.BottomCenter).onSizeChanged { bottomBar = with(density) { it.height.toDp() } }) {
+            Box(Modifier.align(Alignment.BottomCenter).onSizeChanged { bottomBar = with(density) { it.height.toDp() } }.windowInsetsPadding(WindowInsets.navigationBars)) {
                 val shown = nav.shownTab
                 PingBottomTabs(
                     selected = PagerFilters.indexOf(shown).coerceAtLeast(0),
@@ -362,7 +366,7 @@ fun InboxScreen(
         LaunchedEffect(Unit) { enter.animateTo(1f, PingMotion.settle()) }
         ComposeFab(
             expanded, "New message", callbacks.onNewChat,
-            Modifier.align(Alignment.BottomEnd).padding(bottom = bottomBar + 16.dp).graphicsLayer {
+            Modifier.align(Alignment.BottomEnd).then(if (tabsOn) Modifier else Modifier.windowInsetsPadding(WindowInsets.navigationBars)).padding(bottom = bottomBar + 16.dp).graphicsLayer {
                 val s = enter.value
                 alpha = s.coerceIn(0f, 1f)
                 scaleX = 0.5f + 0.5f * s
@@ -579,7 +583,7 @@ private fun HistoryCard(loadingYear: Int?, onShowMore: () -> Unit) {
     val shape = RoundedCornerShape(28.dp)
     Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp).fillMaxWidth().clip(shape).background(if (c.isDark) c.slots.d2 else c.slots.surfaceHi)) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).clip(RoundedCornerShape(16.dp)).background(if (c.isDark) c.slots.primaryDeep else c.slots.primaryContainer), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(40.dp).clip(CircleShape).background(if (c.isDark) c.slots.primaryDeep else c.slots.primaryContainer), contentAlignment = Alignment.Center) {
                 if (loadingYear != null) {
                     val t = rememberInfiniteTransition(label = "spin")
                     val angle by t.animateFloat(0f, 360f, infiniteRepeatable(tween(1000, easing = LinearEasing), RepeatMode.Restart), label = "angle")

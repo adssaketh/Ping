@@ -260,7 +260,8 @@ private fun Shell(graph: AppGraph, settings: PingSettings) {
             Box(
                 (if (wide) Modifier.fillMaxHeight().width(listWidth).drawBehind { drawRect(c.cardLine, Offset(size.width - 1.dp.toPx(), 0f), Size(1.dp.toPx(), size.height)) }
                 else Modifier.fillMaxSize().graphicsLayer { alpha = if (inboxHidden) 0f else 1f })
-                    .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.navigationBars)),
+                    // phone: no padding here, so the sky background runs under the status bar (no hard line); InboxScreen pads its own bars
+                    .then(if (wide) Modifier.windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.navigationBars)) else Modifier),
             ) {
                 InboxScreen(
                     nav, snapshot, settings, syncing, history, graph.photos, dates, profilePhoto,

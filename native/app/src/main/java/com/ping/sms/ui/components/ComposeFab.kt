@@ -33,8 +33,9 @@ import com.ping.sms.ui.icons.Lucide
 import com.ping.sms.ui.icons.PingIcon
 
 private val Big = 56.dp
-private val EdgeGap = 18.dp
-private val Slim = 26.dp
+private val EdgeGap = 30.dp
+private val Slim = 34.dp
+private val IconSize = 28.dp
 
 /** [expanded]: a 56 dp circle; otherwise a slim tab at the screen's edge. Place at the bottom end with bottom padding only. */
 @Composable
@@ -46,7 +47,7 @@ fun ComposeFab(expanded: Boolean, label: String, onClick: () -> Unit, modifier: 
     val path = remember { Path() }
     Box(
         modifier
-            .size(if (expanded) Big + EdgeGap else 44.dp, Big)
+            .size(if (expanded) Big + EdgeGap else Slim + 10.dp, Big)
             .pressScale(source, PingMotion.FabPressScale)
             .clickable(interactionSource = source, indication = null, onClick = onClick)
             .semantics { contentDescription = label }
@@ -65,13 +66,13 @@ fun ComposeFab(expanded: Boolean, label: String, onClick: () -> Unit, modifier: 
             },
     ) {
         PingIcon(
-            Lucide.MessageSquarePlus, c.onAccent, 24.dp,
+            Lucide.MessageSquarePlus, c.onAccent, IconSize,
             Modifier.align(Alignment.CenterEnd).graphicsLayer {
                 val p = open.value
                 val w = Slim + (Big - Slim) * p
-                val x = (EdgeGap * p.coerceAtLeast(0f) + w / 2 - 12.dp).toPx() // stays in the middle of the shape
+                val x = (EdgeGap * p.coerceAtLeast(0f) + w / 2 - IconSize / 2).toPx() // stays in the middle of the shape
                 translationX = if (rtl) x else -x
-                scaleX = 0.78f + 0.22f * p
+                scaleX = 0.86f + 0.14f * p
                 scaleY = scaleX
             },
         )

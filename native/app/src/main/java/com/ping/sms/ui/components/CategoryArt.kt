@@ -8,7 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -56,7 +56,7 @@ enum class CategoryArt(val image: Int?, val lightTile: Color, val darkTile: Colo
     }
 }
 
-fun tileShape(size: Dp): Shape = RoundedCornerShape(size * 0.3f)
+fun tileShape(size: Dp): Shape = CircleShape
 
 /** Decoded once, not again for each row that scrolls in. */
 private val pictures = LruCache<Int, ImageBitmap>(8)
@@ -76,7 +76,7 @@ fun CategoryTile(art: CategoryArt, size: Dp, modifier: Modifier = Modifier) {
         else {
             val resources = LocalContext.current.resources
             val bitmap = remember(res) { pictures[res] ?: ImageBitmap.imageResource(resources, res).also { pictures.put(res, it) } }
-            Image(bitmap, null, Modifier.size(size * 0.72f))
+            Image(bitmap, null, Modifier.size(size * 0.62f))
         }
     }
 }

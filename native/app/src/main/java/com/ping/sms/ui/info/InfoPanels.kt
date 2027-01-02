@@ -148,7 +148,7 @@ private fun TitledSection(icon: LucideIcon, title: String, content: @Composable 
     val chip = if (c.isDark) c.slots.d3 else c.slots.surfaceHi
     Column {
         Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(36.dp).clip(RoundedCornerShape(14.dp)).background(chip), contentAlignment = Alignment.Center) { PingIcon(icon, c.accent, 18.dp) }
+            Box(Modifier.size(36.dp).clip(CircleShape).background(chip), contentAlignment = Alignment.Center) { PingIcon(icon, c.accent, 18.dp) }
             PingText(title, 16f, c.strong, weight = FontWeight.SemiBold)
         }
         Box(Modifier.padding(start = 48.dp)) { content() }
@@ -179,7 +179,7 @@ fun PrivacyPolicyScreen() {
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(if (c.isDark) c.slots.primaryDeep.copy(alpha = 0.40f) else c.slots.primaryContainer.copy(alpha = 0.70f)).padding(16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Box(Modifier.size(40.dp).clip(RoundedCornerShape(16.dp)).background(if (c.isDark) c.slots.primaryLight else c.slots.primary), contentAlignment = Alignment.Center) { PingIcon(h.icon, c.onAccent, 20.dp) }
+                        Box(Modifier.size(40.dp).clip(CircleShape).background(if (c.isDark) c.slots.primaryLight else c.slots.primary), contentAlignment = Alignment.Center) { PingIcon(h.icon, c.onAccent, 20.dp) }
                         Column {
                             PingText(h.title, 14f, c.onPill, weight = FontWeight.SemiBold)
                             PingText(h.body, 12f, c.onPill.copy(alpha = 0.80f), lineHeightSp = 12f * PingType.Relaxed, modifier = Modifier.padding(top = 2.dp))
