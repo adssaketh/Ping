@@ -373,7 +373,7 @@ private fun OrganizationCard(s: PingSettings, cb: SettingsCallbacks) {
     SettingsCard {
         SectionHeader(SettingsTile.Organization, "Message Organization")
         ToggleRow(
-            "Message Category Tabs", "Organize standard SMS into All, Personal, Transactions, and Promotions tabs",
+            "Message Category Tabs", "Organize standard SMS into All, Personal, Transactions, and Services tabs",
             s.showCategoriesTabs, { v -> cb.onUpdate { it.copy(showCategoriesTabs = v) } },
         )
         DividedRow {

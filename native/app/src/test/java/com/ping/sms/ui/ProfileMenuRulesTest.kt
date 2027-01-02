@@ -26,12 +26,20 @@ class ProfileMenuRulesTest {
         assertEquals(2, n.unread)            // a and e: unread, not archived, not blocked (spam still counts)
     }
 
-    @Test fun onlyTheFourFoldersHaveAChipLabel() {
+    @Test fun promotionsCountIsTheUnreadOnesThatAreNotArchivedBlockedOrSpam() {
+        fun promo(id: String, unread: Int, archived: Boolean = false, blocked: Boolean = false) = InboxConv(id, id, id, "promotions", isArchived = archived, isBlocked = blocked, unread = unread)
+        val list = listOf(promo("p1", 2), promo("p2", 0), promo("p3", 1, archived = true), promo("p4", 1, blocked = true), promo("p5", 1), c("x", unread = 5))
+        assertEquals(1, ProfileMenuRules.counts(list, setOf("p5"), starredMessages = 0).promotions) // p1 only: p5 is spam
+        assertEquals(2, ProfileMenuRules.counts(list, emptySet(), starredMessages = 0).promotions)  // p1 and p5
+    }
+
+    @Test fun onlyTheFiveFoldersHaveAChipLabel() {
+        assertEquals("Promotions", ProfileMenuRules.folderLabel(InboxFilter.Promotions))
         assertEquals("Starred", ProfileMenuRules.folderLabel(InboxFilter.Starred))
         assertEquals("Archived", ProfileMenuRules.folderLabel(InboxFilter.Archived))
         assertEquals("Spam", ProfileMenuRules.folderLabel(InboxFilter.Spam))
         assertEquals("Blocked", ProfileMenuRules.folderLabel(InboxFilter.Blocked))
-        for (f in listOf(InboxFilter.All, InboxFilter.Personal, InboxFilter.Transactions, InboxFilter.Services, InboxFilter.Promotions, InboxFilter.Unread)) assertNull(ProfileMenuRules.folderLabel(f))
+        for (f in listOf(InboxFilter.All, InboxFilter.Personal, InboxFilter.Transactions, InboxFilter.Services, InboxFilter.Unread)) assertNull(ProfileMenuRules.folderLabel(f))
     }
 
     @Test fun nameAndEditWording() {

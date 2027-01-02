@@ -72,7 +72,7 @@ fun EmptyChatPane(onNewChat: () -> Unit, onSettings: () -> Unit, modifier: Modif
             ) { Image(painterResource(R.drawable.ping_icon), null, Modifier.size(80.dp), contentScale = ContentScale.Crop) }
             PingText("Ping", 18f, c.strong, weight = FontWeight.Bold, lineHeightSp = 28f)
             PingText(
-                "Standard text SMS messaging with category tabs (Personal, Transactions, Services, Promotions), Copy OTP notifications, and full settings.",
+                "Standard text SMS messaging with category tabs (Personal, Transactions, Services), Promotions and Reminders, Copy OTP notifications, and full settings.",
                 12f, c.outline, lineHeightSp = 12f * PingType.Relaxed, modifier = Modifier.widthIn(max = 384.dp).padding(top = 6.dp),
             )
             FlowRow(Modifier.padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(12.dp)) {

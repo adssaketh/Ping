@@ -7,8 +7,8 @@ package com.ping.sms.ui.inbox
  */
 enum class InboxFilter { All, Personal, Transactions, Services, Promotions, Unread, Starred, Archived, Spam, Blocked }
 
-/** The tabs the swipe pager moves between, in order (PAGER_FILTERS). */
-val PagerFilters = listOf(InboxFilter.All, InboxFilter.Personal, InboxFilter.Transactions, InboxFilter.Services, InboxFilter.Promotions)
+/** The tabs the swipe pager moves between, in order. Promotions is a folder in the profile menu now; Reminders is the last bottom tab but not a pager page. */
+val PagerFilters = listOf(InboxFilter.All, InboxFilter.Personal, InboxFilter.Transactions, InboxFilter.Services)
 
 data class InboxConv(
     val id: String,
@@ -104,7 +104,7 @@ object InboxRules {
     }
 }
 
-/** The little badges on the bottom tabs (`unreadCounts` in SMSContext.tsx 859-870): unread conversations per tab, in [PagerFilters] order. */
+/** The little badges on the bottom tabs (`unreadCounts` in SMSContext.tsx 859-870): unread conversations per tab, in [PagerFilters] order, then Promotions (no tab any more; the profile menu shows it). */
 fun InboxRules.unreadByTab(list: List<InboxConv>, spamIds: Set<String>): List<Int> {
     val active = list.filter { !it.isArchived && !it.isBlocked && it.id !in spamIds && it.unread > 0 }
     return listOf(

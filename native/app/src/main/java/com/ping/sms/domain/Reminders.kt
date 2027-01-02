@@ -154,6 +154,38 @@ object Reminders {
     /** The key under which "done" is stored next to the ignored ones. A sender key never starts with "~", so the two never meet. */
     fun doneKey(key: String) = "~done|$key"
 
+    private const val SNOOZE = "~snz|"
+
+    /**
+     * "Snooze until [until]" is stored as "~snz|2027-01-05|<key>" in the same table (no migration): the reminder is out of the list
+     * until that day and comes back on it. The key keeps its own "|", so the date is the text up to the first one.
+     */
+    fun snoozeKey(key: String, until: LocalDate) = "$SNOOZE$until|$key"
+
+    /** Every snooze entry stored for [key] (more than one when it was snoozed again), so "Wake now" can remove them all. */
+    fun snoozeKeysOf(stored: Collection<String>, key: String): List<String> =
+        stored.filter { it.startsWith(SNOOZE) && it.removePrefix(SNOOZE).substringAfter('|') == key }
+
+    /** Reminder key to the latest day it is snoozed until. Entries that do not parse are ignored. */
+    private fun snoozeDates(stored: Set<String>): Map<String, LocalDate> {
+        val out = HashMap<String, LocalDate>()
+        for (s in stored) {
+            if (!s.startsWith(SNOOZE)) continue
+            val rest = s.removePrefix(SNOOZE)
+            val day = runCatching { LocalDate.parse(rest.substringBefore('|')) }.getOrNull() ?: continue
+            val key = rest.substringAfter('|', "")
+            if (key.isEmpty()) continue
+            val old = out[key]
+            if (old == null || day.isAfter(old)) out[key] = day
+        }
+        return out
+    }
+
+    private val PNR_IN_TITLE = Regex("""PNR (\d{10})""")
+
+    /** The 10-digit PNR of a trip reminder, for the copy button. */
+    fun pnrOf(r: Reminder): String? = if (r.kind == ReminderKind.TRIP) PNR_IN_TITLE.find(r.title)?.groupValues?.get(1) else null
+
     /**
      * What the screen shows: [ReminderSplit.active] still needs the user, [ReminderSplit.done] was ticked off ("Mark as paid"),
      * [ReminderSplit.ignored] was wrong or unwanted. A done entry wins over an ignored one. Every list: earliest day first.
@@ -168,7 +200,11 @@ object Reminders {
         val done = live.filter { doneKey(it.key) in stored }
         val ignored = live.filter { it.key in stored && doneKey(it.key) !in stored }
         val settled = (done + ignored).map { it.key }.toSet()
-        return ReminderSplit(live.filter { it.key !in settled }, done, ignored)
+        val pending = live.filter { it.key !in settled }
+        val until = snoozeDates(stored)
+        val snoozed = pending.filter { until[it.key]?.isAfter(today) == true }
+        val snoozedKeys = snoozed.map { it.key }.toSet()
+        return ReminderSplit(pending.filter { it.key !in snoozedKeys }, done, ignored, snoozed, until.filterKeys { it in snoozedKeys })
     }
 
     /** The block of the screen it is listed under: a day in the past is overdue, then today, the next 7 days, later. */
@@ -205,7 +241,14 @@ object Reminders {
 /** The blocks of the Reminders screen, in order. */
 enum class ReminderGroup(val title: String) { OVERDUE("Overdue"), TODAY("Today"), WEEK("Next 7 days"), LATER("Later") }
 
-/** See [Reminders.split]. */
-class ReminderSplit(val active: List<Reminder>, val done: List<Reminder>, val ignored: List<Reminder>) {
+/** See [Reminders.split]. A done or ignored reminder is never also snoozed. */
+class ReminderSplit(
+    val active: List<Reminder>,
+    val done: List<Reminder>,
+    val ignored: List<Reminder>,
+    /** Hidden for now; they come back on the day in [snoozedUntil]. */
+    val snoozed: List<Reminder> = emptyList(),
+    val snoozedUntil: Map<String, LocalDate> = emptyMap(),
+) {
     companion object { val EMPTY = ReminderSplit(emptyList(), emptyList(), emptyList()) }
 }

@@ -89,6 +89,38 @@ class RemindersTest {
         assertEquals(0, Reminders.split(listOf(bill), setOf(Reminders.doneKey(bill.key)), emptySet(), LocalDate.of(2027, 2, 1)).done.size)
     }
 
+    @Test fun snoozeHidesUntilTheDayAndThenComesBack() {
+        val bill = read("Your HDFC Bank credit card bill of Rs 500 is due on 05-01-2027.")!!
+        val today = LocalDate.of(2026, 12, 30)
+        val snoozed = setOf(Reminders.snoozeKey(bill.key, LocalDate.of(2027, 1, 2))) // the key itself contains "|"
+
+        val before = Reminders.split(listOf(bill), snoozed, emptySet(), today)
+        assertEquals(0, before.active.size)
+        assertEquals(listOf(bill.key), before.snoozed.map { it.key })
+        assertEquals(LocalDate.of(2027, 1, 2), before.snoozedUntil[bill.key])
+
+        // on the day itself it is back in the list
+        val back = Reminders.split(listOf(bill), snoozed, emptySet(), LocalDate.of(2027, 1, 2))
+        assertEquals(listOf(bill.key), back.active.map { it.key }); assertEquals(0, back.snoozed.size)
+
+        // snoozed twice: the later day counts; done and ignored win over a snooze
+        val twice = snoozed + Reminders.snoozeKey(bill.key, LocalDate.of(2027, 1, 4))
+        assertEquals(LocalDate.of(2027, 1, 4), Reminders.split(listOf(bill), twice, emptySet(), today).snoozedUntil[bill.key])
+        val done = Reminders.split(listOf(bill), snoozed + Reminders.doneKey(bill.key), emptySet(), today)
+        assertEquals(listOf(bill.key), done.done.map { it.key }); assertEquals(0, done.snoozed.size)
+
+        // waking early: every snooze entry of that reminder is found, and no other reminder's
+        assertEquals(twice.toList().sorted(), Reminders.snoozeKeysOf(twice + Reminders.snoozeKey("other|BILL|2027-01-05|", LocalDate.of(2027, 1, 2)), bill.key).sorted())
+        // garbage never hides anything
+        assertEquals(1, Reminders.split(listOf(bill), setOf("~snz|not-a-date|${bill.key}", "~snz|"), emptySet(), today).active.size)
+    }
+
+    @Test fun pnrIsOnlyForTrips() {
+        val trip = read("Your train ticket is confirmed. PNR 1234567890. Date of journey 12-01-2027.", sender = "AD-IRCTCI-S")!!
+        assertEquals("1234567890", Reminders.pnrOf(trip))
+        assertNull(Reminders.pnrOf(read("Your HDFC Bank credit card bill of Rs 500 is due on 05-01-2027.")!!))
+    }
+
     @Test fun groupsByHowSoonTheDayIs() {
         val bill = read("Your HDFC Bank credit card bill of Rs 500 is due on 05-01-2027.")!!
         assertEquals(ReminderGroup.OVERDUE, Reminders.group(bill, LocalDate.of(2027, 1, 6)))

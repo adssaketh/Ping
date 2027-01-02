@@ -91,7 +91,7 @@ val PingTabs = listOf(
     TabSpec("personal", "Personal", LineIcons.User, IconAct.Squeeze),
     TabSpec("transactions", "Transactions", LineIcons.Wallet, IconAct.Hop),
     TabSpec("services", "Services", LineIcons.Gear, IconAct.Turn),
-    TabSpec("promotions", "Promotions", LineIcons.Tag, IconAct.Squeeze),
+    TabSpec("reminders", "Reminders", LineIcons.Bell, IconAct.Hop),
 )
 
 /** `iconAct` of Taar's LiquidGlassBar.kt (GPL-3.0, Dhananjay Bhosale): plays once, [progress] 0..1 over 420 ms. */

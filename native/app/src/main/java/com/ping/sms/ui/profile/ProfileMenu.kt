@@ -60,7 +60,7 @@ import com.ping.sms.ui.inbox.InboxFilter
 
 /** The numbers of the profile menu (TopSearchBar.tsx 98-117), as pure functions so they are unit-tested. */
 object ProfileMenuRules {
-    class Counts(val starred: Int, val archived: Int, val spam: Int, val blocked: Int, val unread: Int)
+    class Counts(val starred: Int, val archived: Int, val spam: Int, val blocked: Int, val unread: Int, val promotions: Int = 0)
 
     /**
      * archived / blocked: every such conversation; spam: Ping thinks so and not archived or blocked (`categoryCounts.spam`);
@@ -72,11 +72,14 @@ object ProfileMenuRules {
         spam = conversations.count { it.id in spamIds && !it.isArchived && !it.isBlocked },
         blocked = conversations.count { it.isBlocked },
         unread = conversations.count { it.unread > 0 && !it.isArchived && !it.isBlocked },
+        /** unread promotion conversations (the tab badge it used to have) */
+        promotions = conversations.count { it.category == "promotions" && it.unread > 0 && !it.isArchived && !it.isBlocked && it.id !in spamIds },
     )
 
     /** The label of the chip shown under the bar while a folder is open (`FOLDER_LABELS`); null for the normal tabs. */
     fun folderLabel(f: InboxFilter): String? = when (f) {
         InboxFilter.Starred -> "Starred"
+        InboxFilter.Promotions -> "Promotions"
         InboxFilter.Archived -> "Archived"
         InboxFilter.Spam -> "Spam"
         InboxFilter.Blocked -> "Blocked"
@@ -183,11 +186,11 @@ fun ProfileMenu(
             }
             Box(Modifier.padding(horizontal = 8.dp).padding(bottom = 4.dp).fillMaxWidth().height(1.dp).background(c.cardLine))
 
+            MenuRow(Lucide.Tag, "Promotions", counts.promotions) { callbacks.onFolder(InboxFilter.Promotions) }
             MenuRow(Lucide.Star, "Starred", counts.starred) { callbacks.onFolder(InboxFilter.Starred) }
             MenuRow(Lucide.Archive, "Archived", counts.archived) { callbacks.onFolder(InboxFilter.Archived) }
             MenuRow(Lucide.ShieldAlert, "Spam", counts.spam) { callbacks.onFolder(InboxFilter.Spam) }
             MenuRow(Lucide.Ban, "Blocked", counts.blocked) { callbacks.onFolder(InboxFilter.Blocked) }
-            MenuRow(Lucide.Bell, "Reminders", 0, onClick = callbacks.onReminders)
             MenuRow(Lucide.Trash2, "Recycle bin", 0, onClick = callbacks.onBin)
             MenuRow(Lucide.ShieldCheck, "Block rules", 0, onClick = callbacks.onBlockRules)
             MenuRow(Lucide.CheckCheck, "Mark all as read", counts.unread, enabled = counts.unread > 0, onClick = callbacks.onMarkAllRead)

@@ -349,8 +349,9 @@ fun InboxScreen(
                 val shown = nav.shownTab
                 PingBottomTabs(
                     selected = PagerFilters.indexOf(shown).coerceAtLeast(0),
-                    unread = snapshot.unreadByTab,
-                    onSelect = { nav.selectTab(PagerFilters[it]) },
+                    unread = snapshot.unreadByTab.take(PagerFilters.size),
+                    // the last tab is Reminders: it opens its own screen, the inbox tab stays where it is
+                    onSelect = { i -> PagerFilters.getOrNull(i)?.let { nav.selectTab(it) } ?: callbacks.onReminders() },
                     glass = glass, hazeState = haze,
                     scrolling = { curState.isScrollInProgress },
                     compactIntent = { tracker.barCompact },

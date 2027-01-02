@@ -13,6 +13,8 @@ import com.ping.sms.ui.motion.switchNudge
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.provider.CalendarContract
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -67,6 +69,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -91,6 +94,7 @@ fun RemindersHost(graph: AppGraph, visible: Boolean, onClose: () -> Unit, onOpen
     var filter by remember { mutableStateOf<ReminderKind?>(null) }
     var showDone by remember { mutableStateOf(false) }
     var showIgnored by remember { mutableStateOf(false) }
+    var showSnoozed by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
     fun flash(msg: String) { note = msg; scope.launch { delay(2600); if (note == msg) note = "" } }
     LaunchedEffect(visible) { if (visible) { note = ""; filter = null } }
@@ -107,10 +111,34 @@ fun RemindersHost(graph: AppGraph, visible: Boolean, onClose: () -> Unit, onOpen
     fun undo(r: Reminder, msg: String) = scope.launch {
         graph.db.reminders().unhide(Reminders.doneKey(r.key)); graph.db.reminders().unhide(r.key); flash(msg)
     }
-    fun copyAmount(r: Reminder) {
-        val plain = Reminders.plainAmount(r) ?: return
-        val ok = runCatching { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Amount", plain)) }.isSuccess
-        flash(if (ok) "Amount copied" else "Could not copy")
+    /** The amount of a bill, or the PNR of a trip. */
+    fun copyDetail(r: Reminder) {
+        val amount = Reminders.plainAmount(r)
+        val text = amount ?: Reminders.pnrOf(r) ?: return
+        val what = if (amount != null) "Amount" else "PNR"
+        val ok = runCatching { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText(what, text)) }.isSuccess
+        flash(if (ok) "$what copied" else "Could not copy")
+    }
+    fun snooze(r: Reminder, days: Long) = scope.launch {
+        val until = today.plusDays(days)
+        graph.db.reminders().hide(ReminderHiddenEntity(Reminders.snoozeKey(r.key, until), System.currentTimeMillis()))
+        flash("Snoozed until ${until.format(DATE_SHORT)}")
+    }
+    fun wake(r: Reminder) = scope.launch {
+        Reminders.snoozeKeysOf(stored, r.key).forEach { graph.db.reminders().unhide(it) }
+        flash("Back in your list")
+    }
+    /** Opens the calendar app's "new event" screen for the day, all day; nothing is written until the user saves it there. */
+    fun addToCalendar(r: Reminder) {
+        val day = r.due.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() // all-day events are in UTC
+        val intent = Intent(Intent.ACTION_INSERT).setData(CalendarContract.Events.CONTENT_URI)
+            .putExtra(CalendarContract.Events.TITLE, "${r.title} \u00B7 ${r.sender}")
+            .putExtra(CalendarContract.Events.DESCRIPTION, "From a message in Ping" + (r.amount?.let { ", amount $it" } ?: ""))
+            .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, day)
+            .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, day + 86_400_000L)
+            .putExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, true)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (runCatching { context.startActivity(intent) }.isFailure) flash("No calendar app found")
     }
 
     InfoPanel(visible, "Reminders", onClose, note = note.ifEmpty { null }) {
@@ -119,8 +147,9 @@ fun RemindersHost(graph: AppGraph, visible: Boolean, onClose: () -> Unit, onOpen
         val active = shown(split.active)
         val done = shown(split.done)
         val ignored = shown(split.ignored)
+        val snoozed = shown(split.snoozed)
         val billsDue = split.active.filter { it.kind == ReminderKind.BILL }
-        val everything = split.active.size + split.done.size + split.ignored.size
+        val everything = split.active.size + split.snoozed.size + split.done.size + split.ignored.size
 
         if (everything == 0) {
             Column(Modifier.fillMaxSize()) {
@@ -164,9 +193,18 @@ fun RemindersHost(graph: AppGraph, visible: Boolean, onClose: () -> Unit, onOpen
                             onDone = { mark(Reminders.doneKey(r.key), if (r.kind == ReminderKind.BILL) "Marked as paid" else "Marked as done") },
                             onIgnore = { mark(r.key, "Ignored") },
                             onOpen = { onOpenMessage(r.conversationId, r.messageId) },
-                            onCopy = if (Reminders.plainAmount(r) != null) ({ copyAmount(r) }) else null,
+                            onCopy = if (Reminders.plainAmount(r) != null || Reminders.pnrOf(r) != null) ({ copyDetail(r) }) else null,
+                            onSnooze = { days -> snooze(r, days.toLong()) },
+                            onCalendar = { addToCalendar(r) },
                         ) }
                     }
+                }
+            }
+            if (snoozed.isNotEmpty()) {
+                item("snz:h") { FoldHeader("Snoozed", snoozed.size, showSnoozed) { showSnoozed = !showSnoozed } }
+                if (showSnoozed) items(snoozed, key = { "s:${it.key}" }) { r ->
+                    val back = split.snoozedUntil[r.key]?.format(DATE_SHORT)
+                    QuietRow(r, "Wake now", if (back != null) "Back on $back" else Reminders.dueLabel(r, today), onAction = { wake(r) }, onOpen = { onOpenMessage(r.conversationId, r.messageId) })
                 }
             }
             if (done.isNotEmpty()) {
@@ -190,6 +228,7 @@ private fun kindPlural(k: ReminderKind) = when (k) { ReminderKind.BILL -> "Bills
 private fun kindIcon(k: ReminderKind): LucideIcon = when (k) { ReminderKind.BILL -> Lucide.CreditCard; ReminderKind.PARCEL -> Lucide.Clock; ReminderKind.TRIP -> Lucide.CalendarDays }
 
 private val DATE_FMT: DateTimeFormatter get() = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.getDefault())
+private val DATE_SHORT: DateTimeFormatter get() = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
 
 @Composable
 private fun Intro(horizontal: androidx.compose.ui.unit.Dp = 16.dp) {
@@ -227,13 +266,17 @@ private fun SummaryCard(bills: List<Reminder>, today: LocalDate) {
 }
 
 @Composable
-private fun ReminderCard(r: Reminder, group: ReminderGroup, due: String, onDone: () -> Unit, onIgnore: () -> Unit, onOpen: () -> Unit, onCopy: (() -> Unit)?) {
+private fun ReminderCard(
+    r: Reminder, group: ReminderGroup, due: String, onDone: () -> Unit, onIgnore: () -> Unit, onOpen: () -> Unit, onCopy: (() -> Unit)?,
+    onSnooze: (days: Int) -> Unit, onCalendar: () -> Unit,
+) {
     val c = PingTheme.colors
     val dark = c.isDark
     val overdue = group == ReminderGroup.OVERDUE
     val today = group == ReminderGroup.TODAY
     val bg = when { overdue -> Tone.errorBg(dark); today -> Tone.amberBg(dark); else -> if (dark) c.slots.d2 else c.slots.surfaceHi }
     val accent = when { overdue -> Tone.errorFg(dark); today -> Tone.amberFg(dark); else -> c.accent }
+    var snoozeOpen by remember(r.key) { mutableStateOf(false) }
     // the stamp lands first, then the card moves to Done
     var stamped by remember(r.key) { mutableStateOf(false) }
     val haptics = LocalHaptics.current
@@ -269,6 +312,18 @@ private fun ReminderCard(r: Reminder, group: ReminderGroup, due: String, onDone:
             val source = remember { MutableInteractionSource() }
             Box(Modifier.pressScale(source).clip(CircleShape).clickable(interactionSource = source, indication = null, onClick = onIgnore).padding(horizontal = 10.dp, vertical = 8.dp)) {
                 PingText("Ignore", 12f, c.outline, weight = FontWeight.SemiBold)
+            }
+        }
+        // second row: snooze (pick a day) and the calendar
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (snoozeOpen) {
+                Chip("Tomorrow") { snoozeOpen = false; onSnooze(1) }
+                Chip("3 days") { snoozeOpen = false; onSnooze(3) }
+                Chip("1 week") { snoozeOpen = false; onSnooze(7) }
+                IconChip(Lucide.X) { snoozeOpen = false }
+            } else {
+                Chip("Snooze") { snoozeOpen = true }
+                Chip("Add to calendar", onClick = onCalendar)
             }
         }
     }
